@@ -1,0 +1,19 @@
+{
+  "name": "Andrey «Parsifal» Kuranov",
+  "short_name": "Parsifal",
+  "description": "JavaScript Fullstack Developer",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "minimal-ui",
+  "background_color": "#ffffff",
+  "theme_color": "#8000ff",
+  "icons": [
+    {
+      "src": "/img/parsifal_logo.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}

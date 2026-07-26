@@ -1,7 +1,12 @@
-# Personal Web Page
+# parsifal.dev
 
-Personal web pages are World Wide Web pages created by an individual to contain content of a personal nature rather than
-content pertaining to a company, organization or institution. Personal web pages are primarily used for informative or
-entertainment purposes but can also be used for personal career marketing (by containing a list of the individual's
-skills, experience and a CV), social networking with other people with shared interests, or as a space for personal
-expression.
+Personal web page of Andrey «Parsifal» Kuranov, JavaScript Fullstack Developer. Contacts and CV live there —
+<https://parsifal.dev>.
+
+One HTML file, one stylesheet and a handful of assets: no build step, no framework, no dependencies, no runtime
+JavaScript. Semantic markup, `schema.org/Person` JSON-LD and Open Graph metadata; design tokens as CSS custom
+properties, Grid layout, a system monospace stack and an automatic dark theme via `prefers-color-scheme`.
+
+Served straight from GitHub Pages — pushing to `main` publishes it, `CNAME` points the deployment at the domain.
+
+[MIT](LICENSE)
