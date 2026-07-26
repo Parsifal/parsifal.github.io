@@ -1,42 +1,31 @@
 :root {
   --color-accent: #8000ff;
   --color-background: #fff;
-  --color-foreground: #1e1e1e;
+  --color-foreground: #000;
   --color-on-accent: #fff;
   --duration-hover: 400ms;
-  --easing-hover: ease-out;
-  --font-family-mono: ui-monospace, "SF Mono", "Menlo", "Consolas", "Liberation Mono", monospace;
-  --font-size-link: clamp(1rem, 0.9rem + 0.5vmin, 1.25rem);
-  --font-size-name: clamp(1.5rem, 1rem + 2.5vmin, 3rem);
+  --font-family-mono: "Fira Code", ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", "DejaVu Sans Mono", monospace;
+  --font-size-card: calc(1rem + 1vmin);
   --scale-hover: 1.16;
-  --size-photo: clamp(8rem, 32vmin, 20rem);
+  --size-photo: max(8rem, 32vmin);
   --size-rule: 2px;
   --space-l: 2rem;
   --space-m: 1rem;
   --space-s: 0.5rem;
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-background: #1e1e1e;
-    --color-foreground: #f2f2f2;
-  }
 }
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
-body,
-h1,
-ul {
-  margin: 0;
+html {
+  background-color: var(--color-background);
 }
 body {
+  margin: 0;
   background-color: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-family-mono);
-  line-height: 1.5;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -44,74 +33,73 @@ body {
   background-color: var(--color-accent);
   color: var(--color-on-accent);
 }
-:focus-visible {
-  border-radius: var(--size-rule);
-  outline: var(--size-rule) solid var(--color-accent);
-  outline-offset: var(--space-s);
-}
-main {
+.profile-page {
   align-items: center;
-  align-items: safe center;
-  display: grid;
-  justify-items: center;
+  display: flex;
+  justify-content: center;
   min-block-size: 100vh;
   min-block-size: 100dvh;
-  padding: var(--space-l);
+  padding: calc(var(--space-l) + var(--space-s));
 }
-section {
-  display: grid;
-  gap: var(--space-m);
-  justify-items: center;
-  max-inline-size: 34rem;
+.profile-card {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--font-size-card);
+  max-inline-size: 100%;
 }
-img {
+.profile-card__photo {
   aspect-ratio: 1;
-  block-size: var(--size-photo);
+  block-size: auto;
   border-radius: 50%;
   display: block;
   inline-size: var(--size-photo);
+  margin: var(--space-s);
   max-inline-size: 100%;
   object-fit: cover;
 }
-h1 {
-  font-size: var(--font-size-name);
+.profile-card__name {
+  font-size: 2em;
   font-weight: 400;
+  margin: 0.25rem;
   text-align: center;
   text-wrap: balance;
 }
-hr {
+.profile-card__rule {
   background-color: currentcolor;
   block-size: var(--size-rule);
   border: 0;
+  color: var(--color-foreground);
   inline-size: 100%;
-  margin: 0;
+  margin-block: 0.5em;
 }
-nav ul {
+.profile-card__contacts {
+  margin: var(--space-m);
+}
+.contact-list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-s) var(--space-l);
   justify-content: center;
   list-style: none;
+  margin: 0;
   padding: 0;
 }
-a {
+.contact-list__link {
   color: inherit;
   display: inline-block;
-  font-size: var(--font-size-link);
+  margin: var(--space-s) var(--space-l);
   text-decoration: none;
 }
-a:hover,
-a:focus-visible {
-  text-decoration: underline;
-  text-decoration-color: var(--color-accent);
-  text-decoration-thickness: var(--size-rule);
-  text-underline-offset: 0.25em;
+.contact-list__link:focus-visible {
+  border-radius: var(--size-rule);
+  outline: var(--size-rule) solid var(--color-accent);
+  outline-offset: 0.25rem;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  a {
-    transition: transform var(--duration-hover) var(--easing-hover);
+  .contact-list__link {
+    transition: transform var(--duration-hover);
   }
-  a:hover {
+  .contact-list__link:hover {
     transform: scale(var(--scale-hover));
   }
 }

@@ -10,6 +10,9 @@
     <link rel="canonical" href="https://parsifal.dev/" />
     <link rel="icon" href="img/parsifal_logo.svg" type="image/svg+xml" />
     <link rel="manifest" href="site.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400&amp;display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/style.css" />
     <meta property="og:type" content="profile" />
     <meta property="og:site_name" content="parsifal.dev" />
@@ -41,15 +44,15 @@
     </script>
   </head>
   <body>
-    <main>
-      <section>
-        <img src="img/photo.jpg" width="1600" height="1600" alt="Andrey «Parsifal» Kuranov" fetchpriority="high" decoding="async" />
-        <h1>Andrey «Parsifal» Kuranov</h1>
-        <hr />
-        <nav aria-label="Contacts">
-          <ul>
-            <li><a href="mailto:hi@parsifal.dev">hi@parsifal.dev</a></li>
-            <li><a href="cv/cv.pdf" type="application/pdf" target="_blank" rel="noopener">cv.pdf</a></li>
+    <main class="profile-page">
+      <section class="profile-card" aria-labelledby="profile-name">
+        <img class="profile-card__photo" src="img/photo.jpg" width="1600" height="1600" alt="Andrey «Parsifal» Kuranov" fetchpriority="high" decoding="async" />
+        <h1 class="profile-card__name" id="profile-name">Andrey «Parsifal» Kuranov</h1>
+        <hr class="profile-card__rule" />
+        <nav class="profile-card__contacts" aria-label="Contacts">
+          <ul class="contact-list">
+            <li><a class="contact-list__link" href="mailto:hi@parsifal.dev">hi@parsifal.dev</a></li>
+            <li><a class="contact-list__link" href="cv/cv.pdf" type="application/pdf" target="_blank" rel="noopener">cv.pdf</a></li>
           </ul>
         </nav>
       </section>
