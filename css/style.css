@@ -1,63 +1,47 @@
 :root {
   --color-accent: #8000ff;
-  --color-background: #fff;
-  --color-foreground: #000;
-  --color-on-accent: #fff;
-  --duration-hover: 400ms;
-  --font-family-mono: "Fira Code", ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", "DejaVu Sans Mono", monospace;
-  --font-size-card: calc(1rem + 1vmin);
-  --scale-hover: 1.16;
-  --size-photo: max(8rem, 32vmin);
-  --size-rule: 2px;
-  --space-l: 2rem;
-  --space-m: 1rem;
-  --space-s: 0.5rem;
 }
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-html {
-  background-color: var(--color-background);
-}
+
 body {
   margin: 0;
-  background-color: var(--color-background);
-  color: var(--color-foreground);
-  font-family: var(--font-family-mono);
+  background-color: #fff;
+  color: #000;
+  font-family: "Fira Code", ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", "DejaVu Sans Mono", monospace;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+
 ::selection {
   background-color: var(--color-accent);
-  color: var(--color-on-accent);
+  color: #fff;
 }
+
 .profile-page {
   align-items: center;
+  box-sizing: border-box;
   display: flex;
   justify-content: center;
   min-block-size: 100vh;
   min-block-size: 100dvh;
-  padding: calc(var(--space-l) + var(--space-s));
+  padding: 2.5rem;
 }
+
 .profile-card {
   align-items: center;
   display: flex;
   flex-direction: column;
-  font-size: var(--font-size-card);
+  font-size: calc(1rem + 1vmin);
   max-inline-size: 100%;
 }
+
 .profile-card__photo {
-  aspect-ratio: 1;
   block-size: auto;
   border-radius: 50%;
-  display: block;
-  inline-size: var(--size-photo);
-  margin: var(--space-s);
+  inline-size: max(8rem, 32vmin);
+  margin: 0.5rem;
   max-inline-size: 100%;
-  object-fit: cover;
 }
+
 .profile-card__name {
   font-size: 2em;
   font-weight: 400;
@@ -65,17 +49,19 @@ body {
   text-align: center;
   text-wrap: balance;
 }
+
 .profile-card__rule {
   background-color: currentcolor;
-  block-size: var(--size-rule);
+  block-size: 2px;
   border: 0;
-  color: var(--color-foreground);
   inline-size: 100%;
   margin-block: 0.5em;
 }
+
 .profile-card__contacts {
-  margin: var(--space-m);
+  margin: 1rem;
 }
+
 .contact-list {
   display: flex;
   flex-wrap: wrap;
@@ -84,22 +70,26 @@ body {
   margin: 0;
   padding: 0;
 }
+
 .contact-list__link {
   color: inherit;
   display: inline-block;
-  margin: var(--space-s) var(--space-l);
+  margin: 0.5rem 2rem;
   text-decoration: none;
 }
+
 .contact-list__link:focus-visible {
-  border-radius: var(--size-rule);
-  outline: var(--size-rule) solid var(--color-accent);
+  border-radius: 2px;
+  outline: 2px solid var(--color-accent);
   outline-offset: 0.25rem;
 }
+
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .contact-list__link {
-    transition: transform var(--duration-hover);
+    transition: transform 400ms;
   }
+
   .contact-list__link:hover {
-    transform: scale(var(--scale-hover));
+    transform: scale(1.16);
   }
 }
