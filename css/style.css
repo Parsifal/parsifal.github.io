@@ -1,95 +1,78 @@
 :root {
-  --color-accent: #8000ff;
+  --accent: #8000ff;
 }
-
 body {
-  margin: 0;
   background-color: #fff;
   color: #000;
-  font-family: "Fira Code", ui-monospace, "SFMono-Regular", "Cascadia Code", "Roboto Mono", "DejaVu Sans Mono", monospace;
+  font-family: "Fira Code", ui-monospace, "Cascadia Code", "Roboto Mono", "DejaVu Sans Mono", monospace;
+  margin: 0;
   -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
 }
-
 ::selection {
-  background-color: var(--color-accent);
+  background-color: var(--accent);
   color: #fff;
 }
-
-.profile-page {
+main {
   align-items: center;
   box-sizing: border-box;
   display: flex;
   justify-content: center;
   min-block-size: 100vh;
   min-block-size: 100dvh;
-  padding: 2.5rem;
+  padding: clamp(1rem, 5vw, 2.5rem);
 }
-
-.profile-card {
+section {
   align-items: center;
   display: flex;
   flex-direction: column;
   font-size: calc(1rem + 1vmin);
   max-inline-size: 100%;
 }
-
-.profile-card__photo {
+img {
   block-size: auto;
   border-radius: 50%;
   inline-size: max(8rem, 32vmin);
-  margin: 0.5rem;
   max-inline-size: 100%;
 }
-
-.profile-card__name {
+h1 {
   font-size: 2em;
   font-weight: 400;
-  margin: 0.25rem;
+  margin: 0.5rem 0;
   text-align: center;
   text-wrap: balance;
 }
-
-.profile-card__rule {
+hr {
   background-color: currentcolor;
   block-size: 2px;
   border: 0;
+  color: inherit;
   inline-size: 100%;
   margin-block: 0.5em;
 }
-
-.profile-card__contacts {
-  margin: 1rem;
-}
-
-.contact-list {
+ul {
   display: flex;
   flex-wrap: wrap;
+  gap: 0.5rem clamp(1rem, 8vw, 4rem);
   justify-content: center;
   list-style: none;
-  margin: 0;
+  margin: 1rem 0 0;
   padding: 0;
 }
-
-.contact-list__link {
+a {
   color: inherit;
   display: inline-block;
-  margin: 0.5rem 2rem;
   text-decoration: none;
 }
-
-.contact-list__link:focus-visible {
+a:focus-visible {
   border-radius: 2px;
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 0.25rem;
 }
-
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .contact-list__link {
+  a {
     transition: transform 400ms;
   }
-
-  .contact-list__link:hover {
+  a:hover {
     transform: scale(1.16);
   }
 }
