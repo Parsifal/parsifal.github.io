@@ -3,16 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
     <title>Parsifal 💜 Developer</title>
     <meta name="description" content="Andrey «Parsifal» Kuranov — JavaScript Fullstack Developer. Contacts and CV." />
     <meta name="author" content="Andrey «Parsifal» Kuranov" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#8000ff" />
     <link rel="canonical" href="https://parsifal.dev/" />
     <link rel="icon" href="img/parsifal_logo.svg" type="image/svg+xml" />
     <link rel="manifest" href="site.webmanifest" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400&amp;display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="css/style.css" />
     <meta property="og:type" content="profile" />
     <meta property="og:site_name" content="parsifal.dev" />
@@ -47,7 +46,10 @@
     <main>
       <section>
         <img src="img/photo.jpg" width="1600" height="1600" alt="Andrey «Parsifal» Kuranov" fetchpriority="high" decoding="async" />
-        <h1>Andrey «Parsifal» Kuranov</h1>
+        <hgroup>
+          <h1>Andrey «Parsifal» Kuranov</h1>
+          <p>JavaScript Fullstack Developer</p>
+        </hgroup>
         <hr />
         <ul>
           <li><a href="mailto:hi@parsifal.dev">hi@parsifal.dev</a></li>

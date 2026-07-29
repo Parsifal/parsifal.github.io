@@ -1,78 +1,83 @@
 :root {
-  --accent: #8000ff;
-}
-body {
-  background-color: #fff;
-  color: #000;
-  font-family: "Fira Code", ui-monospace, "Cascadia Code", "Roboto Mono", "DejaVu Sans Mono", monospace;
-  margin: 0;
-  -webkit-text-size-adjust: 100%;
+  color-scheme: light dark;
+  --accent: light-dark(#8000ff, #a970ff);
 }
 ::selection {
   background-color: var(--accent);
-  color: #fff;
+  color: Canvas;
 }
-main {
-  align-items: center;
+body {
   box-sizing: border-box;
-  display: flex;
-  justify-content: center;
-  min-block-size: 100vh;
-  min-block-size: 100dvh;
-  padding: clamp(1rem, 5vw, 2.5rem);
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 1.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1.5;
+  text-align: center;
 }
 section {
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  font-size: calc(1rem + 1vmin);
-  max-inline-size: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  animation: fade-in 300ms ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 img {
-  block-size: auto;
+  width: 12rem;
+  max-width: 100%;
+  height: auto;
   border-radius: 50%;
-  inline-size: max(8rem, 32vmin);
-  max-inline-size: 100%;
+}
+hgroup {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
 }
 h1 {
-  font-size: 2em;
+  margin: 0;
+  font-size: 1.75rem;
   font-weight: 400;
-  margin: 0.5rem 0;
-  text-align: center;
-  text-wrap: balance;
+  line-height: 1.25;
+}
+hgroup p {
+  margin: 0;
+  opacity: 0.7;
 }
 hr {
-  background-color: currentcolor;
-  block-size: 2px;
+  width: 100%;
+  margin: 0;
   border: 0;
-  color: inherit;
-  inline-size: 100%;
-  margin-block: 0.5em;
+  border-top: 1px solid;
+  opacity: 0.2;
 }
 ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem clamp(1rem, 8vw, 4rem);
   justify-content: center;
-  list-style: none;
-  margin: 1rem 0 0;
+  gap: 1rem;
+  margin: 0;
   padding: 0;
+  list-style: none;
 }
 a {
   color: inherit;
-  display: inline-block;
-  text-decoration: none;
+  text-underline-offset: 0.25em;
+  transition: color 150ms ease;
 }
-a:focus-visible {
-  border-radius: 2px;
-  outline: 2px solid var(--accent);
-  outline-offset: 0.25rem;
+a:hover {
+  color: var(--accent);
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  a {
-    transition: transform 400ms;
+@media (prefers-reduced-motion: reduce) {
+  section {
+    animation: none;
   }
-  a:hover {
-    transform: scale(1.16);
+  a {
+    transition: none;
   }
 }
