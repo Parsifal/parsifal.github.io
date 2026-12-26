@@ -11,8 +11,14 @@
     <title>Andrey Kuranov — Software Engineer — Resume</title>
     <meta
       name="description"
-      content="Andrey Kuranov’s resume. Software engineer specializing in Node.js, TypeScript, payment integrations and high-traffic backend services."
+      content="Andrey Kuranov’s resume. Software engineer with 7 years of experience. Node.js, TypeScript, backend architecture, cybersecurity and technical leadership."
     />
+    <meta property="og:title" content="Andrey Kuranov — Software Engineer — Resume" />
+    <meta property="og:description" content="Backend systems, cybersecurity and technical leadership. Open to remote work and relocation." />
+    <meta property="og:url" content="https://parsifal.dev/cv/" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:image" content="https://parsifal.dev/assets/avatar.webp" />
+    <meta property="og:image:alt" content="Andrey in profile against a violet sun" />
     <link rel="canonical" href="https://parsifal.dev/cv/" />
     <link rel="icon" href="../assets/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="../assets/base.css" />
@@ -20,7 +26,10 @@
   </head>
   <body>
     <header>
-      <a href="../" aria-label="Parsifal home"><img src="../assets/mark.svg" width="44" height="44" alt="" /></a>
+      <a class="brand" href="../" aria-label="Parsifal home">
+        <img src="../assets/mark.svg" width="40" height="40" alt="" />
+        <span translate="no">Parsifal</span>
+      </a>
       <a class="button" href="andrey-kuranov.pdf" download>
         Download PDF
         <span aria-hidden="true">↓</span>
@@ -39,95 +48,85 @@
       </address>
 
       <p class="summary">
-        I’ve built Node.js applications since 2019, from industrial control software to international betting platforms.
-        I design TypeScript services, lead architecture discussions and mentor engineers. I also research
-        vulnerabilities in web applications.
+        I have seven years of experience in software engineering. I design Node.js and TypeScript services for
+        high-traffic platforms, integrate payment providers and limit the impact of service failures.
       </p>
 
       <section>
-        <h2>Work experience</h2>
-        <article>
-          <h3>
-            01.tech · Software Engineer
-            <span>Aug 2023 – Feb 2026</span>
-          </h3>
-          <ul>
-            <li>Built Node.js and NestJS microservices for high-traffic gambling and betting platforms.</li>
-            <li>Integrated payment processors and game providers with the platforms’ core services.</li>
-            <li>
-              Refactored microservices to handle traffic spikes and limit the impact of individual service failures.
-            </li>
-            <li>Scaled workloads on Kubernetes and monitored service health with Prometheus and Grafana.</li>
-          </ul>
-        </article>
-        <article>
-          <h3>
-            DOM.RF · JavaScript Full-Stack Developer
-            <span>Sep 2022 – Aug 2023</span>
-          </h3>
-          <ul>
-            <li>Modernized a housing oversight platform for property developers and regulators.</li>
-            <li>Connected internal systems and external APIs using Node.js, Express and PostgreSQL.</li>
-          </ul>
-        </article>
-        <article>
-          <h3>
-            Kotelov · Node.js Backend Developer
-            <span>Aug 2021 – Sep 2022</span>
-          </h3>
-          <ul>
-            <li>
-              Built HR and construction planning services for Brusnika. Connected the employee portal to internal
-              microservices and external APIs.
-            </li>
-            <li>Implemented scheduled jobs in NestJS and wrote end-to-end tests with Jest.</li>
-          </ul>
-        </article>
-        <article>
-          <h3>
-            Ice Steam Rus · Node.js Backend Developer
-            <span>Jun 2020 – Jul 2021</span>
-          </h3>
-          <ul>
-            <li>Built an industrial freeze-drying control system from scratch in a two-person team.</li>
-            <li>
-              Developed software to collect, store and analyze production data entirely within the factory network.
-            </li>
-          </ul>
-        </article>
-      </section>
-
-      <section>
-        <h2>Independent project</h2>
-        <h3>
-          Civilization VI Hub
-          <span>Jan 2019 – Aug 2021</span>
-        </h3>
-        <p>
-          Built and operated a Discord bot for about 3,500 players. Rewrote the original JavaScript application in
-          TypeScript with NestJS and migrated its data from MongoDB to PostgreSQL.
-        </p>
-      </section>
-
-      <section>
-        <h2>Technical skills</h2>
+        <h2>Engineering skills</h2>
         <p>
           <strong>Backend</strong>
-          · Node.js, TypeScript, JavaScript, NestJS, Express, RabbitMQ, Kafka, WebSockets
+          · Node.js, TypeScript, JavaScript, NestJS, Express, WebSockets, RabbitMQ, Kafka, Jest
         </p>
         <p>
           <strong>Data</strong>
-          · SQL, PostgreSQL, Redis, MongoDB, MariaDB, ClickHouse, Elasticsearch
+          · SQL, PostgreSQL, Redis, MongoDB, MariaDB, ClickHouse, Elasticsearch, TypeORM
         </p>
         <p>
-          <strong>Infrastructure and testing</strong>
-          · Kubernetes, Docker, Prometheus, Grafana, Jest
+          <strong>Infrastructure</strong>
+          · Kubernetes, Docker, Terraform, HashiCorp Vault, Prometheus, Grafana, ELK Stack
         </p>
+        <p>
+          <strong>Cybersecurity</strong>
+          · Web application security, malware analysis and DevSecOps (independent study, 2026)
+        </p>
+      </section>
+
+      <section>
+        <h2>Technical leadership and collaboration</h2>
+        <ul>
+          <li>Lead architecture discussions and explain design trade-offs to engineers, analysts and QA teams.</li>
+          <li>Mentor developers through code reviews, mock interviews and career coaching.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Work experience</h2>
+        <article id="01-tech">
+          <h3>
+            Staff Backend Engineer <small>01.tech</small>
+            <span>Aug 2023 – Feb 2026</span>
+          </h3>
+          <ul>
+            <li>Designed and scaled Node.js microservices for high-traffic betting platforms on Kubernetes.</li>
+            <li>Integrated payment and gaming providers. Refactored services to handle traffic spikes and isolate failures.</li>
+            <li>Monitored service health with Prometheus and Grafana and reviewed code across the team.</li>
+          </ul>
+        </article>
+        <article id="dom-rf">
+          <h3>
+            JavaScript Full-Stack Developer <small>DOM.RF</small>
+            <span>Sep 2022 – Aug 2023</span>
+          </h3>
+          <ul>
+            <li>Modernized a housing oversight platform and integrated internal and external APIs using Node.js.</li>
+          </ul>
+        </article>
+        <article id="kotelov">
+          <h3>
+            Node.js Backend Developer <small>Kotelov</small>
+            <span>Aug 2021 – Sep 2022</span>
+          </h3>
+          <ul>
+            <li>Built HR and construction planning services with NestJS and wrote end-to-end tests with Jest.</li>
+          </ul>
+        </article>
+        <article id="ice-steam">
+          <h3>
+            Node.js Backend Developer <small>Ice Steam Rus</small>
+            <span>Jun 2020 – Jul 2021</span>
+          </h3>
+          <ul>
+            <li>Built industrial freeze-dryer controls with one other engineer. All data stayed on the factory network.</li>
+          </ul>
+        </article>
       </section>
 
       <section>
         <h2>Education and languages</h2>
-        <p>BSc in Information Systems and Technologies, Pskov State University, 2023</p>
+        <h3>Pskov State University</h3>
+        <p>BSc in Information Systems and Technologies, 2019–2023. Thesis defense graded “Excellent”.</p>
+        <p>Graduate coursework in Information Systems and Technologies, 2023–2025.</p>
         <p>Russian (native) · English (B1) · Indonesian (A1)</p>
       </section>
     </main>

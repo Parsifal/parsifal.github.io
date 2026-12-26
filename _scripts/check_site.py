@@ -34,13 +34,22 @@ class Page(HTMLParser):
         self.source = source
         self.canonical = []
         self.stylesheets = set()
+        self.ids = set()
+        self.fragments = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if "id" in attrs:
+            if attrs["id"] in self.ids:
+                raise SystemExit(f"{self.source} has duplicate id {attrs['id']!r}")
+            self.ids.add(attrs["id"])
         if "src" in attrs:
             check_link(self.source, attrs["src"])
         if "href" in attrs:
             target = check_link(self.source, attrs["href"])
+            fragment = urlsplit(attrs["href"]).fragment
+            if target and target.suffix == ".html" and fragment:
+                self.fragments.append((target, unquote(fragment)))
             if target and attrs.get("rel") == "stylesheet":
                 self.stylesheets.add(target)
         if tag == "link" and attrs.get("rel") == "canonical":
@@ -50,17 +59,24 @@ class Page(HTMLParser):
 
 
 def main():
+    pages = {}
     urls = []
     stylesheets = set()
     for source in PAGES:
         page = Page(source)
         page.feed(source.read_text(encoding="utf-8"))
         page.close()
+        pages[source] = page
         url = urljoin(f"{ORIGIN}/{source}", "./")
         if page.canonical != [url]:
             raise SystemExit(f"{source} must have one canonical URL matching {url}")
         urls.append(url)
         stylesheets.update(page.stylesheets)
+
+    for source, page in pages.items():
+        for target, fragment in page.fragments:
+            if target not in pages or fragment not in pages[target].ids:
+                raise SystemExit(f"{source} links to missing anchor {target}#{fragment}")
 
     for source in sorted(stylesheets):
         for link in CSS_URL.findall(source.read_text(encoding="utf-8")):

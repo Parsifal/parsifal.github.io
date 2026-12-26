@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - name: Check the committed site
         run: make check
-      - name: Compare the download with a fresh Chrome print
+      - name: Print the current résumé in Chrome
         shell: bash
         run: |
           if ! command -v pdftotext >/dev/null; then
@@ -26,6 +26,36 @@ jobs:
             sudo apt-get install -y poppler-utils
           fi
           make -B pdf PDF="$RUNNER_TEMP/current.pdf"
+      - name: Capture page previews
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8000/ -o /dev/null
+          mkdir -p "$RUNNER_TEMP/site-preview"
+          for page in home cv; do
+            route=/
+            if [[ "$page" == cv ]]; then route=/cv/; fi
+            for size in 320,640 390,844 1280,720 1440,900 390,2950 1440,2000; do
+              google-chrome --headless --disable-gpu --hide-scrollbars --force-prefers-reduced-motion \
+                --user-data-dir="$RUNNER_TEMP/preview-profile" --virtual-time-budget=2000 \
+                --window-size="$size" --screenshot="$RUNNER_TEMP/site-preview/$page-${size/,/x}.png" \
+                "http://127.0.0.1:8000$route"
+            done
+          done
+      - name: Attach previews for review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-preview
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/current.pdf
+            ${{ runner.temp }}/site-preview/*.png
+      - name: Compare the download with the fresh print
+        shell: bash
+        run: |
           for pdf in cv/andrey-kuranov.pdf "$RUNNER_TEMP/current.pdf"; do
             pdfinfo "$pdf" | grep -E '^Pages: +1$'
             pdfinfo "$pdf" | grep -E '^Page size: .*\(A4\)'

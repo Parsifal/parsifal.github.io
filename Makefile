@@ -8,7 +8,9 @@ ifeq ($(CHROME),)
   CHROME := $(lastword $(wildcard $(HOME)/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell))
 endif
 
-PDF := cv/andrey-kuranov.pdf
+DEFAULT_PDF := cv/andrey-kuranov.pdf
+PDF := $(DEFAULT_PDF)
+LEGACY_PDF := cv/cv.pdf
 PORT ?= 8000
 
 # Check the markers Chrome writes at both ends before replacing the download.
@@ -19,6 +21,9 @@ endef
 
 .PHONY: pdf watch serve check
 pdf: $(PDF)
+ifeq ($(PDF),$(DEFAULT_PDF))
+	@cmp -s "$<" "$(LEGACY_PDF)" || cp "$<" "$(LEGACY_PDF)"
+endif
 
 $(PDF): cv/index.html cv/index.css assets/base.css assets/mono.woff2 Makefile
 	@test -n "$(CHROME)" || { echo "Set CHROME to a Chrome or Chromium executable."; exit 1; }
@@ -32,7 +37,7 @@ $(PDF): cv/index.html cv/index.css assets/base.css assets/mono.woff2 Makefile
 	mv "$$tmp" "$@"
 
 watch:
-	@while true; do $(MAKE) -s $(PDF) || exit 1; sleep 2; done
+	@while true; do $(MAKE) -s pdf || exit 1; sleep 2; done
 
 serve:
 	python3 -m http.server --bind 127.0.0.1 $(PORT)
@@ -41,3 +46,6 @@ check:
 	node --check index.js
 	python3 _scripts/check_site.py
 	@$(call check_pdf,$(PDF))
+ifeq ($(PDF),$(DEFAULT_PDF))
+	@cmp -s "$(PDF)" "$(LEGACY_PDF)" || { echo "Run make pdf to refresh $(LEGACY_PDF)." >&2; exit 1; }
+endif

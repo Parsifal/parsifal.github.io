@@ -1,6 +1,6 @@
 const time = document.querySelector("time");
 const zone = "Asia/Makassar";
-const clock = new Intl.DateTimeFormat("en-GB", { timeZone: zone, timeStyle: "medium" });
+const clock = new Intl.DateTimeFormat("en-GB", { timeZone: zone, timeStyle: "short" });
 const calendar = new Intl.DateTimeFormat("en-GB", { timeZone: zone, dateStyle: "full" });
 
 let timer;
@@ -14,7 +14,7 @@ function tick() {
   time.title = calendar.format(now);
   time.textContent = clock.format(now);
   time.hidden = false;
-  timer = setTimeout(tick, 1000 - now.getMilliseconds());
+  timer = setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
 }
 
 document.addEventListener("visibilitychange", tick);
