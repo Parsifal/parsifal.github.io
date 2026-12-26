@@ -8,10 +8,10 @@
       content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
-    <title>Parsifal — Andrey Kuranov, Software Engineer</title>
+    <title>Andrey Kuranov — Software Engineer · Parsifal</title>
     <meta
       name="description"
-      content="Andrey Kuranov, aka Parsifal. Software engineer working on backend systems, application security and vulnerability research. Based in Bali, Indonesia."
+      content="Andrey Kuranov (Parsifal), software engineer based in Bali. TypeScript, Node.js, payment integrations and industrial software. Open to remote work and relocation."
     />
     <link rel="canonical" href="https://parsifal.dev/" />
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
@@ -21,20 +21,27 @@
     <script type="module" src="index.js"></script>
     <meta property="og:type" content="profile" />
     <meta property="og:url" content="https://parsifal.dev/" />
-    <meta property="og:title" content="Parsifal — Andrey Kuranov" />
-    <meta property="og:description" content="Software Engineer · Backend Engineering &amp; Cybersecurity" />
+    <meta property="og:title" content="Andrey Kuranov — Software Engineer" />
+    <meta property="og:description" content="Selected work in TypeScript and Node.js, from payment systems to factory automation. Based in Bali, Indonesia." />
     <meta property="og:image" content="https://parsifal.dev/assets/avatar.webp" />
     <meta property="og:image:alt" content="Andrey in profile against a violet sun" />
     <meta name="twitter:card" content="summary" />
   </head>
   <body itemscope itemtype="https://schema.org/Person">
+    <a class="skip" href="#work">Skip to selected work</a>
     <header>
-      <nav aria-label="Profiles">
-        <img src="assets/mark.svg" width="44" height="44" alt="Parsifal" />
-        <a href="https://github.com/Parsifal" itemprop="sameAs">GitHub</a>
-        <a href="https://www.linkedin.com/in/parsifal-dev" itemprop="sameAs">LinkedIn</a>
-        <a href="https://t.me/parsifal_dev" itemprop="sameAs">Telegram</a>
+      <div class="brand">
+        <img src="assets/mark.svg" width="40" height="40" alt="" />
+        <span itemprop="alternateName" translate="no">Parsifal</span>
+      </div>
+      <nav aria-label="Main">
+        <a href="#work">Work</a>
+        <a href="https://github.com/Parsifal" itemprop="sameAs" class="external">GitHub</a>
+        <a href="https://www.linkedin.com/in/parsifal-dev" itemprop="sameAs" class="external">LinkedIn</a>
+        <a href="https://t.me/parsifal_dev" itemprop="sameAs" class="external">Telegram</a>
       </nav>
+    </header>
+    <main>
       <div class="hero">
         <div class="portrait">
           <pre role="img" aria-label="ASCII portrait of Andrey in a cap and glasses" translate="no">
@@ -118,108 +125,134 @@
                                                                 ':</pre>
         </div>
         <div class="intro">
-          <p class="name" itemprop="name">Andrey Kuranov</p>
-          <h1 itemprop="alternateName">Parsifal</h1>
+          <p class="status">Open to remote work and relocation</p>
+          <h1 itemprop="name" translate="no">Andrey Kuranov</h1>
           <p class="role" itemprop="jobTitle">Software Engineer</p>
-          <p class="focus">Backend Engineering &amp; Cybersecurity</p>
+          <p class="bio" itemprop="description">
+            I use TypeScript and Node.js to build systems that handle payments, withstand traffic spikes and control
+            industrial equipment.
+          </p>
           <div class="actions">
-            <a class="button" href="mailto:hi@parsifal.dev">
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.7"
-                aria-hidden="true"
-              >
-                <rect x="2" y="4.5" width="20" height="15" rx="2" />
-                <path d="m3 6 9 7 9-7" />
-              </svg>
-              hi@parsifal.dev
-            </a>
-            <a class="resume" href="cv/">Resume</a>
+            <a class="button" href="cv/">View resume <span aria-hidden="true">→</span></a>
+            <a class="email" href="mailto:hi@parsifal.dev" itemprop="email">hi@parsifal.dev</a>
           </div>
         </div>
       </div>
-      <div class="meta">
-        <p class="place">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0" />
-            <ellipse cx="12" cy="12" rx="4.5" ry="10" />
-          </svg>
-          Bali, Indonesia
-          <span>
-            <time hidden></time>
-            UTC+8
-          </span>
-        </p>
-        <p class="status">Open to work</p>
-      </div>
-    </header>
 
-    <main>
-      <div>
-        <h2>Experience</h2>
-        <p>
-          I build backend services with Node.js and TypeScript. I also research vulnerabilities in web applications.
-        </p>
-      </div>
-      <section aria-label="Employment history">
-        <details>
-          <summary>
-            <strong>01.tech</strong>
-            <span>Software Engineer</span>
-            <small>2023 – 2026</small>
-          </summary>
+      <section id="work" aria-labelledby="work-title">
+        <h2 id="work-title">Selected work</h2>
+        <div class="projects">
+          <article>
+            <p class="project-label">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <rect x="2.5" y="5.5" width="23" height="17" rx="3" />
+                <path d="M3 11h22M7 17h5" />
+              </svg>
+              01.tech
+            </p>
+            <h3>Payments at scale</h3>
+            <p>
+              I integrated payment providers into a betting platform and refactored services to handle traffic
+              spikes and contain failures.
+            </p>
+          </article>
+          <article>
+            <p class="project-label">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M14 2v24M3.6 8l20.8 12M3.6 20 24.4 8M10 4l4 4 4-4M10 24l4-4 4 4" />
+                <path d="m4 13 5-2-1-5m12 16-1-5 5-2M4 15l5 2-1 5M20 6l-1 5 5 2" />
+              </svg>
+              Ice Steam Rus
+            </p>
+            <h3>Factory automation</h3>
+            <p>
+              A colleague and I built a system to control industrial freeze-dryers. It collected and analyzed
+              production data entirely on the factory network.
+            </p>
+          </article>
+          <article>
+            <p class="project-label">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M6 4h16a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H12l-6 5v-5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z" />
+                <path d="M9 12h.1m4.9 0h.1m4.9 0h.1" stroke-width="3" />
+              </svg>
+              Civilization VI Hub
+            </p>
+            <h3>A Discord bot for 3,500</h3>
+            <p>
+              I built and ran a bot for a community of Civilization VI players. I rewrote it in TypeScript and migrated
+              its data from MongoDB to PostgreSQL.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="split" aria-labelledby="experience">
+        <div>
+          <h2 id="experience">Experience</h2>
+          <a class="download" href="cv/andrey-kuranov.pdf" download>Download resume (PDF) <span aria-hidden="true">↓</span></a>
+        </div>
+        <ul class="history">
+          <li>
+            <a href="cv/#01-tech">
+              <strong>01.tech</strong>
+              <span>Software Engineer</span>
+              <small>2023 – 2026</small>
+            </a>
+          </li>
+          <li>
+            <a href="cv/#dom-rf">
+              <strong>DOM.RF</strong>
+              <span>JavaScript Full-Stack Developer</span>
+              <small>2022 – 2023</small>
+            </a>
+          </li>
+          <li>
+            <a href="cv/#kotelov">
+              <strong>Kotelov</strong>
+              <span>Node.js Backend Developer</span>
+              <small>2021 – 2022</small>
+            </a>
+          </li>
+          <li>
+            <a href="cv/#ice-steam">
+              <strong>Ice Steam Rus</strong>
+              <span>Node.js Backend Developer</span>
+              <small>2020 – 2021</small>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="split" aria-labelledby="independent">
+        <h2 id="independent">Beyond work</h2>
+        <div class="study">
+          <h3>Cybersecurity <small>Self-study · 2026</small></h3>
+          <p>I studied web application security and practiced malware analysis.</p>
+          <h3>Code samples</h3>
           <p>
-            I built microservices for international gambling and betting platforms, integrated payment providers and
-            scaled services on Kubernetes.
+            I wrote two small TypeScript projects, an
+            <a class="external" href="https://github.com/Parsifal/task-queue">async task queue</a> and a
+            <a class="external" href="https://github.com/Parsifal/interpolation">numerical interpolation library</a>.
           </p>
-        </details>
-        <details>
-          <summary>
-            <strong>DOM.RF</strong>
-            <span>JavaScript Full-Stack Developer</span>
-            <small>2022 – 2023</small>
-          </summary>
-          <p>
-            I modernized software used by property developers and regulators to track housing projects and connected it
-            to internal and third-party APIs.
-          </p>
-        </details>
-        <details>
-          <summary>
-            <strong>Kotelov</strong>
-            <span>Node.js Backend Developer</span>
-            <small>2021 – 2022</small>
-          </summary>
-          <p>
-            I connected Brusnika’s employee portal to internal services and built tools for HR and construction site
-            planning.
-          </p>
-        </details>
-        <details>
-          <summary>
-            <strong>Ice Steam Rus</strong>
-            <span>Node.js Backend Developer</span>
-            <small>2020 – 2021</small>
-          </summary>
-          <p>
-            Another engineer and I built a system to control industrial freeze-drying equipment. It ran entirely on the
-            factory network.
-          </p>
-        </details>
+        </div>
       </section>
     </main>
+    <footer>
+      <div class="contact">
+        <a class="email" href="mailto:hi@parsifal.dev">hi@parsifal.dev</a>
+        <a class="external" href="https://t.me/parsifal_dev">Telegram</a>
+      </div>
+      <p class="place">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0" />
+          <ellipse cx="12" cy="12" rx="4.5" ry="10" />
+        </svg>
+        <span itemprop="homeLocation">Bali, Indonesia</span>
+        <time hidden></time>
+        UTC+8
+      </p>
+    </footer>
   </body>
 </html>

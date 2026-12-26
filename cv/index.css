@@ -11,10 +11,6 @@ header {
   font-size: 0.875rem;
 }
 
-header img {
-  display: block;
-}
-
 h1 {
   font-size: clamp(2rem, 7vw, 4.5rem);
   line-height: 1.1;
@@ -92,13 +88,52 @@ section p + p {
   margin-top: 0.35em;
 }
 
+@media screen {
+  .summary,
+  article p,
+  li,
+  section > p {
+    font: 1.0625rem/1.6 system-ui, sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  article {
+    scroll-margin-top: 2.25rem;
+  }
+
+  article:target {
+    border-left: 3px solid var(--purple);
+    padding-left: 1rem;
+  }
+
+  address a,
+  h3 {
+    overflow-wrap: anywhere;
+  }
+}
+
 @media screen and (max-width: 40rem) {
   body {
     font-size: 0.9375rem;
     margin-block: 1.25rem 3rem;
   }
   header {
-    margin-bottom: 2.75rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .button {
+    padding-inline: 1em;
+    font-size: 0.8125rem;
+  }
+  .summary,
+  article p,
+  li,
+  section > p {
+    font-size: 1rem;
+  }
+  h3 span {
+    flex-basis: 100%;
   }
 }
 
@@ -116,7 +151,7 @@ section p + p {
     width: auto;
     margin: 0;
     font:
-      11pt/1.4 Arial,
+      11pt/1.36 Arial,
       sans-serif;
     letter-spacing: normal;
   }

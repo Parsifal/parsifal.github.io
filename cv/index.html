@@ -11,8 +11,14 @@
     <title>Andrey Kuranov — Software Engineer — Resume</title>
     <meta
       name="description"
-      content="Andrey Kuranov’s resume. Software engineer specializing in Node.js, TypeScript, payment integrations and high-traffic backend services."
+      content="Andrey Kuranov’s resume. Software engineer building TypeScript and Node.js services for payment platforms and industrial automation."
     />
+    <meta property="og:title" content="Andrey Kuranov — Software Engineer — Resume" />
+    <meta property="og:description" content="Experience, technical skills and a one-page PDF. Open to remote work and relocation." />
+    <meta property="og:url" content="https://parsifal.dev/cv/" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:image" content="https://parsifal.dev/assets/avatar.webp" />
+    <meta property="og:image:alt" content="Andrey in profile against a violet sun" />
     <link rel="canonical" href="https://parsifal.dev/cv/" />
     <link rel="icon" href="../assets/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="../assets/base.css" />
@@ -20,7 +26,10 @@
   </head>
   <body>
     <header>
-      <a href="../" aria-label="Parsifal home"><img src="../assets/mark.svg" width="44" height="44" alt="" /></a>
+      <a class="brand" href="../" aria-label="Parsifal home">
+        <img src="../assets/mark.svg" width="40" height="40" alt="" />
+        <span translate="no">Parsifal</span>
+      </a>
       <a class="button" href="andrey-kuranov.pdf" download>
         Download PDF
         <span aria-hidden="true">↓</span>
@@ -39,14 +48,13 @@
       </address>
 
       <p class="summary">
-        I’ve built Node.js applications since 2019, from industrial control software to international betting platforms.
-        I design TypeScript services, lead architecture discussions and mentor engineers. I also research
-        vulnerabilities in web applications.
+        I’ve built Node.js applications since 2019, from industrial control software to high-traffic betting
+        platforms. I design TypeScript services, lead architecture discussions and mentor engineers.
       </p>
 
       <section>
         <h2>Work experience</h2>
-        <article>
+        <article id="01-tech">
           <h3>
             01.tech · Software Engineer
             <span>Aug 2023 – Feb 2026</span>
@@ -60,7 +68,7 @@
             <li>Scaled workloads on Kubernetes and monitored service health with Prometheus and Grafana.</li>
           </ul>
         </article>
-        <article>
+        <article id="dom-rf">
           <h3>
             DOM.RF · JavaScript Full-Stack Developer
             <span>Sep 2022 – Aug 2023</span>
@@ -70,7 +78,7 @@
             <li>Connected internal systems and external APIs using Node.js, Express and PostgreSQL.</li>
           </ul>
         </article>
-        <article>
+        <article id="kotelov">
           <h3>
             Kotelov · Node.js Backend Developer
             <span>Aug 2021 – Sep 2022</span>
@@ -83,7 +91,7 @@
             <li>Implemented scheduled jobs in NestJS and wrote end-to-end tests with Jest.</li>
           </ul>
         </article>
-        <article>
+        <article id="ice-steam">
           <h3>
             Ice Steam Rus · Node.js Backend Developer
             <span>Jun 2020 – Jul 2021</span>
@@ -98,15 +106,24 @@
       </section>
 
       <section>
-        <h2>Independent project</h2>
-        <h3>
-          Civilization VI Hub
-          <span>Jan 2019 – Aug 2021</span>
-        </h3>
-        <p>
-          Built and operated a Discord bot for about 3,500 players. Rewrote the original JavaScript application in
-          TypeScript with NestJS and migrated its data from MongoDB to PostgreSQL.
-        </p>
+        <h2>Independent study and projects</h2>
+        <article>
+          <h3>
+            Cybersecurity · Self-study
+            <span>2026</span>
+          </h3>
+          <p>Studied web application security and practiced malware analysis.</p>
+        </article>
+        <article>
+          <h3>
+            Civilization VI Hub
+            <span>Jan 2019 – Aug 2021</span>
+          </h3>
+          <p>
+            Built and ran a Discord bot for about 3,500 players. Rewrote it in TypeScript with NestJS and migrated
+            its data from MongoDB to PostgreSQL.
+          </p>
+        </article>
       </section>
 
       <section>

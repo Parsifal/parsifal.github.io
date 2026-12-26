@@ -78,3 +78,28 @@ summary:hover {
     transition: background-color 180ms;
   }
 }
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  letter-spacing: -0.07em;
+  font-weight: 800;
+}
+
+.brand img {
+  width: 1.8em;
+  height: auto;
+}
+
+.button span {
+  font-size: 1.25em;
+  line-height: 1;
+}
+
+@media (forced-colors: active) {
+  .button {
+    border: 1px solid ButtonText;
+  }
+}
