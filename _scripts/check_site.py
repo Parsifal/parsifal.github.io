@@ -1,5 +1,7 @@
 """Check the static site without fetching external URLs. Run from the project root."""
 
+import argparse
+import hashlib
 import re
 from html.parser import HTMLParser
 from pathlib import Path
@@ -36,6 +38,16 @@ class Page(HTMLParser):
         self.stylesheets = set()
         self.ids = set()
         self.fragments = []
+        self.updates = {}
+
+    def check_asset(self, link):
+        target = check_link(self.source, link)
+        if target and target.suffix in {".css", ".js", ".pdf"}:
+            version = hashlib.sha256(target.read_bytes()).hexdigest()[:12]
+            current = urlsplit(link)._replace(query=f"v={version}").geturl()
+            if current != link:
+                self.updates[link] = current
+        return target
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -44,9 +56,9 @@ class Page(HTMLParser):
                 raise SystemExit(f"{self.source} has duplicate id {attrs['id']!r}")
             self.ids.add(attrs["id"])
         if "src" in attrs:
-            check_link(self.source, attrs["src"])
+            self.check_asset(attrs["src"])
         if "href" in attrs:
-            target = check_link(self.source, attrs["href"])
+            target = self.check_asset(attrs["href"])
             fragment = urlsplit(attrs["href"]).fragment
             if target and target.suffix == ".html" and fragment:
                 self.fragments.append((target, unquote(fragment)))
@@ -59,6 +71,9 @@ class Page(HTMLParser):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--update-assets", action="store_true", help="Refresh local CSS, JS and PDF URLs")
+    args = parser.parse_args()
     pages = {}
     urls = []
     stylesheets = set()
@@ -66,6 +81,8 @@ def main():
         page = Page(source)
         page.feed(source.read_text(encoding="utf-8"))
         page.close()
+        if page.updates and not args.update_assets:
+            raise SystemExit(f"{source} has outdated links to {', '.join(page.updates)}. Run make assets.")
         pages[source] = page
         url = urljoin(f"{ORIGIN}/{source}", "./")
         if page.canonical != [url]:
@@ -88,6 +105,16 @@ def main():
         raise SystemExit("sitemap.xml must list each canonical page exactly once")
     if f"Sitemap: {ORIGIN}/sitemap.xml" not in Path("robots.txt").read_text().splitlines():
         raise SystemExit("robots.txt must point to the sitemap on the configured domain")
+
+    for source, page in pages.items():
+        if not page.updates:
+            continue
+        html = source.read_text(encoding="utf-8")
+        for old, new in page.updates.items():
+            for quote in ('"', "'"):
+                html = html.replace(quote + old + quote, quote + new + quote)
+        source.write_text(html, encoding="utf-8")
+        print(f"Updated asset versions in {source}.")
     print(f"Checked {len(urls)} pages, local links, stylesheets and sitemap.")
 
 

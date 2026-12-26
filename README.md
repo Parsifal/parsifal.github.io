@@ -11,9 +11,11 @@ Run `make serve` from the project root. Open the [home page](http://127.0.0.1:80
 | Command              | Purpose                                                      | Requires           |
 | -------------------- | ------------------------------------------------------------ | ------------------ |
 | `make serve`         | Preview both pages on localhost.                             | Python 3           |
+| `make assets`        | Refresh CSS, JavaScript and PDF versions in both pages.      | Python 3           |
 | `make check`         | Check JavaScript, links, anchors, assets and both PDFs.      | Python 3, Node.js  |
-| `make` or `make pdf` | Rebuild the [PDF](cv/andrey-kuranov.pdf) when inputs change. | Chrome or Chromium |
-| `make watch`         | Check for changes every two seconds and rebuild as needed.   | Chrome or Chromium |
+| `make layout`        | Test a return visit and six viewport sizes on each page.     | Python 3, Chromium |
+| `make` or `make pdf` | Rebuild the [PDF](cv/andrey-kuranov.pdf) when inputs change. | Python 3, Chromium |
+| `make watch`         | Check for changes every two seconds and rebuild as needed.   | Python 3, Chromium |
 
 ## Editing the site
 
@@ -22,9 +24,14 @@ Run `make serve` from the project root. Open the [home page](http://127.0.0.1:80
 - Edit [cv/index.html](cv/index.html) for the résumé and [cv/index.css](cv/index.css) for its screen and print layouts.
 - Both pages share [assets/base.css](assets/base.css), the font and the logo in [assets](assets/).
 
+After changing CSS, JavaScript or the downloadable PDF, run `make assets` and commit the updated HTML.
+Each URL includes a short hash of its file so returning visitors get the matching version.
+`make check` rejects stale URLs. `make layout` loads incompatible styles and JavaScript at the old
+URLs before opening each page in the same Chrome session.
+
 After editing the résumé, run `make -B pdf` to force a fresh print. If Chrome is outside the search path,
 use `make -B pdf CHROME="/path/to/chrome"`. Review the single A4 page and commit both PDF paths with the source.
-The default build also copies the result to `cv/cv.pdf` so earlier links still work. A custom `PDF=…`
+The default build refreshes asset links and copies the result to `cv/cv.pdf` so earlier links still work. A custom `PDF=…`
 output leaves both downloads alone. `make check` checks that the two committed downloads match.
 
 On pull requests, the `Check site` workflow attaches a `site-preview` artifact with Chrome screenshots
