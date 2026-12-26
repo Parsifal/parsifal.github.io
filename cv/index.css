@@ -59,15 +59,21 @@ h2 {
 
 h3 {
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 0.25em 1em;
+  gap: 0.25em 0.45em;
   font-size: 1.125em;
   margin: 0 0 0.5em;
 }
 
+h3 small {
+  color: var(--muted);
+  font-size: 0.9em;
+  font-weight: 450;
+}
+
 h3 span {
+  margin-left: auto;
   color: var(--muted);
   font-size: 0.8em;
   font-weight: 450;
@@ -90,7 +96,6 @@ section p + p {
 
 @media screen {
   .summary,
-  article p,
   li,
   section > p {
     font: 1.0625rem/1.6 system-ui, sans-serif;
@@ -127,13 +132,18 @@ section p + p {
     font-size: 0.8125rem;
   }
   .summary,
-  article p,
   li,
   section > p {
     font-size: 1rem;
   }
+  h3 {
+    display: block;
+  }
+  h3 small {
+    display: block;
+  }
   h3 span {
-    flex-basis: 100%;
+    margin-left: 0;
   }
 }
 
@@ -207,6 +217,7 @@ section p + p {
     margin-bottom: 0.15em;
   }
 
+  h3 small,
   h3 span {
     margin-left: 0.5em;
   }

@@ -21,7 +21,7 @@ header,
 nav,
 .status,
 .actions,
-.project-label,
+.expertise h3,
 footer,
 .contact,
 .place {
@@ -137,8 +137,9 @@ h1::after {
 }
 
 .bio,
-.projects p:not(.project-label),
-.study p {
+.expertise p,
+.education p,
+dd {
   font: 1.0625rem/1.6 system-ui, sans-serif;
   letter-spacing: -0.012em;
   color: #43434e;
@@ -159,8 +160,7 @@ h1::after {
 }
 
 .email,
-.download,
-.study a {
+.download {
   color: var(--ink);
   font-weight: 600;
   text-decoration: underline;
@@ -170,8 +170,7 @@ h1::after {
 }
 
 .email:hover,
-.download:hover,
-.study a:hover {
+.download:hover {
   color: var(--purple);
   text-decoration-color: currentColor;
 }
@@ -199,7 +198,7 @@ h2::before {
   vertical-align: 0.1em;
 }
 
-.projects {
+.expertise {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(2rem, 4vw, 3.75rem);
@@ -215,22 +214,19 @@ svg {
   color: var(--purple);
 }
 
-.project-label {
+.expertise h3 {
   gap: 0.65rem;
-  margin-bottom: 0.85rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 500;
 }
 
-.project-label svg {
-  width: 1.65rem;
-  height: 1.65rem;
+.expertise svg {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
 }
 
 h3 {
   margin: 0 0 0.5em;
-  font-size: clamp(1.125rem, 1.65vw, 1.375rem);
+  font-size: clamp(1.125rem, 1.58vw, 1.375rem);
   letter-spacing: -0.05em;
   line-height: 1.3;
 }
@@ -247,61 +243,44 @@ h3 {
   font-size: 0.9375rem;
 }
 
-.history {
-  list-style: none;
-  padding: 0;
-  margin: -0.8rem 0;
+dl,
+dd {
+  margin: 0;
 }
 
-.history li + li {
+dl > div {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+dl > div + div {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
   border-top: 1px solid var(--line);
 }
 
-.history a {
-  display: grid;
-  grid-template-columns: 23% 1fr auto auto;
-  gap: 0.25rem 1rem;
-  padding-block: 1.3rem;
-  align-items: center;
+dt {
+  font-weight: 650;
 }
 
-.history a::after {
-  content: "→" / "";
-  font-size: 1.3rem;
-  line-height: 1;
-  color: var(--purple);
-}
-
-.history span,
-small {
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 450;
-  letter-spacing: -0.035em;
-}
-
-.study h3 {
+.education p {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.35rem;
+  gap: 0.15rem 1rem;
 }
 
-.study p + h3 {
-  margin-top: 1.5rem;
+.education p + p {
+  margin-top: 0.55rem;
 }
 
-.samples {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
-}
-
-.samples a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.2rem;
+.education span {
+  color: var(--muted);
+  font: 0.875rem/1.5 "JetBrains Mono", monospace;
+  white-space: nowrap;
 }
 
 .place {
@@ -319,18 +298,12 @@ small {
   body {
     width: 90%;
   }
-  .history a {
-    grid-template-columns: 1fr auto auto;
-    padding-block: 1rem;
+  .expertise h3 {
+    flex-direction: column;
+    align-items: flex-start;
   }
-  .history span {
-    grid-area: 2 / 1 / 3 / 3;
-  }
-  .history a::after {
-    grid-area: 1 / 3;
-  }
-  .history small {
-    grid-area: 1 / 2;
+  .education p {
+    flex-direction: column;
   }
 }
 
@@ -344,7 +317,7 @@ small {
   .hero {
     padding-block: 1rem 2rem;
   }
-  #work {
+  #skills {
     padding-top: 2rem;
   }
 }
@@ -377,13 +350,14 @@ small {
     margin-inline: auto;
     text-wrap: balance;
   }
-  .projects,
+  .expertise,
   .split {
     grid-template-columns: 1fr;
     gap: 1.8rem;
   }
-  .project-label {
-    margin-bottom: 0.55rem;
+  .expertise h3 {
+    flex-direction: row;
+    align-items: center;
   }
   h3 {
     margin-bottom: 0.35em;
@@ -392,8 +366,9 @@ small {
   .download {
     margin-top: 0.35rem;
   }
-  .projects p:not(.project-label),
-  .study p {
+  .expertise p,
+  .education p,
+  dd {
     max-width: 62ch;
     font-size: 1rem;
   }
@@ -405,6 +380,9 @@ small {
 }
 
 @media (max-width: 40rem) {
+  dl > div {
+    grid-template-columns: 1fr;
+  }
   nav a:last-child {
     display: none;
   }
@@ -414,7 +392,7 @@ small {
 }
 
 @media (max-width: 31rem) {
-  nav a[href="#work"] {
+  nav a[href="#skills"] {
     display: none;
   }
   nav {
@@ -458,12 +436,10 @@ small {
   h1::after {
     animation: blink 1.2s steps(1) 3;
   }
-  .history a::after,
   .button span,
   .external::after {
     transition: translate 180ms;
   }
-  .history a:hover::after,
   .button:hover span {
     translate: 0.2rem 0;
   }
