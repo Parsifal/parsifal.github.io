@@ -1,0 +1,6 @@
+.DS_Store
+Thumbs.db
+__pycache__/
+/_site/
+/.jekyll-cache/
+/cv/andrey-kuranov.pdf.??????/
