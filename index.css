@@ -53,10 +53,11 @@ nav a::after,
   margin-right: 6%;
 }
 
-/* 132 columns. JetBrains Mono advances each character by 0.6em. */
+/* JetBrains Mono advances each character by 0.6em. */
 pre {
+  --columns: 132;
   font:
-    780 calc(100cqi / 79.2)/1 "JetBrains Mono",
+    780 calc(100cqi / (var(--columns) * 0.6))/1 "JetBrains Mono",
     monospace;
   letter-spacing: 0;
   font-variant-ligatures: none;
@@ -135,6 +136,7 @@ h1::after {
 time {
   color: var(--ink);
   font-weight: 650;
+  margin-right: 0.6em;
 }
 
 .place span {
@@ -317,7 +319,6 @@ details p {
     font-size: 0.8125rem;
   }
   summary small {
-    grid-row: 1;
     font-size: 0.8125rem;
   }
 }

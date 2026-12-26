@@ -29,8 +29,7 @@ h1 {
 }
 
 .location,
-address,
-h3 span {
+address {
   color: var(--muted);
   font-size: 0.95em;
 }
@@ -73,6 +72,7 @@ h3 {
 }
 
 h3 span {
+  color: var(--muted);
   font-size: 0.8em;
   font-weight: 450;
   white-space: nowrap;
@@ -92,7 +92,7 @@ section p + p {
   margin-top: 0.35em;
 }
 
-@media (max-width: 40rem) {
+@media screen and (max-width: 40rem) {
   body {
     font-size: 0.9375rem;
     margin-block: 1.25rem 3rem;

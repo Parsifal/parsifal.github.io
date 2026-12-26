@@ -71,8 +71,10 @@ summary:hover {
 @media (prefers-reduced-motion: no-preference) {
   a,
   summary {
-    transition:
-      color 180ms,
-      background-color 180ms;
+    transition: color 180ms;
+  }
+
+  .button {
+    transition: background-color 180ms;
   }
 }

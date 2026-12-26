@@ -11,8 +11,13 @@ PDF := cv/andrey-kuranov.pdf
 
 $(PDF): cv/index.html cv/index.css assets/base.css assets/mono.woff2 Makefile
 	@test -n "$(CHROME)" || { echo "Set CHROME to a Chrome or Chromium executable."; exit 1; }
-	"$(CHROME)" --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="$(CURDIR)/$(basename $@).tmp.pdf" "file://$(CURDIR)/$<"
-	mv "$(basename $@).tmp.pdf" "$@"
+	@set -e; \
+	dir=$$(mktemp -d "$(abspath $@).XXXXXX"); \
+	tmp="$$dir/resume.pdf"; \
+	trap 'rm -f "$$tmp"; rmdir "$$dir"' EXIT; \
+	"$(CHROME)" --headless --disable-gpu --no-pdf-header-footer --print-to-pdf="$$tmp" "file://$(abspath $<)"; \
+	test -s "$$tmp"; \
+	mv "$$tmp" "$@"
 
 .PHONY: watch
 watch:
