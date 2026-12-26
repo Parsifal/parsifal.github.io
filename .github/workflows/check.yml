@@ -37,7 +37,7 @@ jobs:
           for page in home cv; do
             route=/
             if [[ "$page" == cv ]]; then route=/cv/; fi
-            for size in 390,844 1440,900 390,2800 1440,2000; do
+            for size in 320,640 390,844 1280,720 1440,900 390,2950 1440,2000; do
               google-chrome --headless --disable-gpu --hide-scrollbars --force-prefers-reduced-motion \
                 --user-data-dir="$RUNNER_TEMP/preview-profile" --virtual-time-budget=2000 \
                 --window-size="$size" --screenshot="$RUNNER_TEMP/site-preview/$page-${size/,/x}.png" \
