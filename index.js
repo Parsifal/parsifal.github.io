@@ -70,7 +70,7 @@ function paint() {
         if (!hover && edge - x > Math.random() * 60) return " ";
         return symbols[Math.floor(Math.random() * symbols.length)];
       });
-      return (changed + visible.slice(end)) || " ";
+      return changed + visible.slice(end) || " ";
     })
     .join("\n");
 }
