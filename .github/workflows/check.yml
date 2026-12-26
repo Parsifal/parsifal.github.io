@@ -63,3 +63,5 @@ jobs:
             test -s "$pdf.txt"
           done
           diff -u cv/andrey-kuranov.pdf.txt "$RUNNER_TEMP/current.pdf.txt"
+      - name: Check repeat visits with old assets in Chrome's cache
+        run: make layout

@@ -19,7 +19,7 @@ test -s "$(1)" && test "$$(head -c 5 "$(1)")" = '%PDF-' && \
 	tail -c 32 "$(1)" | grep -q '^%%EOF' || { echo "Missing or incomplete PDF: $(1)" >&2; exit 1; }
 endef
 
-.PHONY: pdf watch serve check
+.PHONY: pdf watch serve check assets layout
 pdf: $(PDF)
 ifeq ($(PDF),$(DEFAULT_PDF))
 	@cmp -s "$<" "$(LEGACY_PDF)" || cp "$<" "$(LEGACY_PDF)"
@@ -35,6 +35,17 @@ $(PDF): cv/index.html cv/index.css assets/base.css assets/mono.woff2 Makefile
 		--user-data-dir="$$dir/profile" --print-to-pdf="$$tmp" "file://$(abspath $<)"; \
 	$(call check_pdf,$$tmp); \
 	mv "$$tmp" "$@"
+ifeq ($(PDF),$(DEFAULT_PDF))
+	@$(MAKE) -s assets
+	@# Only the download URL changed in cv/index.html. Avoid reprinting it in watch mode.
+	@touch "$@"
+endif
+
+assets:
+	python3 _scripts/check_site.py --update-assets
+
+layout:
+	python3 _scripts/check_layout.py "$(CHROME)"
 
 watch:
 	@while true; do $(MAKE) -s pdf || exit 1; sleep 2; done

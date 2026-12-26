@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Returning visitor layout check</title>
+<link rel="stylesheet" href="/assets/base.css" />
+<link rel="stylesheet" href="/index.css" />
+<link rel="stylesheet" href="/cv/index.css" />
+<script type="module" src="/index.js"></script>
+<header></header>
+<output>Waiting for Chrome</output>
+<iframe title="Page under test"></iframe>
+<script>
+  const output = document.querySelector("output");
+  const frame = document.querySelector("iframe");
+
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function visit(path, width, height) {
+    output.textContent = path + " at " + width;
+    frame.width = width;
+    frame.height = height;
+    await new Promise((resolve) => {
+      frame.onload = resolve;
+      frame.src = path;
+    });
+    const doc = frame.contentDocument;
+    const find = (selector) => doc.querySelector(selector);
+    const box = (selector) => find(selector).getBoundingClientRect();
+    await doc.fonts.ready;
+    check(!getComputedStyle(doc.body).getPropertyValue("--legacy"), "Stale base stylesheet");
+    check(!doc.body.dataset.legacy, "Stale script");
+    check(doc.documentElement.scrollWidth <= width + 1, "Horizontal overflow");
+    check(box("header").height < 150, "Header fills the viewport");
+    check(getComputedStyle(find("header")).display === "flex", "Wrong page stylesheet");
+    check(getComputedStyle(find(".brand")).display === "inline-flex" ||
+          getComputedStyle(find(".brand")).display === "flex", "Missing shared styles");
+    check(box(".button").width > 90 && box(".button").right <= width, "Clipped action");
+    check(box("h1").top < height && box("h1").height > 25, "Name outside first screen");
+    if (path === "/cv/") {
+      check(getComputedStyle(find("address")).display === "flex", "Broken contact row");
+      check(find("header .button[download]"), "Missing PDF download");
+      return;
+    }
+    check(box("pre").height > 100 && box("pre").height < 500, "Broken portrait");
+    check(/^\d\d:\d\d$/.test(find("time").textContent), "Clock did not initialize");
+    const icons = doc.querySelectorAll(".expertise svg");
+    check(icons.length === 3, "Missing skill icons");
+    for (const icon of icons) {
+      const { width, height } = icon.getBoundingClientRect();
+      check(width >= 16 && width <= 32 && height === width, "Oversized icon");
+    }
+    // Even a failed stylesheet request must leave the name and actions reachable.
+    for (const sheet of doc.styleSheets) sheet.disabled = true;
+    check(box("pre").height === 0 && box("h1").top < height, "Raw ASCII pushes content away");
+    check(box(".expertise svg").width <= 32, "Icon has no intrinsic size");
+  }
+
+  window.addEventListener("load", async () => {
+    try {
+      check(document.body.dataset.legacy && getComputedStyle(document.body).getPropertyValue("--legacy"),
+            "Old assets did not load");
+      for (const path of ["/", "/cv/"]) {
+        for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1024, 768], [1280, 720], [1440, 900]]) {
+          await visit(path, width, height);
+        }
+      }
+      output.textContent = "PASS";
+    } catch (error) {
+      output.textContent += " — " + error.message;
+    }
+  });
+</script>
