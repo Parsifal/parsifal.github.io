@@ -24,7 +24,8 @@ Run `make serve` from the project root. Open the [home page](http://127.0.0.1:80
 
 After editing the résumé, run `make -B pdf` to force a fresh print. If Chrome is outside the search path,
 use `make -B pdf CHROME="/path/to/chrome"`. Review the single A4 page and commit the updated PDF with its source.
-GitHub Pages serves the checked-in file.
+GitHub Pages serves the checked-in file. CI compares its text with a fresh Chrome print and checks that
+both versions fit on one A4 page.
 
 ## License
 

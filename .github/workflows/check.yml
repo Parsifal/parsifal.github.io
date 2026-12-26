@@ -18,5 +18,18 @@ jobs:
           persist-credentials: false
       - name: Check the committed site
         run: make check
-      - name: Print the résumé with Chrome
-        run: make -B pdf
+      - name: Compare the download with a fresh Chrome print
+        shell: bash
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils
+          fi
+          make -B pdf PDF="$RUNNER_TEMP/current.pdf"
+          for pdf in cv/andrey-kuranov.pdf "$RUNNER_TEMP/current.pdf"; do
+            pdfinfo "$pdf" | grep -E '^Pages: +1$'
+            pdfinfo "$pdf" | grep -E '^Page size: .*\(A4\)'
+            pdftotext -layout "$pdf" - | sed 's/•//g' | tr -d '[:space:]' > "$pdf.txt"
+            test -s "$pdf.txt"
+          done
+          diff -u cv/andrey-kuranov.pdf.txt "$RUNNER_TEMP/current.pdf.txt"
