@@ -3,61 +3,223 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
-
-    <title>Parsifal 💜 Developer</title>
-    <meta name="description" content="Andrey «Parsifal» Kuranov — JavaScript Fullstack Developer. Contacts and CV." />
-    <meta name="author" content="Andrey «Parsifal» Kuranov" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#8000ff" />
-
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Parsifal — Andrey Kuranov, Software Engineer</title>
+    <meta
+      name="description"
+      content="Andrey Kuranov, aka Parsifal. Software engineer working on backend systems, application security and vulnerability research. Based in Bali, Indonesia."
+    />
     <link rel="canonical" href="https://parsifal.dev/" />
-    <link rel="icon" href="img/parsifal_logo.svg" type="image/svg+xml" />
-    <link rel="manifest" href="site.webmanifest" />
-    <link rel="stylesheet" href="css/style.css" />
-
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="assets/mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="assets/base.css" />
+    <link rel="stylesheet" href="index.css" />
+    <script type="module" src="index.js"></script>
     <meta property="og:type" content="profile" />
-    <meta property="og:site_name" content="parsifal.dev" />
-    <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://parsifal.dev/" />
-    <meta property="og:title" content="Andrey «Parsifal» Kuranov" />
-    <meta property="og:description" content="JavaScript Fullstack Developer" />
-    <meta property="og:image" content="https://parsifal.dev/img/photo.jpg" />
-    <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1600" />
-    <meta property="og:image:height" content="1600" />
-    <meta property="og:image:alt" content="Portrait of Andrey «Parsifal» Kuranov" />
-    <meta property="profile:first_name" content="Andrey" />
-    <meta property="profile:last_name" content="Kuranov" />
-    <meta property="profile:username" content="parsifal" />
+    <meta property="og:title" content="Parsifal — Andrey Kuranov" />
+    <meta property="og:description" content="Software Engineer · Backend Engineering &amp; Cybersecurity" />
+    <meta property="og:image" content="https://parsifal.dev/assets/avatar.webp" />
+    <meta property="og:image:alt" content="Andrey in profile against a violet sun" />
     <meta name="twitter:card" content="summary" />
-
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Person",
-        "name": "Andrey «Parsifal» Kuranov",
-        "alternateName": "Parsifal",
-        "jobTitle": "JavaScript Fullstack Developer",
-        "url": "https://parsifal.dev/",
-        "image": "https://parsifal.dev/img/photo.jpg",
-        "email": "hi@parsifal.dev",
-        "sameAs": ["https://github.com/Parsifal", "https://www.linkedin.com/in/parsifal-dev", "https://t.me/parsifal_dev"]
-      }
-    </script>
   </head>
-  <body>
+  <body itemscope itemtype="https://schema.org/Person">
+    <header>
+      <nav aria-label="Profiles">
+        <img src="assets/mark.svg" width="44" height="44" alt="Parsifal" />
+        <a href="https://github.com/Parsifal" itemprop="sameAs">GitHub</a>
+        <a href="https://www.linkedin.com/in/parsifal-dev" itemprop="sameAs">LinkedIn</a>
+        <a href="https://t.me/parsifal_dev" itemprop="sameAs">Telegram</a>
+      </nav>
+      <div class="hero">
+        <div class="portrait">
+          <pre role="img" aria-label="ASCII portrait of Andrey in a cap and glasses" translate="no">
+                                                          .
+                                                        :+V+.;;-:+~-~:...
+                                                       ;--;?V$80#MW#X$%?=+:..
+                                                    '~~=~z+%z0?8%V0*8/00W#0+:..
+                                                  .+z*V+$8$z#M#00VW$$z=$$+#@%~' .
+                                                =+/0%0X$%#0M##MW@###88W#8$z$0MX=~.
+                                        /+/.  .-XX0*WM##%@%$#@#@@@###8#M###$$$0#X~:.'
+                     / . --  =+-:=-- : -    .~z%VzMWWM8#@###W@WM@WW@##@M#@W##WM##0+~:
+                            .~     :   +. = :/=%%V@@#MW@@W#####W@@W0*@#@#$@@8M#WM@*X:-;
+                                        : '/8~M%%%M##W###M@W@@#$#8##W#0#MW0#0M%88Xz0==:='
+                          -.       -..:  :~#:#W$z0##WW8#@#@@@MWM###@0M0#$$0#$088$*0WWV/:.~;..'  .
+                                       .~:*#*##M8@M@##WW#@W##@W#$@#%#%W#$W%8*$@8%WWzX**$%=+=-~~--' ~;:.;
+                   . .   /  :  = /   :~ :*#=$@W@WMW@#####@##@#@@W8W@#####@@@@###@M$0#M*M#*%V00M?XXV*=++++;
+                 :+-/   +         /.  : -zW$0#@#@MM#WW##W###M##@###@#@@@W@@#@##@M@WW###@###8W#WW*M$0$8M#~
+                       . . :+ --  :/  +.$0X*@##WMW#@###%####%@@@#@#@#W##W@#W#@@W8#@M#@MM#@#W##MW%@#M@@z:
+                                       :~$@##@0####@#@W@@@@W@##@@@@##W@@@@@#M####@@M@#@##@#@@08z+#0+~-
+                   ?0  -  0 / 00 + .  /  .0WM##M@M$@@@@W@#@@##W#@#@@###M@@@#@M##@#M#$#@@88%*+?0=.;.
+                          0      ~  +=: + +V0#@08M@@@@@M@@W@@@@@####@###@#M###@@W@@WMM#8#8*+:..-
+                                          =$00#%@#W@W##z+0MW%###@##@@M@@###@#@@#%#@MWWW#W$M@V~
+                                0      0.  #@8W@##@#*==~*W@M#@@W##8##M@@@@#@#@@@M@#@#@Mz+~~%;.
+                                     //= :#@#M@#@@#%/~$8##@@#MM#@@#M@WW@W##@@##WM@#@M8W$@88+~=
+                                        V@@##+W#%$#XV###@#@#@#M##W@@@###@@M#WWM@#@8#0#X$W8#: ?..
+                                     ==@##MX;'8+~$#@WM#@@@#@##@@@#####@##@@@W@@M#@WMMz?-=X$0.+
+          /  ?  / = /  ~:   :0- ~  +.z#@@@+. ;-=#@@@@##@###M##@@@@@##@##@@#@@@@##@#%#8+~.?0W%+:
+              /= + +    00    .:/  .V#@#0;  ;zz8@@#@#@@@@W###@M##@##@@@W@@@#@@@@#@W@8%#0:~=%$z0?;
+                      0       ?      .=+' :~=Xz#@#MWW##@@##@##W#M#@W#@@##MWW@@W@M8#W#M008?+#z00$=.
+                                          .;.*8MM8$%####@##M@@###@@#M#%8#MM@#@MW%##W80MWM%%*0#8X#?.
+               : :       /     - -  / .==-.'/?##WM0*M#@W@@@#@@@@@@##M#$zX#@#MM@##MWM#$W*%V=+0#%-~.
+            / =. .  ~:   :?    -+  /.    +' .V8#8z~~0####@##@@##@@#@###@W8#W@##MM@##%0##$/=~=%?
+       ~  +   :     =        //  : :/  + -=.-$#*+0V++MW#@@MM@#@##@#@#@#W@@W@@@M#@W0##$8%%*/X8==.
+                                       ' .;:0%z~%%@#$#%@#@@#M#####@##M0%@##@###%WW$W8##8M$X+#X'
+                                      : ;:+V%X=V%@#@M@$@@###M##M#M##MM%WW@M@#@MMM88W#MW##0*==*~
+                               :  +=  ?+=-=X~?$#M#@@#@#@#@@#@@#@@#@@###W##@#M@@#@M#0%WM#$zV=~.
+           -        :~/  .+ /       ? / '~+/0%#zM@@@M@###@#@M@##W#MM###@##@M#@##W@####$#$#XX.
+            . . =       = -   /..  ?/ /0/ ::X00#M###M@@@@M#@@#@#@M##%z0@M@###@@@@@@#@@M@##M%+~
+                      - =/ /+ =    /  :: ?. *z8W0#@@@W#@@@#@@###@#M#0W0#@MW@@@@@#@@@@#@@##@%#:;
+                                        /  ''-WX+z##M@##@###@#@##@#%#$##W@@@##@@@W#%8M#$0@M$?-
+                                             .~=+z###@#W@#@@#@W##M#M#W#@#W###@@W8:;    :. ;
+                   /+  + +   : =.   /~    0  += ;~~+0#MMWW##@#@8#@MM$M0$#@WWM#X='
+                       ?+      ++. .-:/ ?+:-/ +~? ./=8$@##$0####M%M$$#0MW00#@$?.
+                     +  /       : ?:  ~  .=/      :-z8$#W@#@#@#M@$#%#z0$WM#WXX
+                            +    =    .   ~  :~:;-*80#M#@@##8@W#WM@W#WV808MV=.
+                               0?:- : = ~ ;;=z0#*V8$W$0#M0$##W##$@###%8#W8*:. .'..
+                       0         :     :-=X+WWW###@V8M$W#MM@#W#@MW###@88#%~::.~.?~-
+                       .         ~ .'.-/0$#$80@@@@#@M%%##$8#W#@@#@W#@$VV8%++=-#+=*++=:::
+     .:         -:    :  = ~   +:; '-~~+//VzV%##@@#@M#%WM%#0WM8###@@#*==X+8X00V?8%?~/$z.:-- '
+              +  /  .    -    .-++~*$#%0#W@8#@@W#@@M@@@#@#M#WM%W##@#$+/8#8WX#@=VM*~=-+MM*~;++:-:
+              .    :     = .::::?Vz+X08#@@@#@@WM@####WM@#@@M8$%$8@#W0/$M#WM#@0/$%X=+/~:0#8/-:=+';..:
+         -   :  -? ?    ?;.~~/*==z*0$8$*####W###@W@###@####@#MM8WWM#W~/#MW%08*=*+++-?~~=8#@8/~z%X+=~-:.  .
+                       .-~X=*zVzX8#%%@@%+%@#MM##@WW##WM####@@#@#W%%#%?$?XV*V=X$?=X:~+V++~8##W*?*%zXX=-:-''
+       /  0.+ - : ::+..~~*=8z*%V*#0M00%W%M0@##@8M@#@##W$@M##M@@@@@######@M800XVz/==:/**?~?##M#%%$*z$X%X=:::';
+               = =: .~+VV*??%M8W8W#@#X@#M@%$#@8W@#@####WM#@#@#M@MMW@#@@@#@0$00V0V*M~~*z/z-X%W@@@00/08%VX:-~-.
+                    ~VWXX#VW%##$M##@@#0#@#WW*XM#@#W@@#@M$@#W@M##@####8#$80#X*%0@#X#%~=?8z0?V0@MWW%0*X$%W8:~=..;
+                   +*$@#%z=#W###W@#@###*WW@@#W0#M@W@#@W@@%##@W@##zM#####@88V$###W0@#/~?X%0$=X0##%MWX##M#MV+?+.+
+                 .==8#@#@XV##@@#@@@###@=8@#@#W%+8@W#W@#@@%$$##M#$$0%MMW##@#M0M#W$X@#WV+$+*$X~=@@@MMW#@@##WzM=*;='
+                :-*=8#@#@%0#@#@###@M@@@88##W@@@zV0M@@WW#@#80W@###@V$zz####W%*MW@8X@#$8=/=%zM$=z#@@#%#W@M##?@z0~+:
+                .%~#$@M#W8$#M@##MMW#W@##X8@@W@@#*z#W@#@###%M0###@@#M8z#0M##M8#@@z*%##%X:XVX*W0+$M@0V%#@@#M?M0@*/z
+    ?   -  / .'.=$=#W#W##8$#@W@##@@@#@@@8%@$@M@#%M0VWM@WW#@$MVWM####$*z$#@####@W/8%#@@#~=%$%8W$+%#M*%#@@#@00##XVz+:
+               ~V0*#@W#@#=/#@#M#@#M@WM@@#%#@@@#0M@M8##WM#W@@080@@M#@##*+$%M#@@@#*0WMW##8=z?$0#@z/#W$?##@@#M=#@V/8V=
+         = ::: =*=X~+##WM==#WM#@@@@#W#@@#80@W#@@##MW$W#@#@##@%$$#@WM@#@V8*#@M#@W##8#W##M++8zW80#/=$#*%#@###X@#%+~?z:
+              .?/=*X*=0@MV8W#@MM@:###@@WM#%@@@M#%M#WMM##W##W$?##W@#M#M#@0/##@##M@####@@#*~?X$#$M#==#0+VW#:0V0#+~M#~/'
+   ~+      + =~~==/V0%M$?~0@@#@##VMWW##@@@VMW@WM08M@#MW#@@@#z~%/0@M#@@WW00z8#@@M##$0M@@@MV~/**XM#$z8%*?~X~0?'8z==~=X::
+               ;-;$?~z.*$z~+#@#W###8:@@@#W#M@@@@#######@@+0#@W#MM0#@*+##MM0*##@0@=88#@@W0*$+:$?VW#*V#%%**-V$0===$X:..
+         . /+;''  ;++' ~X*:~+@@#WW#@M@@@@@X8#@@#M+~###W@#?W##@W~/$80@###M##%~$@#@~$#W@@+=z88z~~+V#@?/$8MWz?=:$::8~..:.
+         -..      ;:~- .?~=#VW:=##@@=8*=#@@V@@@@@$W#@8X##@#W@M#V.+*=MM?'?@#X*M0?$##8#00:.:+M#+XX0WM*Vz0X+8~%?=;. ; :-
+                  .;   . .::?+?%#+=V~+/+$#*./#####$#W~+#@W@V;*$~:=?z0%+. 0#W8~+=8@W*~~@#V#8VV8#X.=W%+.'/-'.=='.. ::
+                     /:-.. './;:=+=V~ . +8#V@0/':@XV$V~@@8W@WW#@z0?=:V~~#*-==:XV~~M080$%$-~z=/WV+zX-8*%*:   :    :     '.
+                '.     ; ~   +.  z~/. '~$X#/#%+.=8=.#W.;=XzW?8;?XX*V ./=*=;:  V%::X~X=:zV.=$.+?$-:++8:~   .
+                      .     -: :.  :~ + ~=V~?++%z:+*X?  ' .==$=@~=+V;/?:- ~~- .=:.~~-+;+~;+X=/W=;'.==::. .;          .
+                   .        .  '   .  =-' -?::*~=.;z*:      ~=0X=$+'  :'.':. :    ~'-X+-/.:;;==:=:? ;'
+                                  ..- ='   ;' '/~;:X: ::   '  :.~-. -   ' :.  -;      ;X; ;-: ' ::~   '
+                                      - .   '   ' +. '    '~' ;.' .'.                '  : ~+       .
+                                             '  ..        ' ~:        '      ;            '~       ''
+                                          '     .        '      :               .          ':
+                                                '                                    .
+                                    :.                       :                                      '.
+
+                                                                ':</pre>
+        </div>
+        <div class="intro">
+          <p class="name" itemprop="name">Andrey Kuranov</p>
+          <h1 itemprop="alternateName">Parsifal</h1>
+          <p class="role" itemprop="jobTitle">Software Engineer</p>
+          <p class="focus">Backend Engineering &amp; Cybersecurity</p>
+          <div class="actions">
+            <a class="button" href="mailto:hi@parsifal.dev">
+              <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                aria-hidden="true"
+              >
+                <rect x="2" y="4.5" width="20" height="15" rx="2" />
+                <path d="m3 6 9 7 9-7" />
+              </svg>
+              hi@parsifal.dev
+            </a>
+            <a class="resume" href="cv/">Resume</a>
+          </div>
+        </div>
+      </div>
+      <div class="meta">
+        <p class="place">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0" />
+            <ellipse cx="12" cy="12" rx="4.5" ry="10" />
+          </svg>
+          Bali, Indonesia
+          <span>
+            <time datetime="+08:00"></time>
+            UTC+8
+          </span>
+        </p>
+        <p class="status">Open to work</p>
+      </div>
+    </header>
+
     <main>
-      <img src="img/photo.jpg" width="1600" height="1600" alt="Andrey «Parsifal» Kuranov" fetchpriority="high" />
-      <hgroup>
-        <h1>Andrey «Parsifal» Kuranov</h1>
-        <p>JavaScript Fullstack Developer</p>
-      </hgroup>
-      <hr />
-      <ul>
-        <li><a href="mailto:hi@parsifal.dev">hi@parsifal.dev</a></li>
-        <li><a href="cv/cv.pdf" target="_blank" rel="noopener">cv.pdf</a></li>
-      </ul>
+      <div class="about">
+        <h2>Experience</h2>
+        <p>
+          I build backend services with Node.js and TypeScript. I also research vulnerabilities in web applications.
+        </p>
+      </div>
+      <section aria-label="Employment history">
+        <details>
+          <summary>
+            <strong>01.tech</strong>
+            <span>Software Engineer</span>
+            <small>2023 – 2026</small>
+          </summary>
+          <p>
+            I built microservices for international gambling and betting platforms, integrated payment providers and
+            scaled services on Kubernetes.
+          </p>
+        </details>
+        <details>
+          <summary>
+            <strong>DOM.RF</strong>
+            <span>JavaScript Full-Stack Developer</span>
+            <small>2022 – 2023</small>
+          </summary>
+          <p>
+            I modernized software used by property developers and regulators to track housing projects and connected it
+            to internal and third-party APIs.
+          </p>
+        </details>
+        <details>
+          <summary>
+            <strong>Kotelov</strong>
+            <span>Node.js Backend Developer</span>
+            <small>2021 – 2022</small>
+          </summary>
+          <p>
+            I connected Brusnika’s employee portal to internal services and built tools for HR and construction site
+            planning.
+          </p>
+        </details>
+        <details>
+          <summary>
+            <strong>Ice Steam Rus</strong>
+            <span>Node.js Backend Developer</span>
+            <small>2020 – 2021</small>
+          </summary>
+          <p>
+            Another engineer and I built a system to control industrial freeze-drying equipment. It ran entirely on the
+            factory network.
+          </p>
+        </details>
+      </section>
     </main>
   </body>
 </html>

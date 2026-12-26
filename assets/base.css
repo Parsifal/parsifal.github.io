@@ -1,0 +1,78 @@
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  --ink: #101013;
+  --muted: #5b5b66;
+  --line: #e0e0e6;
+  --purple: #6933f5;
+  background: white;
+  color: var(--ink);
+  font:
+    1rem/1.55 "JetBrains Mono",
+    monospace;
+  letter-spacing: -0.04em;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+pre {
+  margin: 0;
+}
+
+::selection {
+  background: var(--purple);
+  color: white;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover,
+summary:hover {
+  color: var(--purple);
+}
+
+:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 5px;
+}
+
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  background: var(--ink);
+  border-radius: 0.25rem;
+  padding: 0.95em 1.35em;
+  gap: 0.8em;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.button:hover {
+  background: var(--purple);
+  color: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a,
+  summary {
+    transition:
+      color 180ms,
+      background-color 180ms;
+  }
+}

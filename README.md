@@ -1,22 +1,7 @@
-# parsifal.dev
+# [parsifal.dev](https://parsifal.dev/)
 
-Personal card of Andrey «Parsifal» Kuranov — JavaScript Fullstack Developer.
+Personal site and [résumé](https://parsifal.dev/cv/) of Andrey Kuranov. Plain HTML, CSS and JavaScript on GitHub Pages.
 
-A single static page with contacts and CV, served at **<https://parsifal.dev>**.
+Run `make` to print `cv/index.html` to PDF with Chrome or Chromium. Use `make watch` to rebuild on changes.
 
-## Structure
-
-```
-index.html        the page
-css/style.css     the styles
-img/              portrait and logo
-cv/               CV — PDF and its JSON Resume source
-site.webmanifest  installable-app metadata
-robots.txt        crawling rules
-sitemap.xml       sitemap
-CNAME             GitHub Pages custom domain
-```
-
-## License
-
-[MIT](LICENSE)
+[MIT](LICENSE) · [JetBrains Mono license](assets/OFL.txt)

@@ -1,1 +1,4 @@
-{ "printWidth": 256 }
+{
+  "printWidth": 120,
+  "htmlWhitespaceSensitivity": "ignore"
+}
