@@ -3,6 +3,7 @@
 import argparse
 import os
 import re
+import shutil
 import subprocess
 from collections import Counter
 from pathlib import Path
@@ -13,6 +14,7 @@ from check_site import PAGE, Portfolio, require
 
 def read_pdf(path, contacts):
     def read(command, *args):
+        require(shutil.which(command), f"Missing PDF tool: {command}. Install poppler-utils.")
         return subprocess.check_output([command, *args], text=True, env={**os.environ, "LC_ALL": "C"})
 
     # Poppler can recover truncated files. A fresh Chrome print must be complete.

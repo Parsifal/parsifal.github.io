@@ -3,8 +3,9 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from check_pdf import save_pdf
+from check_pdf import read_pdf, save_pdf
 from check_site import PAGE, Portfolio
 
 
@@ -53,6 +54,14 @@ class Checks(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, reason):
                     save_pdf(page, candidate, output)
                 self.assertEqual(output.read_bytes(), b"previous")
+
+    def test_missing_pdf_tool_has_actionable_message(self):
+        with TemporaryDirectory() as directory:
+            pdf = Path(directory) / "resume.pdf"
+            pdf.write_bytes(b"%PDF-\n%%EOF")
+            with patch("check_pdf.shutil.which", return_value=None):
+                with self.assertRaisesRegex(SystemExit, "Missing PDF tool: pdfinfo.*poppler-utils"):
+                    read_pdf(pdf, [])
 
 
 if __name__ == "__main__":
