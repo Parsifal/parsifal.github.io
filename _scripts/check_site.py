@@ -136,7 +136,7 @@ class Portfolio(HTMLParser):
             if path.suffix == ".css":
                 for dep in re.findall(r'url\(["\x27]?([^"\x27)]+)', path.read_text(encoding="utf-8")):
                     asset(dep)
-            if path.suffix in {".css", ".pdf", ".svg"}:
+            if path.suffix in {".css", ".js", ".pdf", ".svg"}:
                 version = hashlib.sha256(source.read_bytes()).hexdigest()[:12]
                 current = f"{path}?v={version}"
                 if url != current:

@@ -25,16 +25,18 @@ class Handler(SimpleHTTPRequestHandler):
 
 def test_theme(chrome, origin, dark):
     with TemporaryDirectory() as profile:
-        flags = [chrome, "--headless", "--disable-gpu", "--hide-scrollbars",
-                 "--force-prefers-reduced-motion", f"--user-data-dir={profile}"]
+        flags = [chrome, "--headless", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={profile}"]
         if dark:
             flags.append("--force-dark-mode")
         url = origin + "/_scripts/layout.html" + ("?dark" if dark else "")
-        dom = subprocess.check_output([*flags, "--virtual-time-budget=10000", "--dump-dom", url],
-                                      text=True, timeout=45)
-        if "<output>PASS</output>" not in dom:
-            raise SystemExit(dom)
-        print("Chrome passed the cached upgrade and responsive layout checks.")
+        for mode in ("motion", "reduced"):
+            if mode == "reduced":
+                flags.append("--force-prefers-reduced-motion")
+            dom = subprocess.check_output([*flags, "--virtual-time-budget=10000", "--dump-dom", url + "#" + mode],
+                                          text=True, timeout=45)
+            if "<output>PASS</output>" not in dom:
+                raise SystemExit(dom)
+            print(f"Chrome passed the cached upgrade and layout checks ({mode}).")
 
         if preview := os.getenv("PREVIEW_DIR"):
             folder = Path(preview).resolve()
