@@ -99,32 +99,35 @@ async function startPortrait() {
     frame = requestAnimationFrame(tick);
   }
 
-  function sync() {
+  function syncPlayback() {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
-    if (!visible || document.hidden) return;
-    canvas.hidden = !atlas;
-    button.hidden = !atlas || reduced.matches;
-    if (!atlas) return;
-    draw();
-    if (!button.hidden && !button.hasAttribute("data-paused")) sweep();
+    if (visible && !document.hidden && !button.hidden && !button.hasAttribute("data-paused")) sweep();
   }
 
+  function reset() {
+    canvas.hidden = !atlas;
+    button.hidden = !atlas || reduced.matches;
+    if (atlas) draw();
+    syncPlayback();
+  }
+
+  reset();
   button.addEventListener("click", () => {
     const paused = button.toggleAttribute("data-paused");
     button.setAttribute("aria-label", paused ? "Play portrait animation" : "Pause portrait animation");
-    sync();
+    reset();
   });
   new IntersectionObserver(entries => {
     visible = entries.at(-1).isIntersecting;
-    sync();
+    syncPlayback();
   }).observe(root);
-  document.addEventListener("visibilitychange", sync);
-  reduced.addEventListener("change", sync);
+  document.addEventListener("visibilitychange", syncPlayback);
+  reduced.addEventListener("change", reset);
   dark.addEventListener("change", () => {
     atlas?.close();
     atlas = makeAtlas(chars, style);
-    sync();
+    reset();
   });
 }
 
