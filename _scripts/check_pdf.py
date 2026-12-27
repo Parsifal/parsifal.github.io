@@ -52,9 +52,19 @@ def print_pdf(page, chrome, output):
     require(output.suffix == ".pdf", "Choose a .pdf output path")
     with TemporaryDirectory(dir=output.parent.resolve(), prefix=".print-") as tmp:
         candidate = Path(tmp) / "resume.pdf"
-        subprocess.run([chrome, "--headless", "--disable-gpu", "--no-pdf-header-footer",
-                        f"--user-data-dir={tmp}/profile", f"--print-to-pdf={candidate}",
-                        PAGE.resolve().as_uri()], check=True, timeout=60)
+        subprocess.run(
+            [
+                chrome,
+                "--headless",
+                "--disable-gpu",
+                "--no-pdf-header-footer",
+                f"--user-data-dir={tmp}/profile",
+                f"--print-to-pdf={candidate}",
+                PAGE.resolve().as_uri(),
+            ],
+            check=True,
+            timeout=60,
+        )
         save_pdf(page, candidate, output)
 
 

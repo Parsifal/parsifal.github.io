@@ -32,8 +32,8 @@ def test_theme(chrome, origin, dark):
         reduced = "--force-prefers-reduced-motion"
         for mode, extra in (("motion", []), ("reduced", [reduced])):
             dom = subprocess.check_output(
-                [*flags, *extra, "--virtual-time-budget=10000", "--dump-dom", f"{url}#{mode}"],
-                text=True, timeout=45)
+                [*flags, *extra, "--virtual-time-budget=10000", "--dump-dom", f"{url}#{mode}"], text=True, timeout=45
+            )
             if "<output>PASS</output>" not in dom:
                 raise SystemExit(dom)
             print(f"Chrome passed the cached upgrade and layout checks ({mode}).")
@@ -47,8 +47,18 @@ def test_theme(chrome, origin, dark):
                 sizes += ["320x640", "768x1024", "1024x768", "1280x720", "390x3400", "1440x2200"]
             for size in sizes:
                 target = folder / f"{name}-{size}.png"
-                subprocess.run([*flags, reduced, "--virtual-time-budget=2000", f"--window-size={size.replace('x', ',')}",
-                                f"--screenshot={target}", origin + "/"], check=True, timeout=30)
+                subprocess.run(
+                    [
+                        *flags,
+                        reduced,
+                        "--virtual-time-budget=2000",
+                        f"--window-size={size.replace('x', ',')}",
+                        f"--screenshot={target}",
+                        origin + "/",
+                    ],
+                    check=True,
+                    timeout=30,
+                )
                 if not target.is_file() or not target.stat().st_size:
                     raise SystemExit(f"Missing screenshot: {target}")
 

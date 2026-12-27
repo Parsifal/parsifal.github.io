@@ -24,8 +24,9 @@ class Checks(unittest.TestCase):
             Portfolio(html).check()
 
     def test_nested_markup(self):
-        page = Portfolio("<body><div hidden><div></div>hidden</div><input hidden>"
-                         "<dd>Fas<b>ti</b>fy, Kibana</dd></body>")
+        page = Portfolio(
+            "<body><div hidden><div></div>hidden</div><input hidden><dd>Fas<b>ti</b>fy, Kibana</dd></body>"
+        )
         self.assertEqual(page.skills, ["fastify", "kibana"])
         self.assertEqual("".join(page.words), "Fastify, Kibana")
 

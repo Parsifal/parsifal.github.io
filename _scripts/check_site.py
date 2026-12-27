@@ -87,7 +87,7 @@ class Portfolio(HTMLParser):
             self.skipped.pop()
         if tag == "a" and self.contact_start is not None:
             url = self.contacts[-1]
-            label = "".join(self.words[self.contact_start:]).strip()
+            label = "".join(self.words[self.contact_start :]).strip()
             expected = re.sub(r"^(mailto:|https://(?:www\.)?)", "", url).rstrip("/")
             if url.startswith("mailto:"):
                 require(re.fullmatch(r"[^@\s]+@[^@\s]+", expected), f"Invalid contact: {url}")
@@ -97,7 +97,7 @@ class Portfolio(HTMLParser):
             self.contact_start = None
         if tag == "dd":
             # A skill note may contain commas and may be followed by more skills.
-            group = re.sub(r"\s*\([^()]*\)", "", "".join(self.words[self.skill_start:]))
+            group = re.sub(r"\s*\([^()]*\)", "", "".join(self.words[self.skill_start :]))
             self.skills.extend(s.strip().casefold() for s in group.split(",") if s.strip())
         if tag == "body":
             self.in_body = False
@@ -120,15 +120,16 @@ class Portfolio(HTMLParser):
         require(ORIGIN in self.contacts, "Check the homepage link")
         targets = [urlsplit(url) for url in self.contacts]
         expected = [urlsplit(ORIGIN).netloc, "github.com", "www.linkedin.com", "t.me", "www.instagram.com"]
-        require(Counter((t.scheme, t.netloc) for t in targets) ==
-                Counter([("https", host) for host in expected] + [("mailto", "")]),
-                "Expected one email and one HTTPS link per profile")
+        require(
+            Counter((t.scheme, t.netloc) for t in targets)
+            == Counter([("https", host) for host in expected] + [("mailto", "")]),
+            "Expected one email and one HTTPS link per profile",
+        )
         require(len(set(self.skills)) == len(self.skills), "Duplicate skill")
         require({"fastify", "kibana"}.issubset(self.skills), "Missing Fastify or Kibana")
         sitemap = ElementTree.parse("sitemap.xml")
         require([s.text for s in sitemap.findall(".//{*}loc")] == [ORIGIN], "Check the sitemap")
-        require(f"Sitemap: {ORIGIN}sitemap.xml" in Path("robots.txt").read_text().splitlines(),
-                "Check robots.txt")
+        require(f"Sitemap: {ORIGIN}sitemap.xml" in Path("robots.txt").read_text().splitlines(), "Check robots.txt")
 
     def versioned_html(self, candidate=None):
         """Calculate all URLs before replacing the download or the HTML."""
