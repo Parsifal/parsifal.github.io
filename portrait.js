@@ -2,7 +2,7 @@
 const cell = 12;
 const line = 16;
 const shades = 12;
-const symbols = "01{}[]/+=$#%";
+const symbols = "01A2BC3D4E5F6789$#%&";
 const font = '800 20px "JetBrains Mono"';
 
 // Cache all glyphs in the current palette, including the violet highlight.
@@ -42,6 +42,7 @@ function makePortrait(canvas, source) {
       const depth = (x / canvas.width - 0.28 * y / canvas.height - 0.13) * 3.2;
       cells.push({
         x, y, glyph: chars.indexOf(row[i]), seed: Math.floor(Math.random() * symbols.length),
+        sparse: ".,':-".includes(row[i]),
         shade: 3 + Math.round(9 * Math.max(0, Math.min(1, depth))),
         period, offset: offset + (end - i) * 46, trail: 0
       });
@@ -68,7 +69,7 @@ async function startPortrait() {
       const trail = Math.max(0, (p.trail - now) / 740);
       const pulse = still || age >= 840 ? 0 : Math.sin(age * Math.PI / 840);
       const light = Math.max(trail, pulse * 0.70);
-      const glyph = light > 0.25
+      const glyph = light > 0.25 && (!p.sparse || trail > 0)
         ? (p.seed + Math.floor((trail ? now : age) / 110)) % symbols.length
         : p.glyph;
       const tone = Math.round(p.shade * (1 - light));

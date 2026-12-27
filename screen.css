@@ -366,10 +366,10 @@ article div p { max-width: 76ch; }
   address { gap: 0; margin-top: 1.3rem; }
   .email { font-size: 0.815rem; margin-right: 0.45rem; padding: 0.9em; gap: 0.55em; }
   .skills div { grid-template-columns: minmax(0, 1fr); gap: 0.18rem; }
-  article { padding-left: 1.25rem; }
+  article { padding-left: 1.25rem; overflow-wrap: anywhere; }
   article::after { top: calc(0.62rem - 4px); }
   article:not(:last-child)::before { top: 0.62rem; }
-  .period { float: none; margin: 0 0 0.3rem; }
+  .period { float: none; margin: 0 0 0.3rem; white-space: normal; text-wrap: balance; }
   h3 { font-size: 1.1rem; }
   h3 span { display: block; margin: 0.1rem 0 0; }
   .education p { flex-direction: column; }
