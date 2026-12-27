@@ -25,9 +25,7 @@ jobs:
             sudo apt-get install -y poppler-utils
           fi
       - name: Print and verify the A4 résumé, text and links
-        run: |
-          python3 -B _scripts/test_checks.py
-          make pdf PDF="$RUNNER_TEMP/current.pdf"
+        run: make pdf PDF="$RUNNER_TEMP/current.pdf"
       - name: Check both themes at ten sizes with old CSS cached
         env:
           PREVIEW_DIR: ${{ github.event_name == 'pull_request' && format('{0}/site-preview', runner.temp) || '' }}
@@ -41,5 +39,7 @@ jobs:
           path: |
             ${{ runner.temp }}/current.pdf
             ${{ runner.temp }}/site-preview/*.png
-      - name: Compare the download with the proof
-        run: python3 -B _scripts/check_pdf.py "$RUNNER_TEMP/current.pdf"
+      - name: Test the committed download and compare it with the proof
+        run: |
+          python3 -B _scripts/test_checks.py
+          python3 -B _scripts/check_pdf.py "$RUNNER_TEMP/current.pdf"
