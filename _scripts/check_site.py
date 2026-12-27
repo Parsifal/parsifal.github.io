@@ -1,121 +1,136 @@
-"""Check the static site without fetching external URLs. Run from the project root."""
+"""Check the single HTML source and refresh content-based asset URLs on request."""
 
 import argparse
 import hashlib
 import re
+from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
-DOMAIN = Path("CNAME").read_text().strip()
-ORIGIN = f"https://{DOMAIN}"
-PAGES = (Path("index.html"), Path("cv/index.html"))
-CSS_URL = re.compile(r"""url\(\s*['"]?([^'"()]+?)['"]?\s*\)""", re.IGNORECASE)
+PAGE = Path("index.html")
+ORIGIN = "https://" + Path("CNAME").read_text().strip() + "/"
 
 
-def check_link(source, link):
-    if not link:
-        raise SystemExit(f"{source} has an empty link")
-    url = urlsplit(urljoin(f"{ORIGIN}/{source}", link))
-    if url.netloc != DOMAIN:
-        return
-    path = Path(unquote(url.path).lstrip("/"))
-    if ".." in path.parts:
-        raise SystemExit(f"{source} links outside the site: {link}")
-    if url.path.endswith("/") or path.is_dir():
-        path /= "index.html"
-    if not path.is_file() or not path.stat().st_size:
-        raise SystemExit(f"{source} links to a missing or empty file: {link}")
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def asset(url):
+    parsed = urlsplit(url)
+    path = Path(parsed.path.lstrip("/"))
+    require(not parsed.netloc and not parsed.scheme and ".." not in path.parts, f"Not local: {url}")
+    require(path.is_file() and path.stat().st_size, f"Missing or empty: {path}")
     return path
 
 
-class Page(HTMLParser):
-    def __init__(self, source):
-        super().__init__()
-        self.source = source
-        self.canonical = []
-        self.stylesheets = set()
-        self.ids = set()
-        self.fragments = []
-        self.updates = {}
+def versioned(path):
+    version = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+    return f"{path}?v={version}"
 
-    def check_asset(self, link):
-        target = check_link(self.source, link)
-        if target and target.suffix in {".css", ".js", ".pdf"}:
-            version = hashlib.sha256(target.read_bytes()).hexdigest()[:12]
-            current = urlsplit(link)._replace(query=f"v={version}").geturl()
-            if current != link:
-                self.updates[link] = current
-        return target
+
+class Portfolio(HTMLParser):
+    """Collect the printable profile separately from navigation and the decorative portrait."""
+
+    def __init__(self, html):
+        super().__init__()
+        self.ids = []
+        self.links = []
+        self.contacts = []
+        self.files = []
+        self.canonical = []
+        self.downloads = []
+        self.words = []
+        self.skills = []
+        self.in_body = self.in_skill = False
+        self.skip_until = None
+        self.feed(html)
+        self.close()
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if "id" in attrs:
-            if attrs["id"] in self.ids:
-                raise SystemExit(f"{self.source} has duplicate id {attrs['id']!r}")
-            self.ids.add(attrs["id"])
-        if "src" in attrs:
-            self.check_asset(attrs["src"])
-        if "href" in attrs:
-            target = self.check_asset(attrs["href"])
-            fragment = urlsplit(attrs["href"]).fragment
-            if target and target.suffix == ".html" and fragment:
-                self.fragments.append((target, unquote(fragment)))
-            if target and attrs.get("rel") == "stylesheet":
-                self.stylesheets.add(target)
+            self.ids.append(attrs["id"])
         if tag == "link" and attrs.get("rel") == "canonical":
-            self.canonical.append(attrs.get("href"))
-        if tag == "meta" and attrs.get("property") in ("og:image", "og:url"):
-            check_link(self.source, attrs.get("content"))
+            self.canonical.append(attrs["href"])
+        elif tag == "link" and "href" in attrs:
+            self.files.append(attrs["href"])
+        if tag == "meta" and attrs.get("property") == "og:image":
+            self.files.append(attrs["content"].removeprefix(ORIGIN))
+        if "src" in attrs:
+            self.files.append(attrs["src"])
+        if tag == "a":
+            href = attrs["href"]
+            self.links.append(href)
+            if "download" in attrs:
+                self.files.append(href)
+                self.downloads.append(href)
+            elif not href.startswith("#"):
+                self.contacts.append(href)
+        if tag == "body":
+            self.in_body = True
+        if tag == "dd":
+            self.in_skill = True
+        if not self.skip_until and (tag == "nav" or "hidden" in attrs or
+                                    attrs.get("class") in ("skip", "download")):
+            self.skip_until = tag
+
+    def handle_endtag(self, tag):
+        if tag == self.skip_until:
+            self.skip_until = None
+        if tag == "dd":
+            self.in_skill = False
+        if tag == "body":
+            self.in_body = False
+
+    def handle_data(self, data):
+        if self.in_body and not self.skip_until:
+            self.words.append(data)
+            if self.in_skill:
+                self.skills.append(data)
+
+    def check(self):
+        require(self.canonical == [ORIGIN], "Check the canonical URL")
+        require(len(self.ids) == len(set(self.ids)), "Duplicate HTML id")
+        repeats = [url for url, n in Counter(self.links).items() if n > 1]
+        require(not repeats, f"Duplicate links: {repeats}")
+        for url in self.links:
+            if url.startswith("#"):
+                require(url[1:] in self.ids, f"Broken anchor: {url}")
+        require(len(self.downloads) == 1, "Expected one PDF link")
+        require(asset(self.downloads[0]).suffix == ".pdf", "Download must be a PDF")
+        for host in ("github.com", "www.linkedin.com", "t.me"):
+            require(sum(urlsplit(url).hostname == host for url in self.contacts) == 1, f"Check {host} links")
+        require(sum(url.startswith("mailto:") for url in self.contacts) == 1, "Check the email link")
+        skills = [s.strip().casefold() for s in ",".join(self.skills).split(",") if s.strip()]
+        require(len(set(skills)) == len(skills), "Duplicate skill")
+        require({"fastify", "kibana"}.issubset(skills), "Missing Fastify or Kibana")
+        sitemap = ElementTree.parse("sitemap.xml")
+        require([s.text for s in sitemap.findall(".//{*}loc")] == [ORIGIN], "Check the sitemap")
+        require(f"Sitemap: {ORIGIN}sitemap.xml" in Path("robots.txt").read_text().splitlines(),
+                "Check robots.txt")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--update-assets", action="store_true", help="Refresh local CSS, JS and PDF URLs")
+    parser.add_argument("--update-assets", action="store_true")
     args = parser.parse_args()
-    pages = {}
-    urls = []
-    stylesheets = set()
-    for source in PAGES:
-        page = Page(source)
-        page.feed(source.read_text(encoding="utf-8"))
-        page.close()
-        if page.updates and not args.update_assets:
-            raise SystemExit(f"{source} has outdated links to {', '.join(page.updates)}. Run make assets.")
-        pages[source] = page
-        url = urljoin(f"{ORIGIN}/{source}", "./")
-        if page.canonical != [url]:
-            raise SystemExit(f"{source} must have one canonical URL matching {url}")
-        urls.append(url)
-        stylesheets.update(page.stylesheets)
-
-    for source, page in pages.items():
-        for target, fragment in page.fragments:
-            if target not in pages or fragment not in pages[target].ids:
-                raise SystemExit(f"{source} links to missing anchor {target}#{fragment}")
-
-    for source in sorted(stylesheets):
-        for link in CSS_URL.findall(source.read_text(encoding="utf-8")):
-            check_link(source, link)
-
-    sitemap = ElementTree.parse("sitemap.xml")
-    locations = sitemap.findall("sm:url/sm:loc", {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"})
-    if sorted(node.text or "" for node in locations) != sorted(urls):
-        raise SystemExit("sitemap.xml must list each canonical page exactly once")
-    if f"Sitemap: {ORIGIN}/sitemap.xml" not in Path("robots.txt").read_text().splitlines():
-        raise SystemExit("robots.txt must point to the sitemap on the configured domain")
-
-    for source, page in pages.items():
-        if not page.updates:
-            continue
-        html = source.read_text(encoding="utf-8")
-        for old, new in page.updates.items():
-            for quote in ('"', "'"):
-                html = html.replace(quote + old + quote, quote + new + quote)
-        source.write_text(html, encoding="utf-8")
-        print(f"Updated asset versions in {source}.")
-    print(f"Checked {len(urls)} pages, local links, stylesheets and sitemap.")
+    html = PAGE.read_text(encoding="utf-8")
+    page = Portfolio(html)
+    page.check()
+    for url in page.files:
+        path = asset(url)
+        if path.suffix == ".css":
+            for dep in re.findall(r'url\(["\x27]?([^"\x27)]+)', path.read_text(encoding="utf-8")):
+                asset(dep)
+        if path.suffix in {".css", ".pdf", ".svg"} and url != versioned(path):
+            require(args.update_assets, f"Outdated URL for {path}. Run make assets.")
+            html = html.replace(f'"{url}"', f'"{versioned(path)}"')
+    if args.update_assets:
+        PAGE.write_text(html, encoding="utf-8")
+    print("Checked contacts, skills, sections, assets and sitemap.")
 
 
 if __name__ == "__main__":

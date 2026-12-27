@@ -1,42 +1,30 @@
 # [parsifal.dev](https://parsifal.dev/)
 
-Andrey Kuranov’s personal site and [résumé](https://parsifal.dev/cv/) on GitHub Pages.
-The site uses plain HTML, CSS and JavaScript. It needs no build step or package installation.
+Andrey Kuranov’s portfolio on GitHub Pages. The site uses one HTML document and no client-side JavaScript.
 
-## Local development
+[The profile](index.html) is the source for both the site and the [résumé](andrey-kuranov.pdf).
+[Screen styles](screen.css) show the ASCII portrait and compact profile icons. [Print styles](print.css)
+lay out the same text on A4, hide navigation and show the full contact addresses.
 
-Run `make serve` from the project root. Open the [home page](http://127.0.0.1:8000/) or the
-[résumé](http://127.0.0.1:8000/cv/). To use another port, run `make serve PORT=8080`.
+## Development
 
-| Command              | Purpose                                                      | Requires           |
-| -------------------- | ------------------------------------------------------------ | ------------------ |
-| `make serve`         | Preview both pages on localhost.                             | Python 3           |
-| `make assets`        | Refresh CSS, JavaScript and PDF versions in both pages.      | Python 3           |
-| `make check`         | Check JavaScript, links, anchors, assets and both PDFs.      | Python 3, Node.js  |
-| `make layout`        | Test a return visit and six viewport sizes on each page.     | Python 3, Chromium |
-| `make` or `make pdf` | Rebuild the [PDF](cv/andrey-kuranov.pdf) when inputs change. | Python 3, Chromium |
-| `make watch`         | Check for changes every two seconds and rebuild as needed.   | Python 3, Chromium |
+Run the commands from the repository root with Python 3.10+ and Make. Use Chrome or Chromium
+for printing and layout checks. Set `CHROME=/path/to/chrome` if it is outside the search path.
 
-## Editing the site
+| Command | Purpose |
+| --- | --- |
+| `make serve` | Preview at [localhost](http://127.0.0.1:8000/). |
+| `make assets` | Refresh versioned stylesheet, logo and download URLs after edits. |
+| `make pdf` | Print the current profile and refresh the download URL. |
+| `make check` | Check unique contacts and skills, section links, local assets and sitemap. |
+| `make layout` | Check narrow and wide layouts in Chrome with a primed cache and with styles disabled. |
 
-- Edit [index.html](index.html) and [index.css](index.css) for the home page.
-  [index.js](index.js) runs the Bali clock and ASCII portrait effects.
-- Edit [cv/index.html](cv/index.html) for the résumé and [cv/index.css](cv/index.css) for its screen and print layouts.
-- Both pages share [assets/base.css](assets/base.css), the font and the logo in [assets](assets/).
+After editing profile text or print styles, run `make pdf` and commit the updated download and HTML together.
+For a separate proof use `make pdf PDF=proof.pdf`. Run `python3 -B _scripts/check_pdf.py proof.pdf` with
+Poppler installed to compare the proof with the HTML and committed download.
 
-After changing CSS, JavaScript or the downloadable PDF, run `make assets` and commit the updated HTML.
-Each URL includes a short hash of its file so returning visitors get the matching version.
-`make check` rejects stale URLs. `make layout` loads incompatible styles and JavaScript at the old
-URLs before opening each page in the same Chrome session.
-
-After editing the résumé, run `make -B pdf` to force a fresh print. If Chrome is outside the search path,
-use `make -B pdf CHROME="/path/to/chrome"`. Review the single A4 page and commit both PDF paths with the source.
-The default build refreshes asset links and copies the result to `cv/cv.pdf` so earlier links still work. A custom `PDF=…`
-output leaves both downloads alone. `make check` checks that the two committed downloads match.
-
-On pull requests, the `Check site` workflow attaches a `site-preview` artifact with Chrome screenshots
-of the home page and résumé at phone and desktop widths and a fresh `current.pdf`. The artifact is
-available for seven days. CI compares the download with that print and checks that both fit on one A4 page.
+Each pull request gets a seven-day `site-preview` artifact containing screenshots and a fresh Chrome PDF.
+CI checks all contact destinations, text and page count before publication.
 
 ## License
 

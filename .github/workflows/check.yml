@@ -1,4 +1,4 @@
-name: Check site
+name: Check portfolio
 
 on:
   pull_request:
@@ -16,11 +16,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check the committed site
+      - name: Check contacts, skills and versioned assets
         run: make check
-      - name: Print the current résumé in Chrome
-        run: timeout 60s make -B pdf PDF="$RUNNER_TEMP/current.pdf"
-      - name: Capture page previews
+      - name: Print the portfolio in Chrome
+        run: timeout 60s make pdf PDF="$RUNNER_TEMP/current.pdf"
+      - name: Capture responsive previews
         if: github.event_name == 'pull_request'
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 &
@@ -28,15 +28,11 @@ jobs:
           trap 'kill "$server"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8000/ -o /dev/null
           mkdir -p "$RUNNER_TEMP/site-preview"
-          for page in home cv; do
-            route=/
-            if [[ "$page" == cv ]]; then route=/cv/; fi
-            for size in 320,640 390,844 1280,720 1440,900 390,2950 1440,2000; do
-              google-chrome --headless --disable-gpu --hide-scrollbars --force-prefers-reduced-motion \
-                --user-data-dir="$RUNNER_TEMP/preview-profile" --virtual-time-budget=2000 \
-                --window-size="$size" --screenshot="$RUNNER_TEMP/site-preview/$page-${size/,/x}.png" \
-                "http://127.0.0.1:8000$route"
-            done
+          for size in 320,640 390,844 768,1024 1024,768 1280,720 1440,900 390,3400 1440,2200; do
+            google-chrome --headless --disable-gpu --hide-scrollbars --force-prefers-reduced-motion \
+              --user-data-dir="$RUNNER_TEMP/preview-profile" --virtual-time-budget=2000 \
+              --window-size="$size" --screenshot="$RUNNER_TEMP/site-preview/home-${size/,/x}.png" \
+              http://127.0.0.1:8000/
           done
       - name: Attach previews for review
         if: github.event_name == 'pull_request'
@@ -47,7 +43,7 @@ jobs:
           path: |
             ${{ runner.temp }}/current.pdf
             ${{ runner.temp }}/site-preview/*.png
-      - name: Check repeat visits with old assets in Chrome's cache
+      - name: Check ten viewport sizes with old CSS cached
         run: make layout
       - name: Install PDF inspection tools
         run: |
@@ -55,13 +51,5 @@ jobs:
             sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update -qq
             sudo apt-get install -y poppler-utils
           fi
-      - name: Compare the download with the fresh print
-        shell: bash
-        run: |
-          for pdf in cv/andrey-kuranov.pdf "$RUNNER_TEMP/current.pdf"; do
-            pdfinfo "$pdf" | grep -E '^Pages: +1$'
-            pdfinfo "$pdf" | grep -E '^Page size: .*\(A4\)'
-            pdftotext -layout "$pdf" - | sed 's/•//g' | tr -d '[:space:]' > "$pdf.txt"
-            test -s "$pdf.txt"
-          done
-          diff -u cv/andrey-kuranov.pdf.txt "$RUNNER_TEMP/current.pdf.txt"
+      - name: Verify A4, profile text and PDF links
+        run: python3 -B _scripts/check_pdf.py "$RUNNER_TEMP/current.pdf"

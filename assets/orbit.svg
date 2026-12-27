@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" fill="none">
+  <g stroke="#b495ff">
+    <circle cx="250" cy="250" r="225" opacity=".25" stroke-dasharray="2 6"/>
+    <circle cx="250" cy="250" r="204" opacity=".17" stroke-dasharray="510 45 236 54 390 47" transform="rotate(-34 250 250)"/>
+    <circle cx="250" cy="250" r="235" opacity=".42" stroke-dasharray="1 7.2" stroke-width="5"/>
+    <path opacity=".62" d="M250 9v18m0 446v18M9 250h18m446 0h18M69 74h10m-5-5v10m347 347h10m-5-5v10M69 426h10m-5-5v10M421 74h10m-5-5v10"/>
+  </g>
+  <g fill="#c3acff">
+    <circle cx="428.5" cy="151.2" r="2.7"/>
+    <circle cx="81.5" cy="364.9" r="2.3"/>
+    <circle cx="339.5" cy="456.4" r="2"/>
+  </g>
+</svg>

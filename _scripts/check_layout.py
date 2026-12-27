@@ -1,4 +1,4 @@
-"""Exercise a return visit with the pre-redesign asset URLs in Chrome's cache."""
+"""Exercise a return visit with stale styles in Chrome's cache."""
 
 import subprocess
 import sys
@@ -8,12 +8,7 @@ from threading import Thread
 
 # The first visit primes the same origin with incompatible, long-lived assets.
 # The next visit must still render the actual, unmodified HTML from the repo.
-LEGACY = {
-    "/assets/base.css": "body { --legacy: 1 }",
-    "/index.css": "header { display: grid; min-height: 100vh }",
-    "/cv/index.css": "header { display: grid; min-height: 100vh }",
-    "/index.js": "document.body.dataset.legacy = 'yes'",
-}
+LEGACY = {"/screen.css": "body { --legacy: 1 } header { min-height: 100vh }"}
 
 
 class Handler(SimpleHTTPRequestHandler):
