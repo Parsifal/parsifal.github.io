@@ -33,7 +33,7 @@
     check(box(".brand").right <= box(".download").left, "Header links overlap");
     check(box("h1").top >= box("header").bottom && box("h1").bottom < height, "Name misplaced");
     check(box("pre").height > 110 && box("pre").height < 490, "Broken portrait");
-    if (width === 390) await checkPortrait(doc, width);
+    if (width === 390) await checkPortrait(doc);
     check(box(".role").bottom <= box(".bio").top, "Summary overlaps the title");
     check(box("address").bottom <= box("#skills").top, "Contacts overlap skills");
     const links = doc.querySelectorAll("address a, .download");
@@ -49,7 +49,10 @@
     if (width === 320) {
       for (const scale of ["125%", "200%"]) {
         doc.documentElement.style.fontSize = scale;
-        check(doc.documentElement.scrollWidth <= width + 1, "Horizontal overflow at " + scale);
+        if (doc.documentElement.scrollWidth > width + 1) {
+          const edge = [...doc.body.querySelectorAll("*")].find(el => el.getBoundingClientRect().right > width + 1);
+          throw new Error("Horizontal overflow at " + scale + " near " + (edge?.outerHTML.slice(0, 90) || "text"));
+        }
         check(box(".download").right <= width + 1, "Clipped download at " + scale);
       }
       doc.documentElement.style.removeProperty("font-size");
@@ -58,21 +61,14 @@
     check(box("pre").height === 0 && box("h1").top < height, "Unstyled portrait obscures name");
   }
 
-  async function checkPortrait(doc, width) {
+  async function checkPortrait(doc) {
     const canvas = doc.querySelector(".portrait canvas");
-    const button = doc.querySelector(".portrait button");
+    check(!doc.querySelector(".portrait button, .portrait video"), "Unexpected player controls");
     if (frame.hasAttribute("sandbox")) {
-      check(canvas.hidden && button.hidden && doc.querySelector("pre").innerText.trim(), "Broken static portrait");
+      check(canvas.hidden && doc.querySelector("pre").innerText.trim(), "Broken static portrait");
       return;
     }
     check(!canvas.hidden, "Portrait not ready after fonts loaded");
-    const pixels = () => canvas.getContext("2d").getImageData(740, 250, 160, 160).data;
-    const reduced = location.hash === "#reduced";
-    check(button.hidden === reduced, "Wrong motion preference");
-    check(pixels().some(value => value), "Empty portrait");
-    if (reduced) return;
-
-    // Playback starts only once the browser reports the portrait in view.
     const win = doc.defaultView;
     const inView = await new Promise(resolve => {
       const observer = new win.IntersectionObserver(([entry]) => {
@@ -83,21 +79,46 @@
     });
     check(inView, "Portrait outside the viewport");
 
-    // Chrome's virtual clock can skip repaints. Step the actual callback on this iframe.
-    check(button.getBoundingClientRect().right <= width, "Clipped pause button");
-    button.click();
-    const still = pixels();
-    check(button.getAttribute("aria-label") === "Play portrait animation", "Missing play label");
-    let nextFrame;
-    win.requestAnimationFrame = callback => { nextFrame = callback; return 1; };
-    win.cancelAnimationFrame = () => { nextFrame = null; };
-    button.click();
-    check(button.getAttribute("aria-label") === "Pause portrait animation", "Missing pause label");
-    check(nextFrame, "Play did not schedule a frame");
-    nextFrame(win.performance.now() + 900);
-    check(pixels().some((value, i) => value !== still[i]), "Portrait did not move");
-    button.click();
-    check(!nextFrame && pixels().every((value, i) => value === still[i]), "Pause did not restore the silhouette");
+    // Step the real callback since Chrome's virtual clock can skip repaints.
+    let next;
+    win.requestAnimationFrame = callback => { next = callback; return 1; };
+    win.cancelAnimationFrame = () => { next = null; };
+    doc.dispatchEvent(new win.Event("visibilitychange"));
+    const pixels = () => canvas.getContext("2d").getImageData(770, 280, 100, 100).data;
+    const start = pixels();
+    check(start.some(value => value), "Empty portrait");
+    const rect = canvas.getBoundingClientRect();
+    canvas.dispatchEvent(new win.PointerEvent("pointermove", {
+      clientX: rect.left + 820 * rect.width / canvas.width,
+      clientY: rect.top + 330 * rect.height / canvas.height
+    }));
+    if (location.hash === "#reduced") {
+      check(!next && pixels().every((value, i) => value === start[i]), "Motion with reduced motion enabled");
+      return;
+    }
+
+    const time = win.performance.now();
+    next(time + 75);
+    const violet = data => {
+      let count = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] > 128 && data[i + 2] - data[i + 1] > 65) count++;
+      }
+      return count;
+    };
+    const trail = violet(pixels());
+    check(trail > 1200, "Missing violet trace");
+    next(time + 950);
+    check(violet(pixels()) < trail / 2, "Trace did not fade");
+
+    const sample = () => canvas.getContext("2d").getImageData(655, 360, 360, 440).data;
+    let previous = sample();
+    for (let ms = 1200; ms <= 9200; ms += 400) {
+      next(time + ms);
+      const current = sample();
+      check(current.some((value, i) => value !== previous[i]), "Portrait stopped at " + ms);
+      previous = current;
+    }
   }
 
   window.addEventListener("load", async () => {
