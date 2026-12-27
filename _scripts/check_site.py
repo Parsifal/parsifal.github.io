@@ -41,7 +41,7 @@ class Portfolio(HTMLParser):
         self.ids = []
         self.links = []
         self.contacts = []
-        self.files = []
+        self.files = {}
         self.canonical = []
         self.download_url = None
         self.words = []
@@ -56,24 +56,24 @@ class Portfolio(HTMLParser):
         attrs = dict(attrs)
         if "id" in attrs:
             self.ids.append(attrs["id"])
+        resource = attrs.get("src")
         if tag == "link" and attrs.get("rel") == "canonical":
             self.canonical.append(attrs["href"])
-        elif tag == "link" and "href" in attrs:
-            self.files.append(attrs["href"])
-        if tag == "meta" and attrs.get("property") == "og:image":
-            self.files.append(attrs["content"].removeprefix(ORIGIN))
-        if "src" in attrs:
-            self.files.append(attrs["src"])
-        if tag == "a":
+        elif tag == "link":
+            resource = attrs.get("href")
+        elif tag == "meta" and attrs.get("property") == "og:image":
+            resource = attrs["content"].removeprefix(ORIGIN)
+        elif tag == "a":
             href = attrs["href"]
             self.links.append(href)
             if "download" in attrs:
-                self.files.append(href)
                 require(self.download_url is None, "Duplicate PDF link")
-                self.download_url = href
+                self.download_url = resource = href
             elif not href.startswith("#"):
                 self.contacts.append(href)
                 self.contact_start = len(self.words)
+        if resource is not None:
+            self.files[self.get_starttag_text()] = resource
         if tag == "body":
             self.in_body = True
         if tag == "dd":
@@ -89,10 +89,15 @@ class Portfolio(HTMLParser):
             url = self.contacts[-1]
             label = "".join(self.words[self.contact_start:]).strip()
             expected = re.sub(r"^(mailto:|https://(?:www\.)?)", "", url).rstrip("/")
+            if url.startswith("mailto:"):
+                require(re.fullmatch(r"[^@\s]+@[^@\s]+", expected), f"Invalid contact: {url}")
+            elif url != ORIGIN:
+                require(urlsplit(url).path.strip("/"), f"Invalid contact: {url}")
             require(label == expected, f"Contact label {label!r} does not match {url}")
             self.contact_start = None
         if tag == "dd":
-            group = "".join(self.words[self.skill_start:]).partition(" (")[0]
+            # A skill note may contain commas and may be followed by more skills.
+            group = re.sub(r"\s*\([^()]*\)", "", "".join(self.words[self.skill_start:]))
             self.skills.extend(s.strip().casefold() for s in group.split(",") if s.strip())
         if tag == "body":
             self.in_body = False
@@ -128,7 +133,7 @@ class Portfolio(HTMLParser):
     def versioned_html(self, candidate=None):
         """Calculate all URLs before replacing the download or the HTML."""
         html = self.html
-        for url in dict.fromkeys(self.files):
+        for tag, url in self.files.items():
             if candidate and url == self.download_url:
                 path, source = self.download, candidate
             else:
@@ -140,9 +145,10 @@ class Portfolio(HTMLParser):
                 version = hashlib.sha256(source.read_bytes()).hexdigest()[:12]
                 current = f"{path}?v={version}"
                 if url != current:
-                    require(f'"{url}"' in html or f"'{url}'" in html, f"Quote the asset URL: {url}")
-                    for quote in ('"', "'"):
-                        html = html.replace(quote + url + quote, quote + current + quote)
+                    pattern = rf"""(\s(?:href|src)\s*=\s*)(["']){re.escape(url)}\2"""
+                    updated, count = re.subn(pattern, rf"\1\g<2>{current}\2", tag)
+                    require(count == 1, f"Quote the asset URL: {url}")
+                    html = html.replace(tag, updated)
         return html
 
 

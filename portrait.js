@@ -11,10 +11,9 @@ function clamp(value) {
 
 // Rasterise each glyph once. Moving a cell only needs a small bitmap copy.
 function makeAtlas(chars, style) {
-  const atlas = document.createElement("canvas");
-  atlas.width = chars.length * cell;
-  atlas.height = (shades + 1) * line;
+  const atlas = new OffscreenCanvas(chars.length * cell, (shades + 1) * line);
   const ctx = atlas.getContext("2d");
+  if (!ctx) return null;
   ctx.font = font;
   const ink = ctx.createLinearGradient(0, line / 2, 0, atlas.height - line / 2);
   ink.addColorStop(0, style.getPropertyValue("--accent"));
@@ -26,7 +25,7 @@ function makeAtlas(chars, style) {
       ctx.strokeText(chars[i], i * cell, y + 15);
     }
   }
-  return createImageBitmap(atlas);
+  return atlas.transferToImageBitmap();
 }
 
 function makePortrait(canvas, source) {
@@ -55,13 +54,14 @@ async function startPortrait() {
   const canvas = root.querySelector("canvas");
   const button = root.querySelector("button");
   const ctx = canvas.getContext("2d");
-  if (!ctx || !window.createImageBitmap || !window.IntersectionObserver) return;
+  if (!ctx || !window.OffscreenCanvas || !window.IntersectionObserver) return;
   if (!(await document.fonts.load(font).catch(() => [])).length) return;
   const { cells, chars } = makePortrait(canvas, root.querySelector("pre").textContent);
   const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
   const dark = matchMedia("(prefers-color-scheme: dark)");
-  let atlas = await makeAtlas(chars, getComputedStyle(root));
-  let visible = false, paused = false;
+  const style = getComputedStyle(root);
+  let atlas = makeAtlas(chars, style);
+  let visible = false;
   let frame, timer;
 
   function draw(front = 2) {
@@ -99,33 +99,35 @@ async function startPortrait() {
     frame = requestAnimationFrame(tick);
   }
 
-  function sync() {
+  function syncPlayback() {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
-    button.hidden = reduced.matches;
-    if (!visible || document.hidden) return;
-    draw();
-    canvas.hidden = false;
-    if (!paused && !reduced.matches) sweep();
+    if (visible && !document.hidden && !button.hidden && !button.hasAttribute("data-paused")) sweep();
   }
 
+  function reset() {
+    canvas.hidden = !atlas;
+    button.hidden = !atlas || reduced.matches;
+    if (atlas) draw();
+    syncPlayback();
+  }
+
+  reset();
   button.addEventListener("click", () => {
-    paused = !paused;
-    button.toggleAttribute("data-paused", paused);
+    const paused = button.toggleAttribute("data-paused");
     button.setAttribute("aria-label", paused ? "Play portrait animation" : "Pause portrait animation");
-    sync();
+    reset();
   });
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    sync();
+  new IntersectionObserver(entries => {
+    visible = entries.at(-1).isIntersecting;
+    syncPlayback();
   }).observe(root);
-  document.addEventListener("visibilitychange", sync);
-  reduced.addEventListener("change", sync);
-  dark.addEventListener("change", async () => {
-    const next = await makeAtlas(chars, getComputedStyle(root));
-    atlas.close();
-    atlas = next;
-    sync();
+  document.addEventListener("visibilitychange", syncPlayback);
+  reduced.addEventListener("change", reset);
+  dark.addEventListener("change", () => {
+    atlas?.close();
+    atlas = makeAtlas(chars, style);
+    reset();
   });
 }
 

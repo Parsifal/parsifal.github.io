@@ -61,32 +61,38 @@
   async function checkPortrait(doc, width) {
     const canvas = doc.querySelector(".portrait canvas");
     const button = doc.querySelector(".portrait button");
-    if (canvas.hidden) {
-      await new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error("Portrait not ready")), 3000);
-        const observer = new MutationObserver(() => {
-          observer.disconnect();
-          clearTimeout(timeout);
-          resolve();
-        });
-        observer.observe(canvas, { attributes: true, attributeFilter: ["hidden"] });
-      });
+    if (frame.hasAttribute("sandbox")) {
+      check(canvas.hidden && button.hidden && doc.querySelector("pre").innerText.trim(), "Broken static portrait");
+      return;
     }
+    check(!canvas.hidden, "Portrait not ready after fonts loaded");
     const pixels = () => canvas.getContext("2d").getImageData(740, 250, 160, 160).data;
     const reduced = location.hash === "#reduced";
     check(button.hidden === reduced, "Wrong motion preference");
     check(pixels().some(value => value), "Empty portrait");
     if (reduced) return;
 
+    // Playback starts only once the browser reports the portrait in view.
+    const win = doc.defaultView;
+    const inView = await new Promise(resolve => {
+      const observer = new win.IntersectionObserver(([entry]) => {
+        observer.disconnect();
+        resolve(entry.isIntersecting);
+      });
+      observer.observe(canvas);
+    });
+    check(inView, "Portrait outside the viewport");
+
     // Chrome's virtual clock can skip repaints. Step the actual callback on this iframe.
     check(button.getBoundingClientRect().right <= width, "Clipped pause button");
     button.click();
     const still = pixels();
-    const win = doc.defaultView;
+    check(button.getAttribute("aria-label") === "Play portrait animation", "Missing play label");
     let nextFrame;
     win.requestAnimationFrame = callback => { nextFrame = callback; return 1; };
     win.cancelAnimationFrame = () => { nextFrame = null; };
     button.click();
+    check(button.getAttribute("aria-label") === "Pause portrait animation", "Missing pause label");
     check(nextFrame, "Play did not schedule a frame");
     nextFrame(win.performance.now() + 900);
     check(pixels().some((value, i) => value !== still[i]), "Portrait did not move");
@@ -101,6 +107,8 @@
                                     [880, 768], [881, 768], [1024, 768], [1280, 720], [1440, 900]]) {
         await visit(width, height);
       }
+      frame.sandbox.add("allow-same-origin");
+      await visit(390, 844);
       output.textContent = "PASS";
     } catch (error) {
       output.textContent += " — " + error.message;
