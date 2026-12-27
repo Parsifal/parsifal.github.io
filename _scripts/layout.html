@@ -71,8 +71,9 @@
       check(canvas.hidden && doc.querySelector("pre").innerText.trim(), "Broken static portrait");
       return;
     }
-    check(!canvas.hidden, "Portrait not ready after fonts loaded");
     const win = doc.defaultView;
+    await new Promise((resolve) => win.requestAnimationFrame(resolve));
+    check(!canvas.hidden, "Portrait not ready after fonts loaded");
     const inView = await new Promise((resolve) => {
       const observer = new win.IntersectionObserver(([entry]) => {
         observer.disconnect();
@@ -82,7 +83,7 @@
     });
     check(inView, "Portrait outside the viewport");
 
-    // Step the real callback since Chrome's virtual clock can skip repaints.
+    // Step the animation directly to test a long interval without waiting.
     let next;
     win.requestAnimationFrame = (callback) => {
       next = callback;
@@ -110,6 +111,7 @@
       return;
     }
 
+    check(next, "No animation frame scheduled");
     const time = win.performance.now();
     next(time + 75);
     const violet = (data) => {
@@ -160,5 +162,6 @@
     } catch (error) {
       output.textContent += " — " + error.message;
     }
+    await fetch("/_scripts/layout-result", { method: "POST", body: output.textContent });
   });
 </script>

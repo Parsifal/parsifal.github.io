@@ -458,7 +458,7 @@ article h3 ~ p {
     display: none;
   }
   .hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.3rem;
     padding-block: 1.7rem 3.75rem;
     text-align: center;

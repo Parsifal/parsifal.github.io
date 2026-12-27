@@ -5,11 +5,22 @@ import subprocess
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from queue import Empty, Queue
 from tempfile import TemporaryDirectory
 from threading import Thread
 
 
 class Handler(SimpleHTTPRequestHandler):
+    results = Queue()
+
+    def do_POST(self):
+        if self.path != "/_scripts/layout-result":
+            return self.send_error(404)
+        result = self.rfile.read(int(self.headers["Content-Length"])).decode()
+        self.send_response(204)
+        self.end_headers()
+        self.results.put(result)
+
     def do_GET(self):
         if self.path != "/screen.css":
             return super().do_GET()
@@ -31,12 +42,23 @@ def test_theme(chrome, origin, dark):
         url = origin + "/_scripts/layout.html" + ("?dark" if dark else "")
         reduced = "--force-prefers-reduced-motion"
         for mode, extra in (("motion", []), ("reduced", [reduced])):
-            dom = subprocess.check_output(
-                [*flags, *extra, "--virtual-time-budget=10000", "--dump-dom", f"{url}#{mode}"], text=True, timeout=45
-            )
-            if "<output>PASS</output>" not in dom:
-                raise SystemExit(dom)
-            print(f"Chrome passed the cached upgrade and layout checks ({mode}).")
+            label = f"{'dark' if dark else 'light'}, {mode}"
+            # Real rendering is required for IntersectionObserver and animation frames.
+            browser = subprocess.Popen([*flags, *extra, f"{url}#{mode}"])
+            try:
+                result = Handler.results.get(timeout=45)
+            except Empty:
+                raise SystemExit(f"Chrome did not report a layout result ({label}).") from None
+            finally:
+                browser.terminate()
+                try:
+                    browser.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    browser.kill()
+                    browser.wait()
+            if result != "PASS":
+                raise SystemExit(f"{label}: {result}")
+            print(f"Chrome passed the cached upgrade and layout checks ({label}).")
 
         if preview := os.getenv("PREVIEW_DIR"):
             folder = Path(preview).resolve()
