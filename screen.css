@@ -163,7 +163,7 @@ address {
 .email:hover { background: var(--accent); color: var(--bg); }
 address [itemprop="sameAs"] { width: 2.75rem; height: 2.75rem; }
 address [itemprop="sameAs"] svg { fill: currentColor; stroke: none; }
-address a span { display: none; }
+address a span, .detail { display: none; }
 
 /* Both renderers share a 112 × 80 grid of 12 × 16 cells. */
 .portrait {
@@ -301,7 +301,7 @@ article h3 ~ p { margin-top: 0.6rem; max-width: 76ch; }
   }
   .status, address { justify-content: center; }
   h1 { font-size: clamp(2rem, 10vw, 3.7rem); }
-  .role { font-size: clamp(1.18rem, 5vw, 1.5rem); }
+  .role { font-size: clamp(1rem, 4.8vw, 1.5rem); }
   .bio { margin-inline: auto; }
 }
 @media (max-width: 38rem) {
