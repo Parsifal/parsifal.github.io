@@ -33,26 +33,7 @@
     check(box(".brand").right <= box(".download").left, "Header links overlap");
     check(box("h1").top >= box("header").bottom && box("h1").bottom < height, "Name misplaced");
     check(box("pre").height > 110 && box("pre").height < 490, "Broken portrait");
-    if (width === 390) {
-      const canvas = find(".portrait canvas");
-      const button = find(".portrait button");
-      const reduced = location.hash === "#reduced";
-      await new Promise(resolve => setTimeout(resolve, 900));
-      check(!canvas.hidden && button.hidden === reduced, "Check portrait and motion preference");
-      const pixels = () => canvas.getContext("2d").getImageData(740, 250, 160, 160).data;
-      const before = pixels();
-      check(before.some(value => value), "Empty portrait");
-      await new Promise(resolve => setTimeout(resolve, 400));
-      const changed = pixels().some((value, i) => value !== before[i]);
-      check(changed !== reduced, "Unexpected motion");
-      if (!reduced) {
-        check(box("button").right <= width, "Clipped pause button");
-        button.click();
-        check(button.hasAttribute("data-paused"), "Pause failed");
-        button.click();
-        check(!button.hasAttribute("data-paused"), "Play failed");
-      }
-    }
+    if (width === 390) await checkPortrait(doc, width);
     check(box(".role").bottom <= box(".bio").top, "Summary overlaps the title");
     check(box("address").bottom <= box("#skills").top, "Contacts overlap skills");
     const links = doc.querySelectorAll("address a, .download");
@@ -75,6 +56,42 @@
     }
     for (const sheet of doc.styleSheets) sheet.disabled = true;
     check(box("pre").height === 0 && box("h1").top < height, "Unstyled portrait obscures name");
+  }
+
+  async function checkPortrait(doc, width) {
+    const canvas = doc.querySelector(".portrait canvas");
+    const button = doc.querySelector(".portrait button");
+    if (canvas.hidden) {
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error("Portrait not ready")), 3000);
+        const observer = new MutationObserver(() => {
+          observer.disconnect();
+          clearTimeout(timeout);
+          resolve();
+        });
+        observer.observe(canvas, { attributes: true, attributeFilter: ["hidden"] });
+      });
+    }
+    const pixels = () => canvas.getContext("2d").getImageData(740, 250, 160, 160).data;
+    const reduced = location.hash === "#reduced";
+    check(button.hidden === reduced, "Wrong motion preference");
+    check(pixels().some(value => value), "Empty portrait");
+    if (reduced) return;
+
+    // Chrome's virtual clock can skip repaints. Step the actual callback on this iframe.
+    check(button.getBoundingClientRect().right <= width, "Clipped pause button");
+    button.click();
+    const still = pixels();
+    const win = doc.defaultView;
+    let nextFrame;
+    win.requestAnimationFrame = callback => { nextFrame = callback; return 1; };
+    win.cancelAnimationFrame = () => { nextFrame = null; };
+    button.click();
+    check(nextFrame, "Play did not schedule a frame");
+    nextFrame(win.performance.now() + 900);
+    check(pixels().some((value, i) => value !== still[i]), "Portrait did not move");
+    button.click();
+    check(!nextFrame && pixels().every((value, i) => value === still[i]), "Pause did not restore the silhouette");
   }
 
   window.addEventListener("load", async () => {
