@@ -45,6 +45,14 @@
     for (const link of doc.querySelectorAll("nav a")) {
       check(doc.querySelector(link.hash).getBoundingClientRect().height > 20, "Empty section");
     }
+    if (width === 320) {
+      for (const scale of ["125%", "200%"]) {
+        doc.documentElement.style.fontSize = scale;
+        check(doc.documentElement.scrollWidth <= width + 1, "Horizontal overflow at " + scale);
+        check(box(".download").right <= width + 1, "Clipped download at " + scale);
+      }
+      doc.documentElement.style.removeProperty("font-size");
+    }
     for (const sheet of doc.styleSheets) sheet.disabled = true;
     check(box("pre").height === 0 && box("h1").top < height, "Unstyled portrait obscures name");
   }

@@ -1,18 +1,23 @@
-"""Compare a fresh Chrome print, the committed download and the visible profile."""
+"""Print a validated résumé or compare a fresh proof with the download."""
 
+import argparse
+import os
 import re
 import subprocess
-import sys
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from check_site import PAGE, Portfolio, asset, require
+from check_site import PAGE, Portfolio, require
 
 
 def read_pdf(path, contacts):
     def read(command, *args):
-        return subprocess.check_output([command, *args], text=True)
+        return subprocess.check_output([command, *args], text=True, env={**os.environ, "LC_ALL": "C"})
 
+    # Poppler can recover truncated files. A fresh Chrome print must be complete.
+    data = path.read_bytes()
+    require(data.startswith(b"%PDF-") and data.rstrip().endswith(b"%%EOF"), f"Incomplete PDF: {path}")
     info = read("pdfinfo", path)
     require(re.search(r"^Pages:\s+1$", info, re.M) and "(A4)" in info, f"Expected one A4 page: {path}")
     links = re.findall(r"Annotation\s+(\S+)", read("pdfinfo", "-url", path))
@@ -20,20 +25,54 @@ def read_pdf(path, contacts):
     return read("pdftotext", "-layout", path, "-")
 
 
-def tokens(text):
-    # Print repositions contact details, dates and headings. Preserve word counts.
-    return Counter(re.findall(r"\w+", text.casefold()))
+def check_text(page, path):
+    text = read_pdf(path, page.contacts)
+    # Print repositions dates and uppercases headings. Keep punctuation and word counts.
+    source = Counter("".join(page.words).casefold().split())
+    printed = Counter(text.casefold().split())
+    require(source == printed, f"Missing in print: {source - printed}. Extra: {printed - source}.")
+    return text.split()
+
+
+def save_pdf(page, candidate, output):
+    check_text(page, candidate)
+    if output.parent.resolve() / output.name != page.download.absolute():
+        candidate.replace(output)
+        return
+
+    updated = candidate.with_name(PAGE.name)
+    updated.write_text(page.versioned_html(candidate), encoding="utf-8")
+    require(PAGE.read_text(encoding="utf-8") == page.html, "Profile changed during printing. Retry make pdf.")
+    candidate.replace(output)
+    updated.replace(PAGE)
+
+
+def print_pdf(page, chrome, output):
+    require(chrome, "Set CHROME to a Chrome or Chromium executable.")
+    require(output.suffix == ".pdf", "Choose a .pdf output path")
+    with TemporaryDirectory(dir=output.parent.resolve(), prefix=".print-") as tmp:
+        candidate = Path(tmp) / "resume.pdf"
+        subprocess.run([chrome, "--headless", "--disable-gpu", "--no-pdf-header-footer",
+                        f"--user-data-dir={tmp}/profile", f"--print-to-pdf={candidate}",
+                        PAGE.resolve().as_uri()], check=True, timeout=60)
+        save_pdf(page, candidate, output)
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--chrome")
+    parser.add_argument("pdf")
+    args = parser.parse_args()
     page = Portfolio(PAGE.read_text(encoding="utf-8"))
-    current = read_pdf(Path(sys.argv[1]), page.contacts)
-    source = tokens("".join(page.words))
-    printed = tokens(current)
-    require(source == printed, f"Missing in print: {source - printed}. Extra: {printed - source}.")
-    saved = read_pdf(asset(page.downloads[0]), page.contacts)
-    require(current.split() == saved.split(), "Download differs from the fresh print. Run make pdf.")
-    print("One A4 page. All links and profile text match the download and fresh print.")
+    page.check()
+    if args.chrome is not None:
+        output = Path(args.pdf) if args.pdf else page.download
+        print_pdf(page, args.chrome, output)
+    else:
+        proof = check_text(page, Path(args.pdf))
+        saved = read_pdf(page.download, page.contacts)
+        require(proof == saved.split(), "Download differs from the fresh print. Run make pdf.")
+    print("One A4 page. Contact links and profile text match.")
 
 
 if __name__ == "__main__":

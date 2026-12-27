@@ -8,25 +8,11 @@ ifeq ($(CHROME),)
   CHROME := $(lastword $(wildcard $(HOME)/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell))
 endif
 
-DEFAULT_PDF := andrey-kuranov.pdf
-PDF := $(DEFAULT_PDF)
 PORT ?= 8000
 
 .PHONY: pdf assets check layout serve
 pdf:
-	@test -n "$(CHROME)" || { echo "Set CHROME to a Chrome or Chromium executable."; exit 1; }
-	@set -eu; \
-	dir=$$(mktemp -d "$(abspath $(PDF)).XXXXXX"); \
-	trap 'rm -rf "$$dir"' EXIT; \
-	tmp="$$dir/resume.pdf"; \
-	"$(CHROME)" --headless --disable-gpu --no-pdf-header-footer \
-		--user-data-dir="$$dir/profile" --print-to-pdf="$$tmp" "file://$(abspath index.html)"; \
-	test "$$(head -c 5 "$$tmp")" = "%PDF-"; \
-	tail -c 32 "$$tmp" | grep -q '^%%EOF'; \
-	mv "$$tmp" "$(PDF)"
-ifeq ($(PDF),$(DEFAULT_PDF))
-	@$(MAKE) -s assets
-endif
+	python3 -B _scripts/check_pdf.py --chrome "$(CHROME)" "$(PDF)"
 
 assets:
 	python3 _scripts/check_site.py --update-assets
