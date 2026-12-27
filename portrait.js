@@ -2,6 +2,7 @@
 const cell = 12;
 const line = 16;
 const shades = 12;
+const trailDuration = 740;
 const symbols = "01A2BC3D4E5F6789$#%&";
 const font = '800 20px "JetBrains Mono"';
 
@@ -59,14 +60,14 @@ async function startPortrait() {
   if (!(await document.fonts.load(font).catch(() => [])).length) return;
   const { cells, chars } = makePortrait(canvas, root.querySelector("pre").textContent);
   const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
-  const dark = matchMedia("(prefers-color-scheme: dark)");
   const style = getComputedStyle(root);
   let atlas, frame, lastDraw = 0, visible = false;
 
   function draw(now, still = false) {
     for (const p of cells) {
+      if (still) p.trail = 0;
       const age = (now + p.offset) % p.period;
-      const trail = Math.max(0, (p.trail - now) / 740);
+      const trail = Math.max(0, (p.trail - now) / trailDuration);
       const pulse = still || age >= 840 ? 0 : Math.sin(age * Math.PI / 840);
       const light = Math.max(trail, pulse * 0.70);
       const glyph = light > 0.25 && (!p.sparse || trail > 0)
@@ -75,7 +76,7 @@ async function startPortrait() {
       const tone = Math.round(p.shade * (1 - light));
       // Most cells are unchanged. Only replace tiles whose appearance changed.
       const tile = tone * chars.length + glyph;
-      if (tile === p.tile) continue;
+      if (!still && tile === p.tile) continue;
       p.tile = tile;
       ctx.clearRect(p.x, p.y, cell, line);
       ctx.drawImage(atlas, glyph * cell, tone * line, cell, line, p.x, p.y, cell, line);
@@ -100,10 +101,6 @@ async function startPortrait() {
     atlas?.close();
     atlas = makeAtlas(chars, style);
     canvas.hidden = !atlas;
-    for (const p of cells) {
-      p.tile = -1;
-      p.trail = 0;
-    }
     if (atlas) draw(performance.now(), true);
     sync();
   }
@@ -116,7 +113,7 @@ async function startPortrait() {
     const now = performance.now();
     for (const p of cells) {
       const distance = ((p.x - x) ** 2 + (p.y - y) ** 2) / (115 ** 2);
-      if (distance < 1) p.trail = Math.max(p.trail, now + 740 * (1 - distance));
+      if (distance < 1) p.trail = Math.max(p.trail, now + trailDuration * (1 - distance));
     }
   }
 
@@ -127,7 +124,7 @@ async function startPortrait() {
   }).observe(root);
   document.addEventListener("visibilitychange", sync);
   reduced.addEventListener("change", reset);
-  dark.addEventListener("change", reset);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", reset);
   canvas.addEventListener("pointermove", trace, { passive: true });
   canvas.addEventListener("pointerdown", trace, { passive: true });
 }
