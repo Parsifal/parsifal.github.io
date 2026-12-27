@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <title>Andrey Kuranov — Software Engineer · Parsifal</title>
@@ -16,7 +16,7 @@
     <link rel="canonical" href="https://parsifal.dev/" />
     <link rel="icon" href="assets/mark.svg?v=f675b2ac9a65" type="image/svg+xml" />
     <link rel="preload" href="assets/mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="screen.css?v=871c18b20973" media="screen" />
+    <link rel="stylesheet" href="screen.css?v=e225821e050a" media="screen" />
     <link rel="stylesheet" href="print.css?v=eee9f44f8edd" media="print" />
     <meta property="og:type" content="profile" />
     <meta property="og:url" content="https://parsifal.dev/" />
@@ -25,6 +25,7 @@
     <meta property="og:image" content="https://parsifal.dev/assets/avatar.webp" />
     <meta property="og:image:alt" content="Andrey in profile against a violet sun" />
     <meta name="twitter:card" content="summary" />
+    <script defer src="portrait.js?v=372f141f6434"></script>
   </head>
   <body itemscope itemtype="https://schema.org/Person">
     <a class="skip" href="#profile">Skip to profile</a>
@@ -91,85 +92,86 @@
           </address>
         </div>
         <div class="portrait" hidden>
-          <pre role="img" aria-label="ASCII portrait of Andrey in a cap and glasses" translate="no">
-                                                          .
-                                                        :+V+.;;-:+~-~:...
-                                                       ;--;?V$80#MW#X$%?=+:..
-                                                    '~~=~z+%z0?8%V0*8/00W#0+:..
-                                                  .+z*V+$8$z#M#00VW$$z=$$+#@%~' .
-                                                =+/0%0X$%#0M##MW@###88W#8$z$0MX=~.
-                                        /+/.  .-XX0*WM##%@%$#@#@@@###8#M###$$$0#X~:.'
-                     / . --  =+-:=-- : -    .~z%VzMWWM8#@###W@WM@WW@##@M#@W##WM##0+~:
-                            .~     :   +. = :/=%%V@@#MW@@W#####W@@W0*@#@#$@@8M#WM@*X:-;
-                                        : '/8~M%%%M##W###M@W@@#$#8##W#0#MW0#0M%88Xz0==:='
-                          -.       -..:  :~#:#W$z0##WW8#@#@@@MWM###@0M0#$$0#$088$*0WWV/:.~;..'  .
-                                       .~:*#*##M8@M@##WW#@W##@W#$@#%#%W#$W%8*$@8%WWzX**$%=+=-~~--' ~;:.;
-                   . .   /  :  = /   :~ :*#=$@W@WMW@#####@##@#@@W8W@#####@@@@###@M$0#M*M#*%V00M?XXV*=++++;
-                 :+-/   +         /.  : -zW$0#@#@MM#WW##W###M##@###@#@@@W@@#@##@M@WW###@###8W#WW*M$0$8M#~
-                       . . :+ --  :/  +.$0X*@##WMW#@###%####%@@@#@#@#W##W@#W#@@W8#@M#@MM#@#W##MW%@#M@@z:
-                                       :~$@##@0####@#@W@@@@W@##@@@@##W@@@@@#M####@@M@#@##@#@@08z+#0+~-
-                   ?0  -  0 / 00 + .  /  .0WM##M@M$@@@@W@#@@##W#@#@@###M@@@#@M##@#M#$#@@88%*+?0=.;.
-                          0      ~  +=: + +V0#@08M@@@@@M@@W@@@@@####@###@#M###@@W@@WMM#8#8*+:..-
-                                          =$00#%@#W@W##z+0MW%###@##@@M@@###@#@@#%#@MWWW#W$M@V~
-                                0      0.  #@8W@##@#*==~*W@M#@@W##8##M@@@@#@#@@@M@#@#@Mz+~~%;.
-                                     //= :#@#M@#@@#%/~$8##@@#MM#@@#M@WW@W##@@##WM@#@M8W$@88+~=
-                                        V@@##+W#%$#XV###@#@#@#M##W@@@###@@M#WWM@#@8#0#X$W8#: ?..
-                                     ==@##MX;'8+~$#@WM#@@@#@##@@@#####@##@@@W@@M#@WMMz?-=X$0.+
-          /  ?  / = /  ~:   :0- ~  +.z#@@@+. ;-=#@@@@##@###M##@@@@@##@##@@#@@@@##@#%#8+~.?0W%+:
-              /= + +    00    .:/  .V#@#0;  ;zz8@@#@#@@@@W###@M##@##@@@W@@@#@@@@#@W@8%#0:~=%$z0?;
-                      0       ?      .=+' :~=Xz#@#MWW##@@##@##W#M#@W#@@##MWW@@W@M8#W#M008?+#z00$=.
-                                          .;.*8MM8$%####@##M@@###@@#M#%8#MM@#@MW%##W80MWM%%*0#8X#?.
-               : :       /     - -  / .==-.'/?##WM0*M#@W@@@#@@@@@@##M#$zX#@#MM@##MWM#$W*%V=+0#%-~.
-            / =. .  ~:   :?    -+  /.    +' .V8#8z~~0####@##@@##@@#@###@W8#W@##MM@##%0##$/=~=%?
-       ~  +   :     =        //  : :/  + -=.-$#*+0V++MW#@@MM@#@##@#@#@#W@@W@@@M#@W0##$8%%*/X8==.
-                                       ' .;:0%z~%%@#$#%@#@@#M#####@##M0%@##@###%WW$W8##8M$X+#X'
-                                      : ;:+V%X=V%@#@M@$@@###M##M#M##MM%WW@M@#@MMM88W#MW##0*==*~
-                               :  +=  ?+=-=X~?$#M#@@#@#@#@@#@@#@@#@@###W##@#M@@#@M#0%WM#$zV=~.
-           -        :~/  .+ /       ? / '~+/0%#zM@@@M@###@#@M@##W#MM###@##@M#@##W@####$#$#XX.
-            . . =       = -   /..  ?/ /0/ ::X00#M###M@@@@M#@@#@#@M##%z0@M@###@@@@@@#@@M@##M%+~
-                      - =/ /+ =    /  :: ?. *z8W0#@@@W#@@@#@@###@#M#0W0#@MW@@@@@#@@@@#@@##@%#:;
-                                        /  ''-WX+z##M@##@###@#@##@#%#$##W@@@##@@@W#%8M#$0@M$?-
-                                             .~=+z###@#W@#@@#@W##M#M#W#@#W###@@W8:;    :. ;
-                   /+  + +   : =.   /~    0  += ;~~+0#MMWW##@#@8#@MM$M0$#@WWM#X='
-                       ?+      ++. .-:/ ?+:-/ +~? ./=8$@##$0####M%M$$#0MW00#@$?.
-                     +  /       : ?:  ~  .=/      :-z8$#W@#@#@#M@$#%#z0$WM#WXX
-                            +    =    .   ~  :~:;-*80#M#@@##8@W#WM@W#WV808MV=.
-                               0?:- : = ~ ;;=z0#*V8$W$0#M0$##W##$@###%8#W8*:. .'..
-                       0         :     :-=X+WWW###@V8M$W#MM@#W#@MW###@88#%~::.~.?~-
-                       .         ~ .'.-/0$#$80@@@@#@M%%##$8#W#@@#@W#@$VV8%++=-#+=*++=:::
-     .:         -:    :  = ~   +:; '-~~+//VzV%##@@#@M#%WM%#0WM8###@@#*==X+8X00V?8%?~/$z.:-- '
-              +  /  .    -    .-++~*$#%0#W@8#@@W#@@M@@@#@#M#WM%W##@#$+/8#8WX#@=VM*~=-+MM*~;++:-:
-              .    :     = .::::?Vz+X08#@@@#@@WM@####WM@#@@M8$%$8@#W0/$M#WM#@0/$%X=+/~:0#8/-:=+';..:
-         -   :  -? ?    ?;.~~/*==z*0$8$*####W###@W@###@####@#MM8WWM#W~/#MW%08*=*+++-?~~=8#@8/~z%X+=~-:.  .
-                       .-~X=*zVzX8#%%@@%+%@#MM##@WW##WM####@@#@#W%%#%?$?XV*V=X$?=X:~+V++~8##W*?*%zXX=-:-''
-       /  0.+ - : ::+..~~*=8z*%V*#0M00%W%M0@##@8M@#@##W$@M##M@@@@@######@M800XVz/==:/**?~?##M#%%$*z$X%X=:::';
-               = =: .~+VV*??%M8W8W#@#X@#M@%$#@8W@#@####WM#@#@#M@MMW@#@@@#@0$00V0V*M~~*z/z-X%W@@@00/08%VX:-~-.
-                    ~VWXX#VW%##$M##@@#0#@#WW*XM#@#W@@#@M$@#W@M##@####8#$80#X*%0@#X#%~=?8z0?V0@MWW%0*X$%W8:~=..;
-                   +*$@#%z=#W###W@#@###*WW@@#W0#M@W@#@W@@%##@W@##zM#####@88V$###W0@#/~?X%0$=X0##%MWX##M#MV+?+.+
-                 .==8#@#@XV##@@#@@@###@=8@#@#W%+8@W#W@#@@%$$##M#$$0%MMW##@#M0M#W$X@#WV+$+*$X~=@@@MMW#@@##WzM=*;='
-                :-*=8#@#@%0#@#@###@M@@@88##W@@@zV0M@@WW#@#80W@###@V$zz####W%*MW@8X@#$8=/=%zM$=z#@@#%#W@M##?@z0~+:
-                .%~#$@M#W8$#M@##MMW#W@##X8@@W@@#*z#W@#@###%M0###@@#M8z#0M##M8#@@z*%##%X:XVX*W0+$M@0V%#@@#M?M0@*/z
-    ?   -  / .'.=$=#W#W##8$#@W@##@@@#@@@8%@$@M@#%M0VWM@WW#@$MVWM####$*z$#@####@W/8%#@@#~=%$%8W$+%#M*%#@@#@00##XVz+:
-               ~V0*#@W#@#=/#@#M#@#M@WM@@#%#@@@#0M@M8##WM#W@@080@@M#@##*+$%M#@@@#*0WMW##8=z?$0#@z/#W$?##@@#M=#@V/8V=
-         = ::: =*=X~+##WM==#WM#@@@@#W#@@#80@W#@@##MW$W#@#@##@%$$#@WM@#@V8*#@M#@W##8#W##M++8zW80#/=$#*%#@###X@#%+~?z:
-              .?/=*X*=0@MV8W#@MM@:###@@WM#%@@@M#%M#WMM##W##W$?##W@#M#M#@0/##@##M@####@@#*~?X$#$M#==#0+VW#:0V0#+~M#~/'
-   ~+      + =~~==/V0%M$?~0@@#@##VMWW##@@@VMW@WM08M@#MW#@@@#z~%/0@M#@@WW00z8#@@M##$0M@@@MV~/**XM#$z8%*?~X~0?'8z==~=X::
-               ;-;$?~z.*$z~+#@#W###8:@@@#W#M@@@@#######@@+0#@W#MM0#@*+##MM0*##@0@=88#@@W0*$+:$?VW#*V#%%**-V$0===$X:..
-         . /+;''  ;++' ~X*:~+@@#WW#@M@@@@@X8#@@#M+~###W@#?W##@W~/$80@###M##%~$@#@~$#W@@+=z88z~~+V#@?/$8MWz?=:$::8~..:.
-         -..      ;:~- .?~=#VW:=##@@=8*=#@@V@@@@@$W#@8X##@#W@M#V.+*=MM?'?@#X*M0?$##8#00:.:+M#+XX0WM*Vz0X+8~%?=;. ; :-
-                  .;   . .::?+?%#+=V~+/+$#*./#####$#W~+#@W@V;*$~:=?z0%+. 0#W8~+=8@W*~~@#V#8VV8#X.=W%+.'/-'.=='.. ::
-                     /:-.. './;:=+=V~ . +8#V@0/':@XV$V~@@8W@WW#@z0?=:V~~#*-==:XV~~M080$%$-~z=/WV+zX-8*%*:   :    :     '.
-                '.     ; ~   +.  z~/. '~$X#/#%+.=8=.#W.;=XzW?8;?XX*V ./=*=;:  V%::X~X=:zV.=$.+?$-:++8:~   .
-                      .     -: :.  :~ + ~=V~?++%z:+*X?  ' .==$=@~=+V;/?:- ~~- .=:.~~-+;+~;+X=/W=;'.==::. .;          .
-                   .        .  '   .  =-' -?::*~=.;z*:      ~=0X=$+'  :'.':. :    ~'-X+-/.:;;==:=:? ;'
-                                  ..- ='   ;' '/~;:X: ::   '  :.~-. -   ' :.  -;      ;X; ;-: ' ::~   '
-                                      - .   '   ' +. '    '~' ;.' .'.                '  : ~+       .
-                                             '  ..        ' ~:        '      ;            '~       ''
-                                          '     .        '      :               .          ':
-                                                '                                    .
-                                    :.                       :                                      '.
+          <pre role="img" aria-label="Andrey in profile wearing a cap and glasses, drawn in code" translate="no">
 
-                                                                ':</pre>
+
+                                                          :)J??]=[z-
+                                               /   -=:z3E8@MW#MWM#H76Y)+
+                                                  /;JNW8N@@MM%%WM@@%94{{[-
+                      .;                    )  'txz$#WBW8M8WE9MEW88DMMEz1--
+                                           . '?/RFM@B#%@W8SE8##@##%EKDM@W4?-
+                                       .    ?+]AE9$W8D#MW@@%#WM$DW08K%H0WBHx)'
+                                        . =}+:H7@08#W%$M8KW$D%W%#DDW@88$W@N$x-(-
+                               +    :   .;27(883%#NB$@%NWW@NW$WB@BM@NDD8@W0#6J)x
+                                        +9t[TM]9@09$$$@@EW#WMW%#8N@%0@$W@9#88EKX:;
+                                   . .  ?B3T#TFE8#BEM8W9WMN@M@#8D8@#MNW#MNE@9S8EA?=-::;+;+.
+                    { .   ; x.         :z0FR@TAN0N@BN8WN@NW#M@MMBW%MW$@M%%#E%K$#0M%#DH3A427x7/tx.
+                         -      =.     ?H386SJ98%#W#MMWM%%#BM8$%#MW@#0W$###$ME@3@WNW%@886$D8E#%$'
+                    .     /        .- :S8NR0A9E0%#0M#$800W#$MB@#B$$%WM@W8$MM%M0W8$@8K0%$M3EHD$#)
+                                    /'(RN8R4E@@W$%WKB#8M8##NNN@@$#M%@@M#@@@D@888@NH0$8WM3N$#$9+
+                                     /[KW0R%#0D$#W#W@%M##NWWN@MMMM##WB%#NM@%@DMN%MB@##08##F-.
+                                  .   }K8DMDD@8E@#M%M$M@@WMWW#MMBWWW@M#B@WWM%FDSSS6R(=6{;.-
+                            /     . .  =XMMK#M@$NMN8W@NW#8%WWMWWW#W@W##M#@WWMDFYE1zT..] .
+                                   -}  /x0#H6M@M8M%MWW8BMWM#M@M@MW@M%%#%@@#@WRAFR7xT:'
+                                      -:=%#9SW#@$W8WW@%WMW@WBMW@WMW@#WMW$##@#AK8RYt?*.
+                                        -X3%0WMNWBB@%%@$MBMBW@#@M%#WBMW@%%$#97t++):: .+.
+                                       ]6D8#80WW$WBW8%W8@MW%%%M@NM%MN%NWW#%@N%B#HH8W#@@W
+                                       4HW%MMM@@@@@8B@W#@M#M%%#@%WMW8BWM8@M#M0SJx?Y.  +@
+                                     /##%E4?%9@$M%#WWBWNWW#NW@MMWW@%MW%M%BWBM#E4x+Xt  $/
+                                    {%MKR{..#YWMNN$WW#WNMMWMM#%@M@N@N%WMWM@#D%80x:FW::H
+                                   +KM%R? //4SMMWM@@@WB$#B#@B88@##%M%#WW@W###$#Dr:-M%B+
+                                   4##Dt.):/T9W%$$MW%%@WW$@MB##WM8#MBW$MW@%W@K#SKx:3@NMW
+                                    .+:-.. tX%3XNS$%@W#M%WBW@MM#@M#8WM#M##%%$@#E4x:Y#QMW+
+                                           XAW@}%##M%WW@M%$@MWB$M8E@##%%@W%808#E4t:?Q#@D?
+    .      ;   :: ..-   . -    .    .- .?..?x86080%N$B##%@%W#M8#MW#B#W$WD@D%NER6X1;;#8T'
+                   .  ..    . /.(   7 + :;-{Y6X8@@#%WW8#@N@88%BWW@8#BM#W$%W8$8RYxt*J##
+               '   :   -.           .. .../17T9$W%BMMBBWB#M###W888M@WW%#WW@WD%4FxxFH#W.
+                         .[  :   - =.+:.+-A-xY9##MW@MM#@NBM@@W#W@M@%@$M%$W$$0WYxY4K#WX.
+                                    ; x/-S1=1YSM#B@@@WW@W%M@%W##M@%%W#MM#@#@W3%06/:-Y
+               .   .. ?  : ' ' .    ;-}/??xYWDWM@M%@B%@W@MWMMM#N@M#M%N#NMW#WMW@#86RHW(
+                                    ?./(+}9HTAD8%WM#M@MMBNM%DM#EM@MW#@@###N0W3H8E4xx+
+           . /            .     - :.   .--3T9#E#W8M%@#W#@M@WW@W$$M@N##NM#B@NW@$63SS1:
+                                    ? . :?zTX@%W%@MMWW@MMMW@8#@WWWMM#MW@@WW#$WMM#38t/
+                ; ..:';   .      .-  . {-txx(AWBW@%@#@M#WM%W#M@#WW%WWW@BMM@%WW#WW#MMN
+                         .  :   ..  .  ={;Y)x@WW%$MWBM08$0M@M%%WWW#@W8@MMWW@$W#@#MM%X
+                                        ..(?$D3HM@M$%N0W#0M%MM@B%%WWW8WM%%@W@N@WB@WY.
+                                        /. ;Kx-W@%B%DN%W#@#8M%MM@MM8W@$N8//+-:.
+                                  :    ' .t:?2XNK#D@%MD8###M#%%NWNWW%8W?
+                              '= /.: ..:.(49K%8#BDB00@@WM@%@#$W#@MK8004/
+   (        .    ' /  .  }   7:( ' ..t/RDM%N8$BWBWM0N#%@MMWW#@D@W%%M%9;
+                                7'.JJ@$H3@ND#@BWD@8B%88#WB#NWW%@WD%$8::
+            :   (?  ..]   : [ .'?#%09%W0W#$8M$W#8D%#0EMN@@%$END#S883?]}??:
+                        . ..tTT93K@MBD8WN%$#WMMM0%8#M8WWB%W%MWS968xt?1A;+{;='
+  +         .     '-. :  +[TxS4969SMDM80WM@#@W%MM@WDBD8WNM@W888zXX2Jxt331:(7}-'.
+                      ./T#AJH8WS#08W@8@8NM@W%@#BD#M#M@MH##WM@M%t3#4Atx0H37/=J3)-x.:
+                 ') .((#809$WDD@E03SW#$W%WW@%MWW@NW@WWW8W@##ND#E9#928[#S7E8/[1K9J)x:?:
+      ):       .'.-]-J09EM%W$#H#$$N8#W#$BDW@MWBWBB9@MWWWBWB%#HASS9TTX}3SX496[x-19FT)?]).
+  . /         . (?.+xz3$80DM0M0NW8RM09HM88%%W@DD@@%8%%MM@#8##@F@M#TWJ6%3E%##JJ+x43FXztJ(-;
+      '     .    -71xzM#%E#%0DE8W$##R94MM%M@MW$@#SW#W##BM%#WM3XMSSM740W3E23STx?tR3F0KXR6?}{
+             .  ;]}?46SWB@M%%DN@K@$S8E%#W%@DN$0#W@W#WW#%@EMW#EFD%63XF402SH8$R(H7683F3xFRA)[.
+    .' +-?7]   +2]x9xEM@%@EWKD#@%08#F%K$8N0M$@M#E@K%W#@%M6KM@6X#Rz80H%63EHDD9)9YFWDESSJ24??{.
+            .+.F{Xx#x08%KWEMW8WWNMWW4TD33@WW@8#W@3%MW6WBMB@098HK1Az63S0#K$$009zRx4H6%RE1FA(J[
+           /./KxtK6F MW%88W@W#W%#%WNHY#6HEW@###8D#DHWS8W#03A90A$38#F3MR%YxAXH4X9F6FJ%884J4(]x.
+    .  7 ..-'S/(S88FD3W$8K$$W088@@#W84T8WW##%WSH$K8AM80KS36ETFASDKSF30FWKT%A#0A6EYxY #RA7SJ}J.
+     . +.-..J/{=#WXJ6S$MW$#E08#HM%8M$344HE%$D%MN0NSS839%R%RAStFTX$DK30R1S10RSATF%Y{AY4EA492{1J
+   .'   - ;/((:)N#X3 #$S00WE8##@@0WNKHJ%9@W#$MN$38@H$R9H#SSRS2J9S@RF%E9x@3T8A8T 9FJ/17zD43?J:x
+   -  . . :J/:t/03R9F4 899N0H$DM8D$@K4F9SS%$0#8$#89E60938 38DX1z8AHRHR3xS9xHA94126Y ]t1RFSX(t3.
+      - ..-); (z36YS3FSDA4 3S8D%@M0$02zT3%3 #8#00D#DzAR9D 0RK xxFK 1H6K 4Dz3#A#tzR2:]=}66z4J?
+  }   .  .: +}  9#FH3A 9RS S3%3# 9% R6X10K8 K#9SM#FSD F94AA9xYY1T8x1S34x9RA64DYT7x2/  + 42J7xR:
+        :   ;t-4#%6S  4 229 R%#$#RW83A 2  % 9#W%%A$8E2Ax3KD2JAAzAR2RR6R73E3F F ??7t] +//z z?YA;.
+     '  ](-: ? 2  41  x Y24399$N0# 0EAJ1 K9RDES0R2423z X18JFA3741F J4XA J642XF J }?? : . x}-x)
+  . -.: =?x: =  XAR   7  J  6K4  8A FR  AX96K#8H S11JX  xzFx2 4YzYX1   /t 1t  1x?   '.-. J(? { '
+  '.-    '' : 7J J  t  (tt  XRE 4X6 TXx x XX HR64  Jt ))t x J} 12t x 1x{tT   44t ? - ''   /  / '
+  ?;      .. : t  t=[ -/?(tt A 49R 2   x  YRS4 HF 2  7)   22JJx?J(    7+) 7 T J       .- +;  +;
+   ./.;.     x ?/  ==  .-   ?z J1F4zJ   /)xXRzY ztx(  ) -=))7   1      ] 7  t ) - ..          .
+  '  . :.  ' .'-/  ::        77?t    }  ? t   x  1/{     /  (;=/[/: /+    1   / .   .   .: /:
+         . '+. .            }[ {/J?         zT 77?]  -:=;.={-;:: ::;    . } ?  -          ::
+                            . }      .        x?(({       .}  +/: ' .    + / -
+                               .-   .       {             ++ ..         '  + +
+                          :    ? t.    '?;  ;    .       . .-.             '
+                                         :.'  ;            '               ..</pre>
+          <canvas width="1344" height="1280" aria-hidden="true" hidden></canvas>
+          <button type="button" aria-label="Pause portrait animation" hidden></button>
         </div>
       </div>
 

@@ -33,6 +33,26 @@
     check(box(".brand").right <= box(".download").left, "Header links overlap");
     check(box("h1").top >= box("header").bottom && box("h1").bottom < height, "Name misplaced");
     check(box("pre").height > 110 && box("pre").height < 490, "Broken portrait");
+    if (width === 390) {
+      const canvas = find(".portrait canvas");
+      const button = find(".portrait button");
+      const reduced = location.hash === "#reduced";
+      await new Promise(resolve => setTimeout(resolve, 900));
+      check(!canvas.hidden && button.hidden === reduced, "Check portrait and motion preference");
+      const pixels = () => canvas.getContext("2d").getImageData(740, 250, 160, 160).data;
+      const before = pixels();
+      check(before.some(value => value), "Empty portrait");
+      await new Promise(resolve => setTimeout(resolve, 400));
+      const changed = pixels().some((value, i) => value !== before[i]);
+      check(changed !== reduced, "Unexpected motion");
+      if (!reduced) {
+        check(box("button").right <= width, "Clipped pause button");
+        button.click();
+        check(button.hasAttribute("data-paused"), "Pause failed");
+        button.click();
+        check(!button.hasAttribute("data-paused"), "Play failed");
+      }
+    }
     check(box(".role").bottom <= box(".bio").top, "Summary overlaps the title");
     check(box("address").bottom <= box("#skills").top, "Contacts overlap skills");
     const links = doc.querySelectorAll("address a, .download");

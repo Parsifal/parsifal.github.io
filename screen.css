@@ -90,7 +90,8 @@ nav {
   gap: clamp(1.6rem, 3vw, 2.8rem);
   color: var(--text);
 }
-nav a { padding-block: 0.8rem; }
+nav a { padding-block: 0.8rem; text-underline-offset: 0.4em; }
+nav a:is(:hover, :focus-visible) { text-decoration: underline; }
 .download, .email {
   justify-content: center;
   gap: 0.7em;
@@ -109,7 +110,7 @@ nav a { padding-block: 0.8rem; }
 /* Introduction */
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
   align-items: center;
   gap: 3%;
   padding-block: clamp(1.75rem, 3.25vw, 3rem) clamp(2.25rem, 4.3vw, 4rem);
@@ -158,7 +159,7 @@ h1 {
   font-size: clamp(1.05rem, 1.45vw, 1.25rem);
   line-height: 1.65;
   letter-spacing: -0.016em;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 address {
   gap: 0.35rem;
@@ -182,15 +183,23 @@ address [itemprop="sameAs"] {
 address [itemprop="sameAs"] svg { fill: currentColor; stroke: none; }
 address a span { display: none; }
 
-/* Reserve 132 character cells, including the portrait's side margins. */
+/* Both renderers share a 112 × 80 grid of 12 × 16 cells. */
 .portrait {
+  position: relative;
   display: block;
-  width: min(100%, 27rem);
+  width: min(100%, 29rem);
+  aspect-ratio: 21 / 20;
   justify-self: center;
   container-type: inline-size;
 }
-pre {
-  font: 780 calc(100cqi / (132 * 0.6))/1 var(--mono);
+.portrait pre, .portrait canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.portrait pre {
+  font: 800 calc(100cqi / (112 * 0.6)) / 0.8 var(--mono);
   color: var(--accent);
   font-variant-ligatures: none;
   overflow: hidden;
@@ -199,12 +208,42 @@ pre {
   text-size-adjust: none;
 }
 @supports (background-clip: text) or (-webkit-background-clip: text) {
-  pre {
-    background: linear-gradient(105deg, var(--accent) 25%, var(--art) 57%);
+  .portrait pre {
+    background: linear-gradient(74deg, var(--accent) 32%, var(--art) 57%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
+}
+.portrait canvas { background: var(--bg); }
+.portrait button {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.portrait button:is(:hover, :focus-visible) { color: var(--accent); }
+.portrait button::before {
+  content: "";
+  display: block;
+  margin: auto;
+  width: 5px;
+  height: 12px;
+  border-inline: 2px solid;
+}
+.portrait button[data-paused]::before {
+  width: 0;
+  height: 0;
+  border: 6px solid transparent;
+  border-left: 10px solid currentColor;
+  border-right: 0;
 }
 
 /* A consistent left margin for each part of the profile. */
@@ -290,13 +329,14 @@ article div p, .education p { margin-top: 0.5rem; }
   }
   .portrait {
     grid-row: 1;
-    width: min(70%, 32svh, 18rem);
+    width: min(74%, 34svh, 20rem);
     text-align: left;
   }
+  .portrait button { right: -2rem; }
   .status, address { justify-content: center; }
   h1 { font-size: clamp(2rem, 10vw, 3.7rem); }
   .role { font-size: clamp(1.18rem, 5vw, 1.5rem); }
-  .bio { margin-inline: auto; text-wrap: balance; }
+  .bio { margin-inline: auto; }
 }
 @media (max-width: 38rem) {
   body { width: 89%; }
@@ -305,7 +345,7 @@ article div p, .education p { margin-top: 0.5rem; }
   .download { font-size: 0.78rem; padding-inline: 0.85em; gap: 0.5em; }
   .status { flex-direction: column; gap: 0.25rem; }
   .hero { gap: 1rem; padding-block: 1rem 3rem; }
-  .portrait { width: min(65%, 28svh, 15rem); }
+  .portrait { width: min(72%, 31svh, 16rem); }
   .bio { font-size: 1rem; line-height: 1.55; }
   address { gap: 0; margin-top: 1.3rem; }
   .email { font-size: 0.815rem; margin-right: 0.45rem; padding: 0.9em; gap: 0.55em; }
@@ -323,7 +363,7 @@ article div p, .education p { margin-top: 0.5rem; }
   .email, .download { font-size: 0.75rem; padding-inline: 0.65em; }
   .email { margin-right: 0; }
   .status { font-size: 0.72rem; }
-  .portrait { width: 54%; }
+  .portrait { width: 60%; }
   .bio { text-wrap: pretty; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -331,5 +371,6 @@ article div p, .education p { margin-top: 0.5rem; }
 }
 @media (forced-colors: active) {
   .email, .download { border: 1px solid ButtonText; }
-  pre { color: CanvasText; }
+  .portrait canvas, .portrait button { display: none; }
+  .portrait pre { color: CanvasText; }
 }
