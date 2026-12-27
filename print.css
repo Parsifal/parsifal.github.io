@@ -1,0 +1,46 @@
+@page { size: A4; margin: 14mm 16mm; }
+:root { color-scheme: light; background: white; }
+body, h1, h2, h3, dl, p, dd { margin: 0; }
+body {
+  font: 11pt/1.38 Arial, sans-serif;
+  color: #17151f;
+}
+.skip, nav, .download, .portrait, svg, img { display: none; }
+a { color: inherit; text-decoration: none; }
+header { float: right; margin-top: 9pt; color: #5335a5; }
+h1 { font-size: 26pt; line-height: 1.2; letter-spacing: -0.04em; }
+.intro { display: flex; flex-direction: column; }
+.status { order: 1; color: #474251; margin-top: 2pt; }
+.location { margin-left: 8pt; }
+.role { color: #5335a5; font-weight: bold; font-size: 13pt; }
+address {
+  order: 2;
+  display: flex;
+  gap: 13pt;
+  font-style: normal;
+  font-size: 9.75pt;
+  margin-top: 5pt;
+}
+.bio { order: 3; margin-top: 9pt; }
+h2 {
+  margin: 14pt 0 7pt;
+  color: #5335a5;
+  font-size: 10pt;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding-bottom: 3pt;
+  border-bottom: 0.6pt solid #c8c2d6;
+  break-after: avoid;
+}
+.skills div { display: flex; }
+.skills div + div { margin-top: 2pt; }
+dt { font-weight: bold; flex: 0 0 88pt; }
+h3 { font-size: 11.25pt; margin-bottom: 1pt; }
+article { break-inside: avoid; }
+article + article { margin-top: 9pt; }
+.period, #education span { float: right; }
+.period, h3 span, .education span, .languages span { color: #494653; }
+h3 span { margin-left: 5pt; font-weight: normal; }
+article p + p { margin-top: 2pt; }
+#languages p { display: inline-block; margin-right: 14pt; }
+#languages span { margin-left: 3pt; }
