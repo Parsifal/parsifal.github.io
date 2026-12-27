@@ -88,7 +88,7 @@ class Portfolio(HTMLParser):
     def handle_data(self, data):
         if self.in_body and not self.skip_until:
             self.words.append(data)
-            if self.in_skill:
+            if self.in_skill and not data.lstrip().startswith("("):
                 self.skills.append(data)
 
     def check(self):
@@ -125,10 +125,14 @@ def main():
         if path.suffix == ".css":
             for dep in re.findall(r'url\(["\x27]?([^"\x27)]+)', path.read_text(encoding="utf-8")):
                 asset(dep)
-        if path.suffix in {".css", ".pdf", ".svg"} and url != versioned(path):
+        if path.suffix not in {".css", ".pdf", ".svg"}:
+            continue
+        current = versioned(path)
+        if url != current:
             require(args.update_assets, f"Outdated URL for {path}. Run make assets.")
-            html = html.replace(f'"{url}"', f'"{versioned(path)}"')
-    if args.update_assets:
+            for quote in ('"', "'"):
+                html = html.replace(quote + url + quote, quote + current + quote)
+    if args.update_assets and html != PAGE.read_text(encoding="utf-8"):
         PAGE.write_text(html, encoding="utf-8")
     print("Checked contacts, skills, sections, assets and sitemap.")
 

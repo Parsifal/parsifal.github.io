@@ -321,7 +321,7 @@ article div p, .education p { margin-top: 0.5rem; }
   h3 { font-size: 1.1rem; }
   h3 span { display: block; margin: 0.1rem 0 0; }
   .education p { flex-direction: column; }
-  .languages { display: grid; gap: 0.55rem; }
+  .languages { display: grid; grid-template-columns: 1fr; gap: 0.55rem; }
   .languages p { display: flex; justify-content: space-between; }
 }
 @media (max-width: 22rem) {
