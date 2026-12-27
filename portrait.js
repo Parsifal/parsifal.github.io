@@ -2,7 +2,7 @@
 const cell = 12;
 const line = 16;
 const shades = 12;
-const trailDuration = 740;
+const trailDuration = 680;
 const symbols = "01A2BC3D4E5F6789$#%&";
 const font = '800 20px "JetBrains Mono"';
 
@@ -36,7 +36,7 @@ function makePortrait(canvas, source) {
       if (row[i] === " ") continue;
       if (i >= end) {
         end = i + 3 + Math.floor(Math.random() * 6);
-        period = 3600 + Math.random() * 4400;
+        period = 4200 + Math.random() * 3600;
         offset = Math.random() * period;
       }
       const x = i * cell, y = j * line;
@@ -45,7 +45,7 @@ function makePortrait(canvas, source) {
         x, y, glyph: chars.indexOf(row[i]), seed: Math.floor(Math.random() * symbols.length),
         sparse: ".,':-".includes(row[i]),
         shade: 3 + Math.round(9 * Math.max(0, Math.min(1, depth))),
-        period, offset: offset + (end - i) * 46, trail: 0
+        period, offset: offset + (end - i) * 60, hit: -Infinity, gain: 0
       });
     }
   });
@@ -65,11 +65,12 @@ async function startPortrait() {
 
   function draw(now, still = false) {
     for (const p of cells) {
-      if (still) p.trail = 0;
+      if (still) p.hit = -Infinity;
       const age = (now + p.offset) % p.period;
-      const trail = Math.max(0, (p.trail - now) / trailDuration);
-      const pulse = still || age >= 840 ? 0 : Math.sin(age * Math.PI / 840);
-      const light = Math.max(trail, pulse * 0.70);
+      const elapsed = now - p.hit;
+      const trail = Math.max(0, p.gain - Math.abs(elapsed) / (elapsed < 0 ? 180 : trailDuration));
+      const pulse = still || age >= 950 ? 0 : Math.sin(age * Math.PI / 950);
+      const light = Math.max(trail, pulse * 0.62);
       const glyph = light > 0.25 && (!p.sparse || trail > 0)
         ? (p.seed + Math.floor((trail ? now : age) / 110)) % symbols.length
         : p.glyph;
@@ -112,8 +113,12 @@ async function startPortrait() {
     const y = (event.clientY - rect.top) * canvas.height / rect.height;
     const now = performance.now();
     for (const p of cells) {
-      const distance = ((p.x - x) ** 2 + (p.y - y) ** 2) / (115 ** 2);
-      if (distance < 1) p.trail = Math.max(p.trail, now + trailDuration * (1 - distance));
+      // A ripple travels through nearby glyphs, fading at the edge.
+      const d = ((p.x - x) ** 2 + (p.y - y) ** 2) / (175 ** 2);
+      if (d < 1 && (d < 1 - p.gain || now - p.hit > 100)) {
+        p.hit = now + d * 220;
+        p.gain = 1 - d;
+      }
     }
   }
 

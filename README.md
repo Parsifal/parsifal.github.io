@@ -4,13 +4,13 @@ Andrey Kuranov’s portfolio on GitHub Pages. One static HTML page, with optiona
 
 [The profile](index.html) is the source for both the site and the [résumé](andrey-kuranov.pdf).
 [Screen styles](screen.css) default to a white page and adapt to the device’s dark preference. [Print styles](print.css)
-lay out the same text on A4, hide navigation and show the full contact addresses.
+keep dates and skills in sync and expand the experience notes marked with `class="detail"` on A4.
 
 ## Portrait
 
 The character grid in `index.html` traces the original photograph. The page needs no photo download.
 [portrait.js](portrait.js) redraws individual cells on canvas as short runs of characters
-decode at different speeds. Moving a pointer across the silhouette leaves a fading violet trace.
+decode at different speeds. Moving a pointer across the silhouette sends a violet ripple through nearby glyphs.
 The page uses no video or playback controls. The renderer sleeps off screen and in hidden tabs.
 Reduced motion keeps the portrait still, including during pointer input. Without JavaScript
 or canvas support, the HTML character grid remains visible.
