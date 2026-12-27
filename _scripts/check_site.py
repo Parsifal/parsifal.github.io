@@ -119,7 +119,7 @@ class Portfolio(HTMLParser):
         require(self.download.suffix == ".pdf", "Download must be a PDF")
         require(ORIGIN in self.contacts, "Check the homepage link")
         targets = [urlsplit(url) for url in self.contacts]
-        expected = [urlsplit(ORIGIN).netloc, "github.com", "www.linkedin.com", "t.me"]
+        expected = [urlsplit(ORIGIN).netloc, "github.com", "www.linkedin.com", "t.me", "www.instagram.com"]
         require(Counter((t.scheme, t.netloc) for t in targets) ==
                 Counter([("https", host) for host in expected] + [("mailto", "")]),
                 "Expected one email and one HTTPS link per profile")

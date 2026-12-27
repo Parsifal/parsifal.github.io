@@ -37,7 +37,10 @@
     check(box(".role").bottom <= box(".bio").top, "Summary overlaps the title");
     check(box("address").bottom <= box("#skills").top, "Contacts overlap skills");
     const links = doc.querySelectorAll("address a, .download");
-    check(links.length === 5, "Missing or duplicate action");
+    check(links.length === 6, "Missing or duplicate action");
+    const instagram = find('address a[aria-label="Instagram"]');
+    check(instagram?.href === "https://www.instagram.com/parsifal.dev/", "Wrong Instagram destination");
+    check(instagram.getBoundingClientRect().top === box('address [itemprop="sameAs"]').top, "Split social icons");
     for (const link of links) {
       const r = link.getBoundingClientRect();
       check(r.width >= 43 && r.height >= 43 && r.left >= 0 && r.right <= width + 1, "Clipped or small action");

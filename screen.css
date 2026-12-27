@@ -314,7 +314,7 @@ article h3 ~ p { margin-top: 0.6rem; max-width: 76ch; }
   .portrait { width: min(72%, 31svh, 16rem); }
   .bio { font-size: 1rem; line-height: 1.55; }
   address { gap: 0; margin-top: 1.3rem; }
-  .email { font-size: 0.815rem; margin-right: 0.45rem; padding: 0.9em; gap: 0.55em; }
+  .email { font-size: 0.815rem; margin-right: 0.25rem; padding: 0.9em; gap: 0.55em; }
   .skills div { grid-template-columns: minmax(0, 1fr); gap: 0.18rem; }
   section { overflow-wrap: anywhere; }
   article { --marker: 0.62rem; padding-left: 1.25rem; }
@@ -325,10 +325,13 @@ article h3 ~ p { margin-top: 0.6rem; max-width: 76ch; }
   .languages { display: grid; grid-template-columns: 1fr; gap: 0.55rem; }
   .languages p { display: flex; justify-content: space-between; }
 }
+@media (max-width: 24rem) {
+  address { margin-top: 0.9rem; }
+  .email { width: 100%; margin: 0 0 0.35rem; }
+}
 @media (max-width: 22rem) {
   .brand { font-size: 0.92rem; }
-  .email, .download { font-size: 0.75rem; padding-inline: 0.65em; }
-  .email { margin-right: 0; }
+  .download { font-size: 0.75rem; padding-inline: 0.65em; }
   .status { font-size: 0.72rem; }
   .portrait { width: 60%; }
   .bio { text-wrap: pretty; }
