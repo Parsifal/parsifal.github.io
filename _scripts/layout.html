@@ -49,7 +49,10 @@
     if (width === 320) {
       for (const scale of ["125%", "200%"]) {
         doc.documentElement.style.fontSize = scale;
-        check(doc.documentElement.scrollWidth <= width + 1, "Horizontal overflow at " + scale);
+        if (doc.documentElement.scrollWidth > width + 1) {
+          const edge = [...doc.body.querySelectorAll("*")].find(el => el.getBoundingClientRect().right > width + 1);
+          throw new Error("Horizontal overflow at " + scale + " near " + (edge?.outerHTML.slice(0, 90) || "text"));
+        }
         check(box(".download").right <= width + 1, "Clipped download at " + scale);
       }
       doc.documentElement.style.removeProperty("font-size");
