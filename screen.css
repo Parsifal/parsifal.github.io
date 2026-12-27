@@ -329,7 +329,6 @@ article h3 ~ p { margin-top: 0.6rem; max-width: 76ch; }
   .brand { font-size: 0.92rem; }
   .email, .download { font-size: 0.75rem; padding-inline: 0.65em; }
   .email { margin-right: 0; }
-  .role { font-size: 5.15vw; }
   .status { font-size: 0.72rem; }
   .portrait { width: 60%; }
   .bio { text-wrap: pretty; }

@@ -2,7 +2,7 @@
 :root { color-scheme: light; background: white; }
 body, h1, h2, h3, dl, p, dd { margin: 0; }
 body {
-  font: 10.75pt/1.32 Arial, sans-serif;
+  font: 11pt/1.35 Arial, sans-serif;
   color: #17151f;
 }
 .skip, nav, .download, .portrait, svg, img { display: none; }
@@ -21,7 +21,7 @@ address {
   font-size: 9.75pt;
   margin-top: 5pt;
 }
-.bio { order: 3; margin-top: 9pt; }
+.bio { order: 3; margin-top: 9pt; text-wrap: balance; }
 h2 {
   margin: 13pt 0 6pt;
   color: #5335a5;
