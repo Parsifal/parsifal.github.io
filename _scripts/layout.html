@@ -53,7 +53,7 @@
       for (const scale of ["125%", "200%"]) {
         doc.documentElement.style.fontSize = scale;
         if (doc.documentElement.scrollWidth > width + 1) {
-          const edge = [...doc.body.querySelectorAll("*")].find(el => el.getBoundingClientRect().right > width + 1);
+          const edge = [...doc.body.querySelectorAll("*")].find((el) => el.getBoundingClientRect().right > width + 1);
           throw new Error("Horizontal overflow at " + scale + " near " + (edge?.outerHTML.slice(0, 90) || "text"));
         }
         check(box(".download").right <= width + 1, "Clipped download at " + scale);
@@ -73,7 +73,7 @@
     }
     check(!canvas.hidden, "Portrait not ready after fonts loaded");
     const win = doc.defaultView;
-    const inView = await new Promise(resolve => {
+    const inView = await new Promise((resolve) => {
       const observer = new win.IntersectionObserver(([entry]) => {
         observer.disconnect();
         resolve(entry.isIntersecting);
@@ -84,17 +84,27 @@
 
     // Step the real callback since Chrome's virtual clock can skip repaints.
     let next;
-    win.requestAnimationFrame = callback => { next = callback; return 1; };
-    win.cancelAnimationFrame = () => { next = null; };
+    win.requestAnimationFrame = (callback) => {
+      next = callback;
+      return 1;
+    };
+    win.cancelAnimationFrame = () => {
+      next = null;
+    };
     doc.dispatchEvent(new win.Event("visibilitychange"));
     const pixels = () => canvas.getContext("2d").getImageData(770, 280, 100, 100).data;
     const start = pixels();
-    check(start.some(value => value), "Empty portrait");
+    check(
+      start.some((value) => value),
+      "Empty portrait",
+    );
     const rect = canvas.getBoundingClientRect();
-    canvas.dispatchEvent(new win.PointerEvent("pointermove", {
-      clientX: rect.left + 820 * rect.width / canvas.width,
-      clientY: rect.top + 330 * rect.height / canvas.height
-    }));
+    canvas.dispatchEvent(
+      new win.PointerEvent("pointermove", {
+        clientX: rect.left + (820 * rect.width) / canvas.width,
+        clientY: rect.top + (330 * rect.height) / canvas.height,
+      }),
+    );
     if (location.hash === "#reduced") {
       check(!next && pixels().every((value, i) => value === start[i]), "Motion with reduced motion enabled");
       return;
@@ -102,7 +112,7 @@
 
     const time = win.performance.now();
     next(time + 75);
-    const violet = data => {
+    const violet = (data) => {
       let count = 0;
       for (let i = 0; i < data.length; i += 4) {
         if (data[i + 3] > 128 && data[i + 2] - data[i + 1] > 65) count++;
@@ -119,7 +129,10 @@
     for (let ms = 1200; ms <= 9200; ms += 400) {
       next(time + ms);
       const current = sample();
-      check(current.some((value, i) => value !== previous[i]), "Portrait stopped at " + ms);
+      check(
+        current.some((value, i) => value !== previous[i]),
+        "Portrait stopped at " + ms,
+      );
       previous = current;
     }
   }
@@ -127,8 +140,18 @@
   window.addEventListener("load", async () => {
     try {
       check(getComputedStyle(document.body).getPropertyValue("--legacy"), "Cache did not warm up");
-      for (const [width, height] of [[320, 640], [360, 690], [390, 844], [430, 932], [768, 1024],
-                                    [880, 768], [881, 768], [1024, 768], [1280, 720], [1440, 900]]) {
+      for (const [width, height] of [
+        [320, 640],
+        [360, 690],
+        [390, 844],
+        [430, 932],
+        [768, 1024],
+        [880, 768],
+        [881, 768],
+        [1024, 768],
+        [1280, 720],
+        [1440, 900],
+      ]) {
         await visit(width, height);
       }
       frame.sandbox.add("allow-same-origin");
