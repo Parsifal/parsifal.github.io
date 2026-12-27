@@ -13,11 +13,31 @@ class Checks(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "Contact label"):
             Portfolio('<body><a href="https://t.me/wrong"><span>t.me/right</span></a></body>')
 
+    def test_empty_contact_destinations(self):
+        for url, label in [("mailto:", ""), ("mailto:hi@", "hi@"), ("https://t.me/", "t.me")]:
+            with self.subTest(url=url), self.assertRaisesRegex(SystemExit, "Invalid contact"):
+                Portfolio(f'<body><a href="{url}">{label}</a></body>')
+
+    def test_duplicate_after_skill_note(self):
+        html = PAGE.read_text(encoding="utf-8").replace("Fastify", "Fastify (Node.js, backend), Fastify")
+        with self.assertRaisesRegex(SystemExit, "Duplicate skill"):
+            Portfolio(html).check()
+
     def test_nested_markup(self):
         page = Portfolio("<body><div hidden><div></div>hidden</div><input hidden>"
                          "<dd>Fas<b>ti</b>fy, Kibana</dd></body>")
         self.assertEqual(page.skills, ["fastify", "kibana"])
         self.assertEqual("".join(page.words), "Fastify, Kibana")
+
+    def test_version_only_updates_asset_attributes(self):
+        html = """<script src='portrait.js'></script><p>"portrait.js"</p>
+                  <img src="assets/mark.svg" alt="assets/mark.svg">"""
+        updated = Portfolio(html).versioned_html()
+        self.assertIn("src='portrait.js?v=", updated)
+        self.assertIn('src="assets/mark.svg?v=', updated)
+        self.assertIn('<p>"portrait.js"</p>', updated)
+        self.assertIn('alt="assets/mark.svg"', updated)
+        self.assertEqual(Portfolio(updated).versioned_html(), updated)
 
     def test_stale_print_preserves_download(self):
         page = Portfolio(PAGE.read_text(encoding="utf-8").replace("</main>", "new text</main>"))
