@@ -7,7 +7,7 @@ body {
 }
 .skip, nav, .download, .portrait, svg, img { display: none; }
 a { color: inherit; text-decoration: none; }
-header { float: right; margin-top: 9pt; color: #5335a5; }
+header { position: absolute; top: 9pt; right: 0; color: #5335a5; }
 h1 { font-size: 26pt; line-height: 1.2; letter-spacing: -0.04em; }
 .intro { display: flex; flex-direction: column; }
 .status { order: 1; color: #474251; margin-top: 2pt; }
@@ -17,6 +17,8 @@ address {
   order: 2;
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3pt 6pt;
   font-style: normal;
   font-size: 9.75pt;
   margin-top: 5pt;
