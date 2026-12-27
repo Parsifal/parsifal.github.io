@@ -24,15 +24,17 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
 
-def main(chrome):
+def test_theme(chrome, dark):
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, TemporaryDirectory() as profile:
         Thread(target=server.serve_forever, daemon=True).start()
         try:
+            flags = ["--force-dark-mode"] if dark else []
+            suffix = "?dark" if dark else ""
             result = subprocess.run(
-                [chrome, "--headless", "--disable-gpu", "--hide-scrollbars",
+                [chrome, *flags, "--headless", "--disable-gpu", "--hide-scrollbars",
                  "--force-prefers-reduced-motion", f"--user-data-dir={profile}",
                  "--virtual-time-budget=10000", "--dump-dom",
-                 f"http://127.0.0.1:{server.server_port}/_scripts/layout.html"],
+                 f"http://127.0.0.1:{server.server_port}/_scripts/layout.html{suffix}"],
                 check=True, stdout=subprocess.PIPE, text=True, timeout=45,
             )
         finally:
@@ -43,4 +45,5 @@ def main(chrome):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    test_theme(sys.argv[1], dark=False)
+    test_theme(sys.argv[1], dark=True)

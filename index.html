@@ -3,7 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0b0b10" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e0e12" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
@@ -12,10 +14,10 @@
     <title>Andrey Kuranov — Software Engineer · Parsifal</title>
     <meta name="description" content="Andrey Kuranov, software engineer based in Bali. Seven years in software development with a focus on backend systems, Node.js and application security." />
     <link rel="canonical" href="https://parsifal.dev/" />
-    <link rel="icon" href="assets/mark.svg?v=51347f750c07" type="image/svg+xml" />
+    <link rel="icon" href="assets/mark.svg?v=f675b2ac9a65" type="image/svg+xml" />
     <link rel="preload" href="assets/mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="screen.css?v=a7c8762cb4a5" media="screen" />
-    <link rel="stylesheet" href="print.css?v=720d8a2eb911" media="print" />
+    <link rel="stylesheet" href="screen.css?v=a692a1d39785" media="screen" />
+    <link rel="stylesheet" href="print.css?v=eee9f44f8edd" media="print" />
     <meta property="og:type" content="profile" />
     <meta property="og:url" content="https://parsifal.dev/" />
     <meta property="og:title" content="Andrey Kuranov — Software Engineer" />
@@ -28,8 +30,8 @@
     <a class="skip" href="#profile">Skip to profile</a>
     <header>
       <a class="brand" href="https://parsifal.dev/" itemprop="url" translate="no">
-        <img src="assets/mark.svg?v=51347f750c07" width="36" height="36" alt="" />
-        <span><span itemprop="alternateName">parsifal</span><span class="domain">.dev</span></span>
+        <img src="assets/mark.svg?v=f675b2ac9a65" width="36" height="36" alt="" />
+        parsifal.dev
       </a>
       <nav aria-label="Sections">
         <a href="#skills">Skills</a>
@@ -59,7 +61,7 @@
           <p class="role" itemprop="jobTitle">Software Engineer</p>
           <p class="bio" itemprop="description">
             I’ve spent seven years building backend systems, from factory controls to payment services.
-            I design for reliability, mentor engineers and study application security.
+            I mentor developers and study application security.
           </p>
           <address aria-label="Contact and profiles">
             <a class="email" href="mailto:hi@parsifal.dev" itemprop="email">
@@ -175,60 +177,27 @@
         <h2>Skills</h2>
         <dl class="skills">
           <div>
-            <dt>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m7 6-6 6 6 6M17 6l6 6-6 6M14 3l-4 18" />
-              </svg>
-              Backend
-            </dt>
+            <dt>Backend</dt>
             <dd>Node.js, TypeScript, JavaScript, NestJS, Fastify, Express, REST, WebSockets</dd>
           </div>
           <div>
-            <dt>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                <ellipse cx="12" cy="5.5" rx="8.5" ry="3.5" />
-                <path d="M3.5 5.5v13c0 4.6 17 4.6 17 0v-13M3.5 12c0 4.6 17 4.6 17 0" />
-              </svg>
-              Data
-            </dt>
+            <dt>Data</dt>
             <dd>SQL, PostgreSQL, Redis, MongoDB, ClickHouse, MariaDB, MySQL, TypeORM</dd>
           </div>
           <div>
-            <dt>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="8" y="2" width="8" height="6" rx="1.5" /><rect x="2" y="16" width="7" height="6" rx="1.5" />
-                <rect x="15" y="16" width="7" height="6" rx="1.5" /><path d="M12 8v4m-7 4v-4h14v4" />
-              </svg>
-              Architecture
-            </dt>
+            <dt>Architecture</dt>
             <dd>Microservices, event-driven design, Apache Kafka, RabbitMQ</dd>
           </div>
           <div>
-            <dt>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m12 2 10 5-10 5L2 7l10-5Zm-10 10 10 5 10-5M2 17l10 5 10-5" />
-              </svg>
-              Infrastructure
-            </dt>
+            <dt>Infrastructure</dt>
             <dd>Linux, Docker, Kubernetes, Terraform, CI/CD, HashiCorp Vault</dd>
           </div>
           <div>
-            <dt>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M1.5 12H6l3.7-9 4.6 18 3.6-9h4.6" />
-              </svg>
-              Observability
-            </dt>
+            <dt>Observability</dt>
             <dd>Prometheus, Grafana, Elasticsearch, Kibana, Graylog, OpenTelemetry</dd>
           </div>
           <div>
-            <dt>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m12 2 8.5 3v6.2c0 5.2-3.4 8.5-8.5 10.8-5.1-2.3-8.5-5.6-8.5-10.8V5L12 2Z" />
-                <path d="m8.6 11.9 2.3 2.3 4.8-4.8" />
-              </svg>
-              Cybersecurity
-            </dt>
+            <dt>Cybersecurity</dt>
             <dd>Web security, malware analysis, DevSecOps <span>(independent study, 2026)</span></dd>
           </div>
         </dl>
@@ -236,52 +205,57 @@
 
       <section id="experience">
         <h2>Experience</h2>
-        <article>
-          <p class="period">Aug 2023 – Feb 2026</p>
-          <div>
-            <h3>Staff Backend Engineer <span>01.tech</span></h3>
-            <p>Designed microservices for high-traffic betting platforms and integrated payment and gaming providers.
-              Isolated failures so traffic spikes in one service had less impact on others.</p>
-            <p>Led architecture discussions with developers and QA, reviewed code and coached teammates on design decisions.</p>
-          </div>
-        </article>
-        <article>
-          <p class="period">Sep 2022 – Aug 2023</p>
-          <div>
-            <h3>JavaScript Full-Stack Developer <span>DOM.RF</span></h3>
-            <p>Modernized a housing oversight platform and connected internal systems to external APIs for developers and regulators.</p>
-          </div>
-        </article>
-        <article>
-          <p class="period">Aug 2021 – Sep 2022</p>
-          <div>
-            <h3>Node.js Backend Developer <span>KOTELOV</span></h3>
-            <p>Built APIs for employee portals and construction planning tools. Wrote end-to-end tests with Jest.</p>
-          </div>
-        </article>
-        <article>
-          <p class="period">Jun 2020 – Jul 2021</p>
-          <div>
-            <h3>Node.js Backend Developer <span>Ice Steam Rus</span></h3>
-            <p>Built industrial freeze-dryer controls with one other engineer. Operators could monitor equipment and analyze production data entirely on the factory network.</p>
-          </div>
-        </article>
+        <div class="experience">
+          <article>
+            <p class="period">Aug 2023 – Feb 2026</p>
+            <div>
+              <h3>Staff Backend Engineer <span>01.tech</span></h3>
+              <p>Scaled microservices on Kubernetes and integrated payment and gaming providers.
+                Reduced database calls in the payment flow by batching queries and caching results in Redis.</p>
+              <p>Led design reviews with developers and QA. Mentored teammates through code reviews and weekly one-on-ones.</p>
+            </div>
+          </article>
+          <article>
+            <p class="period">Sep 2022 – Aug 2023</p>
+            <div>
+              <h3>JavaScript Full-Stack Developer <span>DOM.RF</span></h3>
+              <p>Modernized a housing oversight platform for regulators and property developers. Optimized PostgreSQL queries for compliance reports.</p>
+            </div>
+          </article>
+          <article>
+            <p class="period">Aug 2021 – Sep 2022</p>
+            <div>
+              <h3>Node.js Backend Developer <span>KOTELOV</span></h3>
+              <p>Built a staff portal with role-based access and APIs for construction planning. Wrote end-to-end tests with Jest.</p>
+            </div>
+          </article>
+          <article>
+            <p class="period">Jun 2020 – Jul 2021</p>
+            <div>
+              <h3>Node.js Backend Developer <span>Ice Steam Rus</span></h3>
+              <p>Built industrial freeze-dryer controls with one other engineer. Operators monitored sensor data over WebSockets, entirely within the factory network.</p>
+            </div>
+          </article>
+        </div>
       </section>
 
-      <div class="background">
-        <section id="education">
-          <h2>Education</h2>
+      <section id="education">
+        <h2>Education</h2>
+        <div class="education">
           <h3 itemprop="alumniOf">Pskov State University</h3>
           <p>BSc in Information Systems and Technologies <span>2019 – 2023</span></p>
           <p>Graduate coursework in the same field <span>2023 – 2025</span></p>
-        </section>
-        <section id="languages">
-          <h2>Languages</h2>
+        </div>
+      </section>
+
+      <section id="languages">
+        <h2>Languages</h2>
+        <div class="languages">
           <p>Russian <span>Native</span></p>
           <p>English <span>B1</span></p>
           <p>Indonesian <span>A1</span></p>
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
   </body>
 </html>

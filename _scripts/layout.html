@@ -25,6 +25,8 @@
     const find = (selector) => doc.querySelector(selector);
     const box = (selector) => find(selector).getBoundingClientRect();
     await doc.fonts.ready;
+    const expected = location.search === "?dark" ? "rgb(14, 14, 18)" : "rgb(255, 255, 255)";
+    check(getComputedStyle(doc.documentElement).backgroundColor === expected, "Unexpected background " + expected);
     check(!getComputedStyle(doc.body).getPropertyValue("--legacy"), "Stale CSS");
     check(doc.documentElement.scrollWidth <= width + 1, "Horizontal overflow");
     check(box("header").height < 128, "Header fills the viewport");
