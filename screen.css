@@ -12,7 +12,8 @@
   --text: #373743;
   --muted: #60606d;
   --line: #e0dfe7;
-  --accent: #6331e9;
+  --accent: #6034df;
+  --pulse: #9745ff;
   --available: #168456;
   --art: #151320;
   --mono: "JetBrains Mono", monospace;
@@ -31,6 +32,7 @@
     --muted: #a6a4b6;
     --line: #302f39;
     --accent: #b69aff;
+    --pulse: #c270ff;
     --available: #68dfad;
     --art: #f5f0ff;
   }
@@ -73,7 +75,7 @@ header, nav, .brand, .download, .status, .status span, address, address a {
 header, .status, address { flex-wrap: wrap; }
 header {
   gap: clamp(1.6rem, 4vw, 3.75rem);
-  padding-block: clamp(1.25rem, 1.9vw, 1.65rem);
+  padding-block: clamp(1.05rem, 1.65vw, 1.45rem);
   border-bottom: 1px solid var(--line);
   font: 500 0.9rem/1.4 var(--mono);
   letter-spacing: -0.035em;
@@ -90,8 +92,8 @@ nav {
   gap: clamp(1.6rem, 3vw, 2.8rem);
   color: var(--text);
 }
-nav a { padding-block: 0.8rem; text-underline-offset: 0.4em; }
-nav a:is(:hover, :focus-visible) { text-decoration: underline; }
+nav a { padding-block: 0.8rem; text-underline-offset: 0.5em; }
+nav a:is(:hover, :focus-visible) { text-decoration: 2px underline var(--accent); }
 .download, .email {
   justify-content: center;
   gap: 0.7em;
@@ -134,12 +136,12 @@ nav a:is(:hover, :focus-visible) { text-decoration: underline; }
 h1 {
   font-size: clamp(2.6rem, 5.43vw, 4.55rem);
   font-weight: 730;
-  margin: 0.29em 0 0.1em -0.053em;
+  margin: 0.34em 0 0.12em -0.053em;
   letter-spacing: -0.065em;
   line-height: 1.1;
 }
 .role {
-  font: 550 clamp(1.3rem, 2.1vw, 1.8rem)/1.45 var(--mono);
+  font: 550 clamp(1.3rem, 2.1vw, 1.75rem)/1.45 var(--mono);
   letter-spacing: -0.055em;
   color: var(--accent);
 }
@@ -153,8 +155,8 @@ h1 {
   background: currentColor;
 }
 .bio {
-  margin-top: 1.15em;
-  max-width: 46ch;
+  margin-top: 1.2em;
+  max-width: 48ch;
   color: var(--text);
   font-size: clamp(1.05rem, 1.45vw, 1.25rem);
   line-height: 1.65;
@@ -163,7 +165,7 @@ h1 {
 }
 address {
   gap: 0.35rem;
-  margin-top: clamp(1.5rem, 2.5vw, 2.15rem);
+  margin-top: clamp(1.5rem, 2.5vw, 2.1rem);
   font-style: normal;
   color: var(--text);
 }
@@ -180,6 +182,7 @@ address [itemprop="sameAs"] {
   justify-content: center;
   border-radius: 0.32rem;
 }
+address [itemprop="sameAs"]:is(:hover, :focus-visible) { color: var(--accent); }
 address [itemprop="sameAs"] svg { fill: currentColor; stroke: none; }
 address a span { display: none; }
 
@@ -187,10 +190,23 @@ address a span { display: none; }
 .portrait {
   position: relative;
   display: block;
-  width: min(100%, 29rem);
+  width: min(100%, 30rem);
   aspect-ratio: 21 / 20;
   justify-self: center;
   container-type: inline-size;
+}
+/* A pale, lined sun behind the character grid. */
+.portrait::before {
+  content: "";
+  position: absolute;
+  width: 69%;
+  aspect-ratio: 1;
+  top: 5%;
+  right: 1%;
+  border-radius: 50%;
+  background: repeating-linear-gradient(var(--accent) 0 1px, transparent 1px 4px);
+  opacity: 0.25;
+  mask-image: linear-gradient(black, transparent 98%);
 }
 .portrait pre, .portrait canvas {
   position: absolute;
@@ -215,39 +231,12 @@ address a span { display: none; }
     color: transparent;
   }
 }
-.portrait canvas { background: var(--bg); }
-.portrait button {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.portrait button:is(:hover, :focus-visible) { color: var(--accent); }
-.portrait button::before {
-  content: "";
-  display: block;
-  margin: auto;
-  width: 5px;
-  height: 12px;
-  border-inline: 2px solid;
-}
-.portrait button[data-paused]::before {
-  width: 0;
-  height: 0;
-  border: 6px solid transparent;
-  border-left: 10px solid currentColor;
-  border-right: 0;
-}
+.portrait:has(canvas:not([hidden])) pre { opacity: 0; }
 
 /* A consistent left margin for each part of the profile. */
+main { counter-reset: section; }
 section {
+  counter-increment: section;
   --space: clamp(2.15rem, 3.8vw, 3.15rem);
   display: grid;
   grid-template-columns: 23% minmax(0, 1fr);
@@ -257,15 +246,17 @@ section {
 }
 section + section { margin-top: var(--space); }
 h2 {
-  font: 650 clamp(1.35rem, 2vw, 1.7rem)/1.25 var(--mono);
-  letter-spacing: -0.065em;
+  font-size: clamp(1.5rem, 2vw, 1.85rem);
+  letter-spacing: -0.045em;
+  line-height: 1.12;
 }
 h2::before {
-  content: "//" / "";
+  content: counter(section, decimal-leading-zero) " /" / "";
   color: var(--accent);
-  font-weight: 500;
-  font-size: 0.84em;
-  margin-right: 0.48em;
+  font: 500 0.85rem/1 var(--mono);
+  letter-spacing: -0.04em;
+  margin-right: 0.8rem;
+  vertical-align: 0.24em;
 }
 .skills div {
   display: grid;
@@ -273,20 +264,44 @@ h2::before {
   gap: 1rem;
   align-items: baseline;
 }
-.skills div + div { margin-top: 0.9rem; }
-dt { font: 600 1rem/1.5 var(--mono); letter-spacing: -0.045em; }
+.skills div + div {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+dt { font: 600 0.96rem/1.5 var(--mono); letter-spacing: -0.045em; }
 dd, section p:not(.period) {
-  font-size: 1.06rem;
+  font-size: 1.025rem;
   color: var(--text);
   letter-spacing: -0.015em;
   text-wrap: pretty;
 }
 dd span { color: var(--muted); }
-article + article {
-  margin-top: 1.65rem;
-  padding-top: 1.65rem;
-  border-top: 1px solid var(--line);
+article {
+  position: relative;
+  padding-left: 1.65rem;
 }
+article:not(:last-child) { padding-bottom: 2.1rem; }
+article:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.85rem;
+  height: 100%;
+  border-left: 1px solid var(--line);
+}
+article::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(0.85rem - 4px);
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--muted);
+  background: var(--bg);
+  border-radius: 50%;
+}
+article:first-child::after { background: var(--accent); border-color: var(--accent); }
 h3 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.035em; line-height: 1.5; }
 .period, h3 span, .education span, .languages span {
   font: 450 0.9rem/1.5 var(--mono);
@@ -296,7 +311,8 @@ h3 { font-size: 1.2rem; font-weight: 650; letter-spacing: -0.035em; line-height:
 }
 .period { float: right; margin: 0.28rem 0 0 1rem; }
 h3 span { margin-left: 0.55em; }
-article div p, .education p { margin-top: 0.5rem; }
+article div p, .education p { margin-top: 0.6rem; }
+article div p { max-width: 76ch; }
 .education p, .languages {
   display: flex;
   flex-wrap: wrap;
@@ -304,7 +320,8 @@ article div p, .education p { margin-top: 0.5rem; }
   gap: 0.25rem 1.5rem;
 }
 .education p { justify-content: space-between; }
-.languages { column-gap: 3rem; }
+.languages { column-gap: 4rem; }
+.languages p { font-weight: 550; }
 .languages span { margin-left: 0.35em; }
 
 @media (max-width: 69rem) {
@@ -332,7 +349,6 @@ article div p, .education p { margin-top: 0.5rem; }
     width: min(74%, 34svh, 20rem);
     text-align: left;
   }
-  .portrait button { right: -2rem; }
   .status, address { justify-content: center; }
   h1 { font-size: clamp(2rem, 10vw, 3.7rem); }
   .role { font-size: clamp(1.18rem, 5vw, 1.5rem); }
@@ -350,7 +366,9 @@ article div p, .education p { margin-top: 0.5rem; }
   address { gap: 0; margin-top: 1.3rem; }
   .email { font-size: 0.815rem; margin-right: 0.45rem; padding: 0.9em; gap: 0.55em; }
   .skills div { grid-template-columns: minmax(0, 1fr); gap: 0.18rem; }
-  .skills div + div { margin-top: 1.15rem; }
+  article { padding-left: 1.25rem; }
+  article::after { top: calc(0.62rem - 4px); }
+  article:not(:last-child)::before { top: 0.62rem; }
   .period { float: none; margin: 0 0 0.3rem; }
   h3 { font-size: 1.1rem; }
   h3 span { display: block; margin: 0.1rem 0 0; }
@@ -371,6 +389,7 @@ article div p, .education p { margin-top: 0.5rem; }
 }
 @media (forced-colors: active) {
   .email, .download { border: 1px solid ButtonText; }
-  .portrait canvas, .portrait button { display: none; }
+  .portrait canvas, .portrait::before { display: none; }
+  .portrait:has(canvas:not([hidden])) pre { opacity: 1; }
   .portrait pre { color: CanvasText; }
 }

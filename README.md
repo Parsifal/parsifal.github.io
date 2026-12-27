@@ -9,9 +9,11 @@ lay out the same text on A4, hide navigation and show the full contact addresses
 ## Portrait
 
 The character grid in `index.html` traces the original photograph. The page needs no photo download.
-[portrait.js](portrait.js) uses the same text to draw a moving wave of glyphs on canvas.
-It stops between sweeps, off screen and in hidden tabs. The pause button works with a keyboard.
-Reduced motion keeps the portrait still. Without JavaScript, the original text grid remains visible.
+[portrait.js](portrait.js) redraws individual cells on canvas as short runs of characters
+decode at different speeds. Moving a pointer across the silhouette leaves a fading violet trace.
+The page uses no video or playback controls. The renderer sleeps off screen and in hidden tabs.
+Reduced motion keeps the portrait still, including during pointer input. Without JavaScript
+or canvas support, the HTML character grid remains visible.
 
 ## Development
 
@@ -25,7 +27,7 @@ PDF commands require Poppler (`pdfinfo` and `pdftotext`, packaged as `poppler-ut
 | `make assets` | Refresh versioned CSS, script, logo and download URLs after edits. |
 | `make pdf` | Validate a fresh A4 print before replacing the résumé and updating asset URLs. |
 | `make check` | Check unique contacts and skills, section links, local assets and sitemap. |
-| `make layout` | Check both themes, motion settings, controls, cached CSS and unstyled layouts in Chrome. |
+| `make layout` | Check both themes, motion settings, pointer input, cached CSS and unstyled layouts in Chrome. |
 
 After editing profile text or print styles, run `make pdf` and commit the updated download and HTML together.
 For a separate proof use `make pdf PDF=proof.pdf`. Compare it with the committed download using

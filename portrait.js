@@ -1,22 +1,19 @@
-// One character in the HTML maps to a 12 × 16 cell on the drawing surface.
+// Each character in the HTML occupies a fixed 12 × 16 cell.
 const cell = 12;
 const line = 16;
 const shades = 12;
 const symbols = "01{}[]/+=$#%";
 const font = '800 20px "JetBrains Mono"';
 
-function clamp(value) {
-  return Math.max(0, Math.min(1, value));
-}
-
-// Rasterise each glyph once. Moving a cell only needs a small bitmap copy.
+// Cache all glyphs in the current palette, including the violet highlight.
 function makeAtlas(chars, style) {
   const atlas = new OffscreenCanvas(chars.length * cell, (shades + 1) * line);
   const ctx = atlas.getContext("2d");
   if (!ctx) return null;
   ctx.font = font;
   const ink = ctx.createLinearGradient(0, line / 2, 0, atlas.height - line / 2);
-  ink.addColorStop(0, style.getPropertyValue("--accent"));
+  ink.addColorStop(0, style.getPropertyValue("--pulse"));
+  ink.addColorStop(0.25, style.getPropertyValue("--accent"));
   ink.addColorStop(1, style.getPropertyValue("--art"));
   ctx.fillStyle = ctx.strokeStyle = ink;
   for (let y = 0; y < atlas.height; y += line) {
@@ -29,20 +26,24 @@ function makeAtlas(chars, style) {
 }
 
 function makePortrait(canvas, source) {
-  const cells = [];
   const chars = [...new Set(symbols + source.replace(/\s/g, ""))];
+  const cells = [];
   source.split("\n").forEach((row, j) => {
+    // Short runs decode from left to right on independent clocks.
+    let end = 0, period, offset;
     for (let i = 0; i < row.length; i++) {
       if (row[i] === " ") continue;
+      if (i >= end) {
+        end = i + 3 + Math.floor(Math.random() * 6);
+        period = 3600 + Math.random() * 4400;
+        offset = Math.random() * period;
+      }
       const x = i * cell, y = j * line;
-      const u = x / canvas.width, v = y / canvas.height;
-      const seed = Math.random();
+      const depth = (x / canvas.width - 0.28 * y / canvas.height - 0.13) * 3.2;
       cells.push({
-        x, y, seed, glyph: chars.indexOf(row[i]),
-        shade: shades * clamp((u - 0.28 * v - 0.13) * 3.2),
-        delay: (1 - u + v) / 2 + 0.08 * seed,
-        // The brim and glasses stay sharp. The shoulder and hair trail off to the left.
-        drift: Math.min(i * 0.8, 0.4 + 15 * clamp(0.89 - u + v * 0.68) ** 4) * seed ** 2
+        x, y, glyph: chars.indexOf(row[i]), seed: Math.floor(Math.random() * symbols.length),
+        shade: 3 + Math.round(9 * Math.max(0, Math.min(1, depth))),
+        period, offset: offset + (end - i) * 46, trail: 0
       });
     }
   });
@@ -52,7 +53,6 @@ function makePortrait(canvas, source) {
 async function startPortrait() {
   const root = document.querySelector(".portrait");
   const canvas = root.querySelector("canvas");
-  const button = root.querySelector("button");
   const ctx = canvas.getContext("2d");
   if (!ctx || !window.OffscreenCanvas || !window.IntersectionObserver) return;
   if (!(await document.fonts.load(font).catch(() => [])).length) return;
@@ -60,75 +60,75 @@ async function startPortrait() {
   const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
   const dark = matchMedia("(prefers-color-scheme: dark)");
   const style = getComputedStyle(root);
-  let atlas = makeAtlas(chars, style);
-  let visible = false;
-  let frame, timer;
+  let atlas, frame, lastDraw = 0, visible = false;
 
-  function draw(front = 2) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  function draw(now, still = false) {
     for (const p of cells) {
-      const pulse = Math.max(0, 1 - Math.abs(front - p.delay) * 6);
-      const energy = pulse * pulse * (3 - 2 * pulse);
-      const glyph = energy > p.seed * 1.32
-        ? Math.floor((p.seed * 43 + front * 23) % symbols.length)
+      const age = (now + p.offset) % p.period;
+      const trail = Math.max(0, (p.trail - now) / 740);
+      const pulse = still || age >= 840 ? 0 : Math.sin(age * Math.PI / 840);
+      const light = Math.max(trail, pulse * 0.70);
+      const glyph = light > 0.25
+        ? (p.seed + Math.floor((trail ? now : age) / 110)) % symbols.length
         : p.glyph;
-      const shift = p.drift * energy;
-      const tone = Math.round(p.shade * (1 - pulse));
-      ctx.drawImage(atlas, glyph * cell, tone * line, cell, line,
-        Math.round(p.x - shift * cell), Math.round(p.y + shift * (p.seed - 0.92) * line), cell, line);
+      const tone = Math.round(p.shade * (1 - light));
+      // Most cells are unchanged. Only replace tiles whose appearance changed.
+      const tile = tone * chars.length + glyph;
+      if (tile === p.tile) continue;
+      p.tile = tile;
+      ctx.clearRect(p.x, p.y, cell, line);
+      ctx.drawImage(atlas, glyph * cell, tone * line, cell, line, p.x, p.y, cell, line);
     }
   }
 
-  // A short sweep followed by a still interval with no frames scheduled.
-  function sweep() {
-    const start = performance.now();
-    let last = -Infinity;
-    function tick(now) {
-      const front = (now - start) / 2900;
-      if (front >= 1.2) {
-        draw();
-        timer = setTimeout(sweep, 4500);
-        return;
-      }
-      if (now - last >= 40) {
-        draw(front);
-        last = now;
-      }
-      frame = requestAnimationFrame(tick);
+  function tick(now) {
+    if (now - lastDraw >= 50) {
+      draw(now);
+      lastDraw = now;
     }
     frame = requestAnimationFrame(tick);
   }
 
-  function syncPlayback() {
+  function sync() {
     cancelAnimationFrame(frame);
-    clearTimeout(timer);
-    if (visible && !document.hidden && !button.hidden && !button.hasAttribute("data-paused")) sweep();
+    if (!atlas || !visible || document.hidden || reduced.matches) return;
+    frame = requestAnimationFrame(tick);
   }
 
   function reset() {
+    atlas?.close();
+    atlas = makeAtlas(chars, style);
     canvas.hidden = !atlas;
-    button.hidden = !atlas || reduced.matches;
-    if (atlas) draw();
-    syncPlayback();
+    for (const p of cells) {
+      p.tile = -1;
+      p.trail = 0;
+    }
+    if (atlas) draw(performance.now(), true);
+    sync();
+  }
+
+  function trace(event) {
+    if (reduced.matches) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * canvas.width / rect.width;
+    const y = (event.clientY - rect.top) * canvas.height / rect.height;
+    const now = performance.now();
+    for (const p of cells) {
+      const distance = ((p.x - x) ** 2 + (p.y - y) ** 2) / (115 ** 2);
+      if (distance < 1) p.trail = Math.max(p.trail, now + 740 * (1 - distance));
+    }
   }
 
   reset();
-  button.addEventListener("click", () => {
-    const paused = button.toggleAttribute("data-paused");
-    button.setAttribute("aria-label", paused ? "Play portrait animation" : "Pause portrait animation");
-    reset();
-  });
   new IntersectionObserver(entries => {
     visible = entries.at(-1).isIntersecting;
-    syncPlayback();
+    sync();
   }).observe(root);
-  document.addEventListener("visibilitychange", syncPlayback);
+  document.addEventListener("visibilitychange", sync);
   reduced.addEventListener("change", reset);
-  dark.addEventListener("change", () => {
-    atlas?.close();
-    atlas = makeAtlas(chars, style);
-    reset();
-  });
+  dark.addEventListener("change", reset);
+  canvas.addEventListener("pointermove", trace, { passive: true });
+  canvas.addEventListener("pointerdown", trace, { passive: true });
 }
 
 startPortrait();
