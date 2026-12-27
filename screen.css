@@ -70,6 +70,7 @@ header, nav, .brand, .download, .status, .status span, address, address a {
   display: flex;
   align-items: center;
 }
+header, .status, address { flex-wrap: wrap; }
 header {
   gap: clamp(1.6rem, 4vw, 3.75rem);
   padding-block: clamp(1.25rem, 1.9vw, 1.65rem);
@@ -115,7 +116,6 @@ nav a { padding-block: 0.8rem; }
 }
 .status {
   gap: 0.6rem 1.15rem;
-  flex-wrap: wrap;
   color: var(--text);
   font: 450 0.84rem/1.5 var(--mono);
   letter-spacing: -0.03em;
@@ -161,10 +161,10 @@ h1 {
   text-wrap: pretty;
 }
 address {
-  flex-wrap: wrap;
   gap: 0.35rem;
   margin-top: clamp(1.5rem, 2.5vw, 2.15rem);
   font-style: normal;
+  color: var(--text);
 }
 .email {
   margin-right: 1rem;
@@ -177,14 +177,12 @@ address [itemprop="sameAs"] {
   width: 2.75rem;
   height: 2.75rem;
   justify-content: center;
-  color: var(--text);
   border-radius: 0.32rem;
 }
-address [itemprop="sameAs"]:hover { color: var(--accent); }
 address [itemprop="sameAs"] svg { fill: currentColor; stroke: none; }
 address a span { display: none; }
 
-/* Keep the 132-column portrait proportional to its container and out of unstyled HTML. */
+/* Reserve 132 character cells, including the portrait's side margins. */
 .portrait {
   display: block;
   width: min(100%, 27rem);
@@ -192,8 +190,7 @@ address a span { display: none; }
   container-type: inline-size;
 }
 pre {
-  font: 780 min(0.45vw, 0.34rem)/1 var(--mono);
-  font-size: calc(100cqi / (132 * 0.6));
+  font: 780 calc(100cqi / (132 * 0.6))/1 var(--mono);
   color: var(--accent);
   font-variant-ligatures: none;
   overflow: hidden;
@@ -212,13 +209,14 @@ pre {
 
 /* A consistent left margin for each part of the profile. */
 section {
+  --space: clamp(2.15rem, 3.8vw, 3.15rem);
   display: grid;
   grid-template-columns: 23% minmax(0, 1fr);
   gap: 2rem;
   border-top: 1px solid var(--line);
-  padding-top: clamp(2.15rem, 3.8vw, 3.15rem);
+  padding-top: var(--space);
 }
-section + section { margin-top: clamp(2.15rem, 3.8vw, 3.15rem); }
+section + section { margin-top: var(--space); }
 h2 {
   font: 650 clamp(1.35rem, 2vw, 1.7rem)/1.25 var(--mono);
   letter-spacing: -0.065em;
@@ -238,7 +236,7 @@ h2::before {
 }
 .skills div + div { margin-top: 0.9rem; }
 dt { font: 600 1rem/1.5 var(--mono); letter-spacing: -0.045em; }
-dd, article div p, .education p, .languages p {
+dd, section p:not(.period) {
   font-size: 1.06rem;
   color: var(--text);
   letter-spacing: -0.015em;
@@ -262,12 +260,12 @@ h3 span { margin-left: 0.55em; }
 article div p, .education p { margin-top: 0.5rem; }
 .education p, .languages {
   display: flex;
-  justify-content: space-between;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.25rem 1.5rem;
 }
-.languages { justify-content: flex-start; column-gap: 3rem; }
+.education p { justify-content: space-between; }
+.languages { column-gap: 3rem; }
 .languages span { margin-left: 0.35em; }
 
 @media (max-width: 69rem) {
@@ -276,7 +274,7 @@ article div p, .education p { margin-top: 0.5rem; }
   .hero { padding-block: 3.25rem 4.25rem; }
   section { gap: 1.5rem; }
   .skills div { grid-template-columns: 8.4rem minmax(0, 1fr); }
-  dd, article div p, .education p, .languages p { font-size: 1rem; }
+  dd, section p:not(.period) { font-size: 1rem; }
   .period { font-size: 0.82rem; }
 }
 @media (max-width: 62rem) {
@@ -292,12 +290,8 @@ article div p, .education p { margin-top: 0.5rem; }
   }
   .portrait {
     grid-row: 1;
-    width: min(70%, 18rem);
     width: min(70%, 32svh, 18rem);
     text-align: left;
-  }
-  @supports not (font-size: 1cqi) {
-    pre { font-size: min(0.79vw, 0.225rem); }
   }
   .status, address { justify-content: center; }
   h1 { font-size: clamp(2rem, 10vw, 3.7rem); }

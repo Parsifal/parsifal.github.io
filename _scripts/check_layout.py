@@ -1,49 +1,61 @@
-"""Exercise a return visit with stale styles in Chrome's cache."""
+"""Check the site with stale CSS in Chrome's cache and optionally save previews."""
 
+import os
 import subprocess
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
-
-# The first visit primes the same origin with incompatible, long-lived assets.
-# The next visit must still render the actual, unmodified HTML from the repo.
-LEGACY = {"/screen.css": "body { --legacy: 1 } header { min-height: 100vh }"}
 
 
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path not in LEGACY:
+        if self.path != "/screen.css":
             return super().do_GET()
-        data = LEGACY[self.path].encode()
+        # Prime the unversioned URL with the incompatible stylesheet from a previous visit.
+        data = b"body { --legacy: 1 } header { min-height: 100vh }"
         self.send_response(200)
-        self.send_header("Content-Type", self.guess_type(self.path))
+        self.send_header("Content-Type", "text/css")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "public, max-age=3600")
         self.end_headers()
         self.wfile.write(data)
 
 
-def test_theme(chrome, dark):
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server, TemporaryDirectory() as profile:
-        Thread(target=server.serve_forever, daemon=True).start()
-        try:
-            flags = ["--force-dark-mode"] if dark else []
-            suffix = "?dark" if dark else ""
-            result = subprocess.run(
-                [chrome, *flags, "--headless", "--disable-gpu", "--hide-scrollbars",
-                 "--force-prefers-reduced-motion", f"--user-data-dir={profile}",
-                 "--virtual-time-budget=10000", "--dump-dom",
-                 f"http://127.0.0.1:{server.server_port}/_scripts/layout.html{suffix}"],
-                check=True, stdout=subprocess.PIPE, text=True, timeout=45,
-            )
-        finally:
-            server.shutdown()
-    if '<output>PASS</output>' not in result.stdout:
-        raise SystemExit(result.stdout)
-    print("Chrome passed the cached upgrade and responsive layout checks.")
+def test_theme(chrome, origin, dark):
+    with TemporaryDirectory() as profile:
+        flags = [chrome, "--headless", "--disable-gpu", "--hide-scrollbars",
+                 "--force-prefers-reduced-motion", f"--user-data-dir={profile}"]
+        if dark:
+            flags.append("--force-dark-mode")
+        url = origin + "/_scripts/layout.html" + ("?dark" if dark else "")
+        dom = subprocess.check_output([*flags, "--virtual-time-budget=10000", "--dump-dom", url],
+                                      text=True, timeout=45)
+        if "<output>PASS</output>" not in dom:
+            raise SystemExit(dom)
+        print("Chrome passed the cached upgrade and responsive layout checks.")
+
+        if preview := os.getenv("PREVIEW_DIR"):
+            folder = Path(preview).resolve()
+            folder.mkdir(parents=True, exist_ok=True)
+            name = "dark" if dark else "home"
+            sizes = ["390x844", "1440x900"]
+            if not dark:
+                sizes += ["320x640", "768x1024", "1024x768", "1280x720", "390x3400", "1440x2200"]
+            for size in sizes:
+                target = folder / f"{name}-{size}.png"
+                subprocess.run([*flags, "--virtual-time-budget=2000", f"--window-size={size.replace('x', ',')}",
+                                f"--screenshot={target}", origin + "/"], check=True, timeout=30)
+                if not target.is_file() or not target.stat().st_size:
+                    raise SystemExit(f"Missing screenshot: {target}")
 
 
 if __name__ == "__main__":
-    test_theme(sys.argv[1], dark=False)
-    test_theme(sys.argv[1], dark=True)
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            for dark in (False, True):
+                test_theme(sys.argv[1], f"http://127.0.0.1:{server.server_port}", dark)
+        finally:
+            server.shutdown()
