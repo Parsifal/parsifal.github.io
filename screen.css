@@ -144,15 +144,6 @@ h1 {
   margin-left: 0.1em;
   background: currentColor;
 }
-.bio {
-  margin-top: 1.2em;
-  max-width: 48ch;
-  color: var(--text);
-  font-size: clamp(1.05rem, 1.45vw, 1.25rem);
-  line-height: 1.65;
-  letter-spacing: -0.016em;
-  text-wrap: balance;
-}
 address {
   gap: 0.35rem;
   margin-top: clamp(1.5rem, 2.5vw, 2.1rem);
@@ -230,7 +221,7 @@ section {
 }
 section + section { margin-top: var(--space); }
 h2 { font-size: clamp(1.5rem, 2vw, 1.85rem); letter-spacing: -0.045em; line-height: 1.12; }
-.skills div { grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; align-items: baseline; }
+.skills div { grid-template-columns: min(10rem, 45%) minmax(0, 1fr); gap: 1rem; align-items: baseline; }
 .skills div + div { margin-top: 0.85rem; padding-top: 0.85rem; }
 dt { font: 600 0.96rem/1.5 var(--mono); letter-spacing: -0.045em; }
 dd, section p:not(.period) {
@@ -239,7 +230,6 @@ dd, section p:not(.period) {
   letter-spacing: -0.015em;
   text-wrap: pretty;
 }
-dd span { color: var(--muted); }
 
 /* Centre the line and markers on the first line of each entry. */
 article { --marker: 0.85rem; position: relative; padding-left: 1.65rem; }
@@ -287,7 +277,6 @@ article h3 ~ p { margin-top: 0.6rem; max-width: 76ch; }
   .status { font-size: 0.77rem; gap: 0.5rem 0.9rem; }
   .hero { padding-block: 3.25rem 4.25rem; }
   section { gap: 1.5rem; }
-  .skills div { grid-template-columns: 8.4rem minmax(0, 1fr); }
   dd, section p:not(.period) { font-size: 1rem; }
   .period { font-size: 0.82rem; }
 }
@@ -305,8 +294,7 @@ article h3 ~ p { margin-top: 0.6rem; max-width: 76ch; }
   .portrait { grid-row: 1; width: min(74%, 34svh, 20rem); text-align: left; }
   .status, address { justify-content: center; }
   h1 { font-size: clamp(2rem, 10vw, 3.7rem); }
-  .role { font-size: clamp(1rem, 4.8vw, 1.5rem); }
-  .bio { margin-inline: auto; }
+  .role { font-size: clamp(0.875rem, 4.25vw, 1.5rem); }
 }
 @media (max-width: 38rem) {
   body { width: 89%; }
@@ -316,7 +304,6 @@ article h3 ~ p { margin-top: 0.6rem; max-width: 76ch; }
   .status { flex-direction: column; gap: 0.25rem; }
   .hero { gap: 1rem; padding-block: 1rem 3rem; }
   .portrait { width: min(72%, 31svh, 16rem); }
-  .bio { font-size: 1rem; line-height: 1.55; }
   address { gap: 0; margin-top: 1.3rem; }
   .email {
     font-size: 0.815rem;
@@ -348,7 +335,6 @@ article h3 ~ p { margin-top: 0.6rem; max-width: 76ch; }
   .download { font-size: 0.75rem; padding-inline: 0.65em; }
   .status { font-size: 0.72rem; }
   .portrait { width: 60%; }
-  .bio { text-wrap: pretty; }
 }
 @media (prefers-reduced-motion: no-preference) {
   a { transition: color 150ms, background-color 150ms, border-color 150ms; }
