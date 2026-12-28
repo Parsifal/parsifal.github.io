@@ -4,9 +4,9 @@ Andrey Kuranov’s portfolio and [CV](andrey-kuranov.pdf) on GitHub Pages.
 
 Edit [index.html](index.html) once for both formats. [Screen styles](screen.css) hide the extra skills,
 work history and noncommercial project marked with `.detail`. [Shared styles](profile.css) also handle A4 printing.
-[Text and portrait effects](portrait.js) share a set of symbols. As each block enters view, a temporary
-canvas draws glyphs over the unresolved letters. CSS highlights mask those letters without changing
-the text or its line breaks. Browsers without the Custom Highlight API show the finished text.
+[Text and portrait effects](portrait.js) share a set of symbols. As each block enters view, a CSS mask
+gradually reveals the text beneath a temporary strip of symbols per line. The original text and
+line breaks stay intact. Browsers without CSS masks show the finished text.
 The portrait pauses off screen. Both effects respect reduced motion and forced colors, and the page
 works without JavaScript.
 
