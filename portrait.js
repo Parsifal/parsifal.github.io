@@ -9,122 +9,132 @@ const font = '800 20px "JetBrains Mono"';
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
 
-function randomGlyph(pool = symbols) {
-  return pool[Math.floor(Math.random() * pool.length)];
+function randomGlyph() {
+  return symbols[Math.floor(Math.random() * symbols.length)];
 }
 
-// Mask only unresolved letters. The browser still lays out, selects and reads the original text.
+// Cover each rendered line with a strip of symbols. The browser reveals the real
+// text underneath, keeping its font, wrapping, selection and accessible name.
 function startDecoding() {
-  if (!CSS.highlights || !window.IntersectionObserver || !getComputedStyle(document.body).getPropertyValue("--blue")) return;
-  const mask = new Highlight();
-  CSS.highlights.set("decode", mask);
+  if (!window.IntersectionObserver || !CSS.supports("mask-image", "linear-gradient(black, transparent)") ||
+      !getComputedStyle(document.body).getPropertyValue("--blue")) return;
   const active = new Map();
   let timer;
 
   function prepare(element) {
     const box = element.getBoundingClientRect();
-    const chars = [];
+    const lines = [];
+    const range = new Range();
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;
-      if (node.parentElement.closest(".detail, svg, .profiles")) continue;
+      if (!node.data.trim() || node.parentElement.closest(".detail, svg, .profiles")) continue;
+      range.selectNodeContents(node);
       const size = parseFloat(getComputedStyle(node.parentElement).fontSize);
-      for (const { index } of node.data.matchAll(/\S/g)) {
-        const range = new Range();
-        range.setStart(node, index);
-        range.setEnd(node, index + 1);
-        const { x, y, width, height } = range.getBoundingClientRect();
-        if (width) chars.push({ range, size, width, x: x - box.x + width / 2, y: y - box.y + height / 2 });
+      for (const rect of range.getClientRects()) {
+        if (!rect.width) continue;
+        // Inline markup can split a single line into adjacent text runs.
+        const previous = lines.at(-1)?.rect;
+        if (previous && previous.y === rect.y && previous.right === rect.x) previous.width += rect.width;
+        else lines.push({ rect, size });
       }
     }
-    // Each social icon resolves from a single glyph.
-    if (element.matches(".profiles a")) chars.push({ size: 24, width: 24, x: box.width / 2, y: box.height / 2 });
-    if (!chars.length) return;
+    if (element.matches(".profiles a")) lines.push({ rect: box, size: 24, icon: true });
+    const delay = Math.max(0, Math.min(240, box.top * 0.3));
+    const text = lines.length === 1 ? element.innerText.trim().replace(/\s+/g, " ") : "";
+    return new Map(lines.map(({ rect, size, icon }, i) => {
+      const strip = document.createElement("span");
+      strip.hidden = true;
+      strip.ariaHidden = "true";
+      strip.className = "decode";
+      const count = icon ? 1 : Math.max(1, Math.round(rect.width / (size * 0.6)));
+      // Retain word breaks where the original text fits the monospace grid.
+      const pattern = text && Math.abs(text.length - count) <= 1 ? text : "*".repeat(count);
+      const duration = element.matches("h1, .role") ? 1650 : Math.min(1450, 950 + pattern.length * 10);
+      const style = strip.style;
+      style.left = rect.x - box.x - element.clientLeft + "px";
+      style.top = rect.y - box.y - element.clientTop + "px";
+      style.width = rect.width + "px";
+      style.height = rect.height + "px";
+      style.fontSize = size + "px";
+      if (!icon) style.letterSpacing = rect.width / pattern.length - size * 0.6 + "px";
+      style.animationDelay = delay + i * 115 + "ms";
+      style.animationDuration = duration + "ms";
+      return [strip, pattern];
+    }));
+  }
 
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(devicePixelRatio, 2);
-    canvas.hidden = true;
-    canvas.ariaHidden = "true";
-    canvas.width = Math.ceil(box.width * scale);
-    canvas.height = Math.ceil(box.height * scale);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.scale(scale, scale);
-    ctx.textAlign = "center";
-    const style = getComputedStyle(element);
-    const ink = ctx.createLinearGradient(0, 0, Math.max(...chars.map((c) => c.x)), 0);
-    for (const [stop, color] of [[0, "--blue"], [0.52, "--accent"], [1, "--rose"]])
-      ink.addColorStop(stop, style.getPropertyValue(color));
-    ctx.fillStyle = element.matches(".download") ? style.color : ink;
-    const duration = element.matches("h1, .role") ? 630 : Math.min(440, 220 + chars.length * 5);
-    const start = performance.now() + Math.max(0, Math.min(150, box.top * 0.19));
-    // Left-to-right sweep, with a little jitter so nearby letters settle out of order.
-    chars.forEach((c, i) => {
-      c.end = start + duration * (0.14 + 0.7 * i / chars.length + Math.random() * 0.16);
-    });
-    return { element, canvas, ctx, chars, box };
+  function shuffle(pattern, strip) {
+    strip.dataset.glyphs = pattern.replace(/\S/g, randomGlyph);
   }
 
   function finish(element) {
-    const job = active.get(element);
-    if (!job) return;
-    for (const c of job.chars) if (c.range) mask.delete(c.range);
-    job.canvas.remove();
+    const lines = active.get(element);
+    if (!lines) return;
+    for (const strip of lines.keys()) strip.remove();
     delete element.dataset.decode;
     active.delete(element);
-  }
-
-  function draw() {
-    const now = performance.now();
-    for (const { element, ctx, chars, box } of active.values()) {
-      ctx.clearRect(0, 0, box.width, box.height);
-      let size;
-      for (let i = chars.length - 1; i >= 0; i--) {
-        const c = chars[i];
-        if (now >= c.end) {
-          if (c.range) mask.delete(c.range);
-          chars.splice(i, 1);
-          continue;
-        }
-        if (size !== c.size) {
-          size = c.size;
-          ctx.font = `600 ${size}px "JetBrains Mono", monospace`;
-        }
-        ctx.globalAlpha = 0.45 + 0.55 * Math.max(0, 1 - (c.end - now) / 180);
-        ctx.fillText(randomGlyph(c.width < size * 0.4 ? "|!:/1" : symbols), c.x, c.y + size * 0.36, c.width);
-      }
-      if (!chars.length) finish(element);
+    if (!active.size) {
+      clearInterval(timer);
+      timer = 0;
     }
-    timer = active.size ? setTimeout(draw, 45) : 0;
   }
 
   const observer = new IntersectionObserver((entries) => {
     if (reduced.matches || document.hidden) return;
-    const entering = [];
+    const entering = new Map();
     for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting) finish(target);
-      else if (!active.has(target) && !target.matches(":focus-visible")) entering.push(target);
+      if (!isIntersecting) {
+        entering.delete(target);
+        finish(target);
+      } else if (!active.has(target) && !target.matches(":focus-visible")) {
+        entering.set(target, prepare(target));
+      }
     }
-    // Measure the whole batch before writing to the DOM.
-    for (const job of entering.map(prepare)) {
-      if (!job) continue;
-      for (const c of job.chars) if (c.range) mask.add(c.range);
-      job.element.dataset.decode = "";
-      job.element.append(job.canvas);
-      active.set(job.element, job);
+    for (const [element, lines] of entering) {
+      if (!lines.size) continue;
+      active.set(element, lines);
+      element.dataset.decode = "";
+      lines.forEach(shuffle);
+      for (const strip of lines.keys()) {
+        function remove() {
+          strip.remove();
+          lines.delete(strip);
+          if (!lines.size && active.get(element) === lines) finish(element);
+        }
+        strip.addEventListener("animationend", remove);
+        strip.addEventListener("animationcancel", remove);
+        element.append(strip);
+      }
     }
-    if (entering.length && !timer) draw();
+    // Start the clock after the initial layout and paint, even on a busy first frame.
+    if (entering.size) requestAnimationFrame(() => {
+      for (const [element, lines] of entering) {
+        if (active.get(element) === lines) element.dataset.decode = "running";
+      }
+    });
+    if (active.size && !timer) timer = setInterval(() => {
+      for (const lines of active.values()) lines.forEach(shuffle);
+    }, 120);
   });
   document.querySelectorAll("header a, .status > span, h1, p, address a, h2, h3, dt, dd").forEach((element) => {
     if (!element.closest(".detail")) observer.observe(element);
   });
+
   function stop() {
-    clearTimeout(timer);
-    timer = 0;
     for (const element of active.keys()) finish(element);
   }
-  for (const event of ["visibilitychange", "pointerdown", "focusin", "beforeprint", "resize"])
+  // The iOS toolbar changes viewport height during a scroll without reflowing the text.
+  let width = innerWidth;
+  window.addEventListener("resize", () => {
+    if (innerWidth !== width) stop();
+    width = innerWidth;
+  });
+  for (const event of ["visibilitychange", "focusin", "beforeprint", "pagehide"])
     window.addEventListener(event, stop);
+  window.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch") stop();
+  });
   reduced.addEventListener("change", stop);
 }
 

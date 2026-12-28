@@ -105,7 +105,8 @@ nav a:is(:hover, :focus-visible) { background-size: 100% 2px; }
 .available::before {
   content: "";
   margin-left: 0.2rem;
-  flex: 0 0 0.5rem;
+  width: 0.5rem;
+  flex-shrink: 0;
   height: 0.5rem;
   border-radius: 50%;
   background: var(--available);
@@ -298,19 +299,45 @@ article p:not(.period) { margin-top: 0.35rem; max-width: 77ch; }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   a { transition: color 150ms, background-color 150ms, background-size 240ms; }
-  ::highlight(decode) { color: transparent; }
-  .role::highlight(decode), .role span::highlight(decode) { background-color: var(--bg); }
   [data-decode] { position: relative; }
-  [data-decode] > canvas {
-    display: block;
+  [data-decode] > .decode {
+    display: grid;
+    place-content: center;
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    box-sizing: content-box;
+    padding: 0 2px;
+    margin: 0 0 0 -2px;
+    overflow: hidden;
+    white-space: pre;
     pointer-events: none;
     user-select: none;
+    font: 600 1em/1 var(--mono);
+    font-variant-ligatures: none;
+    background: var(--button, var(--bg));
+    mask-image: linear-gradient(to right, transparent calc(50% - 0.3em), black calc(50% + 0.3em));
+    mask-size: 220% 100%;
+    animation: resolve 1s cubic-bezier(.36, .12, .42, 1) both paused;
   }
-  .profiles [data-decode] svg { opacity: 0; }
+  [data-decode="running"] > .decode {
+    animation-play-state: running;
+  }
+  .decode::before {
+    content: attr(data-glyphs) / "";
+    background: var(--spectrum);
+    background-clip: text;
+    color: transparent;
+  }
+  .download .decode::before { color: var(--bg); }
+  .email .decode { background: inherit; }
+  .profiles .decode { mask-image: none; animation-name: resolve-icon; }
+  @keyframes resolve-icon {
+    0%, 40% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes resolve {
+    from { mask-position: right; }
+    to { mask-position: left; }
+  }
   .echo {
     display: grid;
     place-items: center;
