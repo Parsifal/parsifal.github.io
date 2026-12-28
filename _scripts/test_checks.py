@@ -43,8 +43,8 @@ class Checks(unittest.TestCase):
 
     def test_reordered_resume(self):
         page = Portfolio("""<body><section>
-            <article><p class="period">2025</p> <h3>First</h3></article>
-            <article><p class="period">2024</p> <h3>Second</h3></article>
+            <article><h3>First</h3> <p class="period">2025</p></article>
+            <article><h3>Second</h3> <p class="period">2024</p></article>
             <p>English B2</p> <p>Indonesian A1</p>
         </section></body>""")
         for text in ["First 2024 Second 2025 English B2 Indonesian A1",
