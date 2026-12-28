@@ -29,14 +29,13 @@ def read_pdf(path, contacts):
 
 def check_text(page, path):
     words = read_pdf(path, page.contacts).split()
-    # Print repositions dates and uppercases headings. Keep punctuation and word counts.
+    # The header changes order in print. The résumé sections must keep their sequence.
     source = Counter("".join(page.words).casefold().split())
     printed = Counter(map(str.casefold, words))
     require(source == printed, f"Missing in print: {source - printed}. Extra: {printed - source}.")
-    # Dates float to the right in print. Counting words alone misses swapped dates.
-    text = " ".join(words)
-    for job in page.jobs:
-        require(" ".join(job.split()) in text, f"Job dates differ in print: {job}")
+    sections = "".join(page.words[page.sections_start :]).casefold().split()
+    require(sections and list(map(str.casefold, words[-len(sections) :])) == sections,
+            "Section text or order differs in print.")
     return words
 
 

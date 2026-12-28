@@ -45,7 +45,7 @@ class Portfolio(HTMLParser):
         self.canonical = []
         self.download_url = None
         self.words = []
-        self.jobs = []
+        self.sections_start = None
         self.period_start = None
         self.skills = []
         self.in_body = False
@@ -80,6 +80,8 @@ class Portfolio(HTMLParser):
             self.files[self.get_starttag_text()] = resource
         if tag == "body":
             self.in_body = True
+        if tag == "section" and self.sections_start is None:
+            self.sections_start = len(self.words)
         if tag == "p" and "period" in attrs.get("class", "").split():
             self.period_start = len(self.words)
         if tag == "h3" and self.period_start is not None:
@@ -106,7 +108,8 @@ class Portfolio(HTMLParser):
         if tag == "h3" and self.period_start is not None:
             period = "".join(self.words[self.period_start : self.title_start]).strip()
             title = "".join(self.words[self.title_start :]).strip()
-            self.jobs.append(f"{title} {period}")
+            # Print floats the date to the right of the job title.
+            self.words[self.period_start :] = [f"{title} {period}"]
             self.period_start = None
         if tag == "dd":
             # A skill note may contain commas and may be followed by more skills.
