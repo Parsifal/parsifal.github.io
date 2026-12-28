@@ -14,24 +14,24 @@
     <title>Andrey Kuranov (Parsifal) — Software Engineer · Cybersecurity</title>
     <meta
       name="description"
-      content="Backend engineering for payments and industrial automation. Independent study in application security, malware analysis and reverse engineering."
+      content="Andrey Kuranov, software engineer based in Bali. Node.js, TypeScript, high-volume payments and independent study in cybersecurity."
     />
     <link rel="canonical" href="https://parsifal.dev/" />
     <link rel="icon" href="assets/mark.svg?v=61dbf95729ee" type="image/svg+xml" />
     <link rel="preload" href="assets/mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="profile.css?v=2309069dd7f1" />
-    <link rel="stylesheet" href="screen.css?v=9880f3ee8f39" media="screen" />
+    <link rel="stylesheet" href="profile.css?v=42b8aa7835b6" />
+    <link rel="stylesheet" href="screen.css?v=ecf17d2461f5" media="screen" />
     <meta property="og:type" content="profile" />
     <meta property="og:url" content="https://parsifal.dev/" />
     <meta property="og:title" content="Andrey Kuranov — Software Engineer · Cybersecurity" />
     <meta
       property="og:description"
-      content="Payment services, event processing and industrial automation. Based in Bali, Indonesia."
+      content="I build payment services with Node.js and TypeScript, mentor developers and study application security."
     />
     <meta property="og:image" content="https://parsifal.dev/assets/avatar.webp" />
     <meta property="og:image:alt" content="Andrey in profile against a violet sun" />
     <meta name="twitter:card" content="summary" />
-    <script defer src="portrait.js?v=df8e65dac8be"></script>
+    <script defer src="portrait.js?v=2024bde82c0c"></script>
   </head>
   <body itemscope itemtype="https://schema.org/Person">
     <a class="skip" href="#profile">Skip to profile</a>
@@ -45,7 +45,7 @@
         <a href="#experience">Experience</a>
         <a href="#education">Education</a>
       </nav>
-      <a class="download" href="andrey-kuranov.pdf?v=9d402e838581" download>
+      <a class="download" href="andrey-kuranov.pdf?v=1c87be8b103b" download>
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
         </svg>
@@ -64,9 +64,11 @@
               </svg>
               Bali, Indonesia · UTC+8
             </span>
+            <span class="detail">Moscow working hours</span>
           </div>
           <h1 itemprop="name" translate="no">Andrey Kuranov</h1>
           <p class="role"><span itemprop="jobTitle">Software Engineer</span> ·&nbsp;Cybersecurity</p>
+          <p class="intro-line">I build high-volume payment&nbsp;services with Node.js and TypeScript.</p>
           <address aria-label="Contact and profiles">
             <a class="email" href="mailto:hi@parsifal.dev" itemprop="email">
               <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
@@ -202,15 +204,18 @@
         <h2>Skills</h2>
         <dl>
           <dt>Backend</dt>
-          <dd>TypeScript, Node.js, Fastify, NestJS</dd>
+          <dd>Node.js, TypeScript, NestJS, Fastify<span class="detail">, Express, WebSockets</span></dd>
           <dt>Cybersecurity</dt>
-          <dd>Application security, malware analysis, reverse engineering <small>(Independent study)</small></dd>
+          <dd>
+            Application security, malware analysis, reverse engineering<span class="detail">, DevSecOps</span>
+            <small>(Independent study)</small>
+          </dd>
           <dt>Data &amp; messaging</dt>
-          <dd>PostgreSQL, Redis, ClickHouse, Kafka, RabbitMQ</dd>
+          <dd>PostgreSQL, Redis, RabbitMQ, ClickHouse<span class="detail">, MongoDB, Kafka</span></dd>
           <dt>Infrastructure</dt>
-          <dd>Linux, Docker, Kubernetes, Terraform</dd>
+          <dd>Docker, Kubernetes, Terraform<span class="detail">, Helm, Linux</span></dd>
           <dt>Observability</dt>
-          <dd>OpenTelemetry, Prometheus, Grafana, Kibana</dd>
+          <dd>OpenTelemetry, Prometheus, Grafana, Kibana<span class="detail">, Elasticsearch</span></dd>
         </dl>
       </section>
 
@@ -221,31 +226,33 @@
             <h3>Staff Backend Engineer <span>01.tech</span></h3>
             <p class="period">Aug 2023 – Feb 2026</p>
             <p>
-              Led backend design for an iGaming platform. Reduced payment latency by batching queries and caching
-              results in Redis.
+              Led backend design for an iGaming platform. Cut payment API latency with Redis and batched queries.
             </p>
             <p class="detail">
-              Designed a shared adapter to integrate payment providers faster. Moved event ingestion from synchronous
-              HTTP calls to Kafka to handle traffic spikes. Built dashboards in Kibana and Grafana to detect incidents
-              sooner. Mentored engineers through code reviews and one-on-ones.
+              Moved event processing from synchronous HTTP calls to RabbitMQ to handle traffic spikes.
+              Built reusable adapters to connect payment providers and game aggregators faster.
+              Deployed services on Kubernetes without downtime. Used OpenTelemetry, Grafana and Kibana
+              to trace requests and detect incidents earlier. Mentored developers through onboarding and code reviews.
             </p>
           </article>
           <article>
             <h3>JavaScript Full-Stack Developer <span>DOM.RF</span></h3>
             <p class="period">Sep 2022 – Aug 2023</p>
             <p>
-              Tuned PostgreSQL queries and indexes to speed up housing compliance reports.
-              <span class="detail">Replaced legacy jQuery views with reusable React components.</span>
+              Sped up housing compliance reports by tuning PostgreSQL queries and indexes.
+              <span class="detail">
+                Replaced jQuery views with React components. Introduced AI-assisted document processing
+                to reduce manual data entry.
+              </span>
             </p>
           </article>
           <article>
             <h3>Node.js Backend Developer <span>KOTELOV</span></h3>
             <p class="period">Aug 2021 – Sep 2022</p>
             <p>
-              Developed an employee portal with single sign-on and role-based access.
+              Built a staff portal with single sign-on and connected a leasing platform to banking APIs.
               <span class="detail">
-                Designed APIs for construction planning, added retries for external services and wrote end-to-end
-                tests in Jest.
+                Designed a REST API for facilities management, added retries and circuit breakers, and wrote E2E tests in Jest.
               </span>
             </p>
           </article>
@@ -253,14 +260,25 @@
             <h3>Node.js Backend Developer <span>Ice Steam Rus</span></h3>
             <p class="period">Jun 2020 – Jul 2021</p>
             <p>
-              Built controls and real-time monitoring for industrial freeze-dryers.
+              Gave operators real-time control of industrial freeze-dryers on an isolated network.
               <span class="detail">
-                Worked with one other engineer to stream sensor readings over WebSockets on an isolated factory network.
-                Stored readings in MongoDB and PostgreSQL for historical reports.
+                Designed the backend, streamed sensor readings over WebSockets and stored them in PostgreSQL and MongoDB.
               </span>
             </p>
           </article>
         </div>
+      </section>
+
+      <section class="detail" data-nosnippet>
+        <h2>Noncommercial project</h2>
+        <article>
+          <h3>Civilization VI Hub</h3>
+          <p class="period">Jan 2019 – Aug 2021</p>
+          <p>
+            Built a Discord bot that tracked multiplayer sessions and supported plugins. Migrated it from
+            JavaScript and MongoDB to TypeScript, NestJS and PostgreSQL.
+          </p>
+        </article>
       </section>
 
       <section id="education">
@@ -268,7 +286,8 @@
         <div class="education">
           <h3 itemprop="alumniOf">Pskov State University</h3>
           <p>BSc in Information Systems and Technologies <span>2019 – 2023</span></p>
-          <p>Graduate coursework in the same field <span>2023 – 2025</span></p>
+          <p class="detail">Thesis graded “Excellent” with a recommendation from the examination board.</p>
+          <p class="detail">Graduate coursework in the same field (no degree) <span>2023 – 2025</span></p>
         </div>
       </section>
 

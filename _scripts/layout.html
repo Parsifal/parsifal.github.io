@@ -34,11 +34,20 @@
     check(box(".brand").right <= box(".download").left, "Header links overlap");
     check(box("h1").top >= box("header").bottom && box("h1").bottom < height, "Name misplaced");
     check(box("pre").height > 110 && box("pre").height < 490, "Broken portrait");
-    if (width === 390) await checkPortrait(doc);
+    if (width === 390) {
+      check(doc.title.startsWith(find("h1").textContent), "Heading text was replaced");
+      if (location.hash === "#reduced") check(!find("[data-decode]"), "Title motion was not disabled");
+      await checkPortrait(doc);
+      if (find("[data-decode]")) await new Promise((resolve) => setTimeout(resolve, 1000));
+      check(!find("[data-decode]"), "Title did not settle");
+    }
     check(box(".role").bottom <= box("address").top, "Contacts overlap the title");
     check(box("address").bottom <= box("#skills").top, "Contacts overlap skills");
     const security = [...doc.querySelectorAll("#skills dt")].find((dt) => dt.innerText === "Cybersecurity");
     check(security?.nextElementSibling?.innerText.includes("Independent study"), "Missing cybersecurity study note");
+    for (const detail of doc.querySelectorAll(".detail")) {
+      check(!detail.getClientRects().length, "CV detail visible on screen");
+    }
     const links = doc.querySelectorAll("address a, .download");
     check(links.length === 6, "Missing or duplicate action");
     const instagram = find('address a[aria-label="Instagram"]');
