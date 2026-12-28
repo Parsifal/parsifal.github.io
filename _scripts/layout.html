@@ -35,11 +35,8 @@
     check(box("h1").top >= box("header").bottom && box("h1").bottom < height, "Name misplaced");
     check(box("pre").height > 110 && box("pre").height < 490, "Broken portrait");
     if (width === 390) {
-      check(doc.title.startsWith(find("h1").textContent), "Heading text was replaced");
-      if (location.hash === "#reduced") check(!find("[data-decode]"), "Title motion was not disabled");
+      await checkDecode(doc);
       await checkPortrait(doc);
-      if (find("[data-decode]")) await new Promise((resolve) => setTimeout(resolve, 1000));
-      check(!find("[data-decode]"), "Title did not settle");
     }
     check(box(".role").bottom <= box("address").top, "Contacts overlap the title");
     check(box("address").bottom <= box("#skills").top, "Contacts overlap skills");
@@ -77,6 +74,34 @@
     }
     for (const sheet of doc.styleSheets) sheet.disabled = true;
     check(box("pre").height === 0 && box("h1").top < height, "Unstyled portrait obscures name");
+  }
+
+  async function checkDecode(doc) {
+    const win = doc.defaultView;
+    const enabled = location.hash === "#motion" && win.CSS.highlights && !frame.hasAttribute("sandbox");
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const title = doc.querySelector("h1");
+    const job = doc.querySelector("#experience article");
+    const text = job.textContent;
+    const height = doc.documentElement.scrollHeight;
+    const targets = [job.querySelector("h3"), job.querySelector(".period"), job.querySelector("p:not(.period)")];
+
+    // Leave the hero completely, then return. Scroll alone should replay the reveal.
+    for (const [anchor, elements] of [[job, targets], [doc.body, [title, doc.querySelector(".download")]]]) {
+      anchor.scrollIntoView();
+      await wait(100);
+      if (enabled) {
+        check(elements.every((el) => el.querySelector("canvas[hidden]")), "Missing decode layer on re-entry");
+        check(win.CSS.highlights.get("decode")?.size, "No characters masked");
+      } else {
+        check(!doc.querySelector("[data-decode]"), "Unexpected motion");
+      }
+      check(job.textContent === text && doc.title.startsWith(title.textContent), "Original text changed");
+      check(doc.documentElement.scrollHeight === height, "Layout shifted during reveal");
+      if (enabled) await wait(800);
+      check(!doc.querySelector("[data-decode]"), "Decode layers did not clear");
+      check(!win.CSS.highlights?.get("decode")?.size, "Text still masked");
+    }
   }
 
   async function checkPortrait(doc) {
