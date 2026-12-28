@@ -38,8 +38,8 @@ class Portfolio(HTMLParser):
     def __init__(self, html):
         super().__init__()
         self.html = html
-        self.ids = []
-        self.links = []
+        self.ids = set()
+        self.links = set()
         self.contacts = []
         self.files = {}
         self.canonical = []
@@ -55,7 +55,8 @@ class Portfolio(HTMLParser):
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if "id" in attrs:
-            self.ids.append(attrs["id"])
+            require(attrs["id"] not in self.ids, "Duplicate HTML id")
+            self.ids.add(attrs["id"])
         resource = attrs.get("src")
         if tag == "link" and attrs.get("rel") == "canonical":
             self.canonical.append(attrs["href"])
@@ -65,7 +66,8 @@ class Portfolio(HTMLParser):
             resource = attrs["content"].removeprefix(ORIGIN)
         elif tag == "a":
             href = attrs["href"]
-            self.links.append(href)
+            require(href not in self.links, f"Duplicate link: {href}")
+            self.links.add(href)
             if "download" in attrs:
                 require(self.download_url is None, "Duplicate PDF link")
                 self.download_url = resource = href
@@ -108,9 +110,6 @@ class Portfolio(HTMLParser):
 
     def check(self):
         require(self.canonical == [ORIGIN], "Check the canonical URL")
-        require(len(self.ids) == len(set(self.ids)), "Duplicate HTML id")
-        repeats = [url for url, n in Counter(self.links).items() if n > 1]
-        require(not repeats, f"Duplicate links: {repeats}")
         for url in self.links:
             if url.startswith("#"):
                 require(url[1:] in self.ids, f"Broken anchor: {url}")
@@ -118,13 +117,10 @@ class Portfolio(HTMLParser):
         self.download = local_path(self.download_url)
         require(self.download.suffix == ".pdf", "Download must be a PDF")
         require(ORIGIN in self.contacts, "Check the homepage link")
-        targets = [urlsplit(url) for url in self.contacts]
-        expected = [urlsplit(ORIGIN).netloc, "github.com", "www.linkedin.com", "t.me", "www.instagram.com"]
-        require(
-            Counter((t.scheme, t.netloc) for t in targets)
-            == Counter([("https", host) for host in expected] + [("mailto", "")]),
-            "Expected one email and one HTTPS link per profile",
-        )
+        hosts = [urlsplit(ORIGIN).netloc, "github.com", "www.linkedin.com", "t.me", "www.instagram.com"]
+        expected = Counter([("https", host) for host in hosts] + [("mailto", "")])
+        targets = Counter((t.scheme, t.netloc) for t in map(urlsplit, self.contacts))
+        require(targets == expected, "Expected one email and one HTTPS link per profile")
         require(len(set(self.skills)) == len(self.skills), "Duplicate skill")
         require({"fastify", "kibana"}.issubset(self.skills), "Missing Fastify or Kibana")
         sitemap = ElementTree.parse("sitemap.xml")
@@ -142,14 +138,15 @@ class Portfolio(HTMLParser):
             if path.suffix == ".css":
                 for dep in re.findall(r'url\(["\x27]?([^"\x27)]+)', path.read_text(encoding="utf-8")):
                     asset(dep)
-            if path.suffix in {".css", ".js", ".pdf", ".svg"}:
-                version = hashlib.sha256(source.read_bytes()).hexdigest()[:12]
-                current = f"{path}?v={version}"
-                if url != current:
-                    pattern = rf"""(\s(?:href|src)\s*=\s*)(["']){re.escape(url)}\2"""
-                    updated, count = re.subn(pattern, rf"\1\g<2>{current}\2", tag)
-                    require(count == 1, f"Quote the asset URL: {url}")
-                    html = html.replace(tag, updated)
+            if path.suffix not in {".css", ".js", ".pdf", ".svg"}:
+                continue
+            version = hashlib.sha256(source.read_bytes()).hexdigest()[:12]
+            current = f"{path}?v={version}"
+            if url != current:
+                pattern = rf"""(\s(?:href|src)\s*=\s*)(["']){re.escape(url)}\2"""
+                updated, count = re.subn(pattern, rf"\1\g<2>{current}\2", tag)
+                require(count == 1, f"Quote the asset URL: {url}")
+                html = html.replace(tag, updated)
         return html
 
 

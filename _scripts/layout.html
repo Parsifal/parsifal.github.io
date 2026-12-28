@@ -26,7 +26,8 @@
     const box = (selector) => find(selector).getBoundingClientRect();
     await doc.fonts.ready;
     const expected = location.search === "?dark" ? "rgb(14, 14, 18)" : "rgb(255, 255, 255)";
-    check(getComputedStyle(doc.documentElement).backgroundColor === expected, "Unexpected background " + expected);
+    const background = getComputedStyle(doc.documentElement).backgroundColor;
+    check(background === expected, `Expected ${expected} background, got ${background}`);
     check(!getComputedStyle(doc.body).getPropertyValue("--legacy"), "Stale CSS");
     check(doc.documentElement.scrollWidth <= width + 1, "Horizontal overflow");
     check(box("header").height < 128, "Header fills the viewport");
@@ -89,23 +90,17 @@
       next = callback;
       return 1;
     };
-    win.cancelAnimationFrame = () => {
-      next = null;
-    };
+    win.cancelAnimationFrame = () => { next = null; };
     doc.dispatchEvent(new win.Event("visibilitychange"));
-    const pixels = () => canvas.getContext("2d").getImageData(770, 280, 100, 100).data;
+    const ctx = canvas.getContext("2d");
+    const pixels = () => ctx.getImageData(770, 280, 100, 100).data;
     const start = pixels();
-    check(
-      start.some((value) => value),
-      "Empty portrait",
-    );
+    check(start.some(Boolean), "Empty portrait");
     const rect = canvas.getBoundingClientRect();
-    canvas.dispatchEvent(
-      new win.PointerEvent("pointermove", {
-        clientX: rect.left + (820 * rect.width) / canvas.width,
-        clientY: rect.top + (330 * rect.height) / canvas.height,
-      }),
-    );
+    canvas.dispatchEvent(new win.PointerEvent("pointermove", {
+      clientX: rect.left + (820 * rect.width) / canvas.width,
+      clientY: rect.top + (330 * rect.height) / canvas.height,
+    }));
     if (location.hash === "#reduced") {
       check(!next && pixels().every((value, i) => value === start[i]), "Motion with reduced motion enabled");
       return;
@@ -126,15 +121,12 @@
     next(time + 950);
     check(violet(pixels()) < trail / 2, "Trace did not fade");
 
-    const sample = () => canvas.getContext("2d").getImageData(655, 360, 360, 440).data;
+    const sample = () => ctx.getImageData(655, 360, 360, 440).data;
     let previous = sample();
     for (let ms = 1200; ms <= 9200; ms += 400) {
       next(time + ms);
       const current = sample();
-      check(
-        current.some((value, i) => value !== previous[i]),
-        "Portrait stopped at " + ms,
-      );
+      check(current.some((value, i) => value !== previous[i]), "Portrait stopped at " + ms);
       previous = current;
     }
   }
@@ -142,20 +134,11 @@
   window.addEventListener("load", async () => {
     try {
       check(getComputedStyle(document.body).getPropertyValue("--legacy"), "Cache did not warm up");
-      for (const [width, height] of [
-        [320, 640],
-        [360, 690],
-        [390, 844],
-        [430, 932],
-        [768, 1024],
-        [880, 768],
-        [881, 768],
-        [1024, 768],
-        [1280, 720],
-        [1440, 900],
-      ]) {
-        await visit(width, height);
-      }
+      const sizes = [
+        [320, 640], [360, 690], [390, 844], [430, 932], [768, 1024],
+        [880, 768], [881, 768], [1024, 768], [1280, 720], [1440, 900],
+      ];
+      for (const [width, height] of sizes) await visit(width, height);
       frame.sandbox.add("allow-same-origin");
       await visit(390, 844);
       output.textContent = "PASS";
