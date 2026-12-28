@@ -4,27 +4,149 @@ const line = 16;
 const shades = 12;
 const trailDuration = 680;
 const radius = 175;
-const symbols = "01A2BC3D4E5F6789$#%&";
+const symbols = "01A2BC3D4E5F6789$#%&{}<>/+=*";
 const font = '800 20px "JetBrains Mono"';
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
 
-// Only the decorative overlay changes. Keep the actual heading readable and selectable.
-function reveal(element, duration) {
-  const text = element.textContent;
-  const start = performance.now();
-  function step() {
-    const progress = (performance.now() - start) / duration;
-    if (progress >= 1 || reduced.matches || document.hidden) {
-      delete element.dataset.decode;
-      return;
+function randomGlyph(pool = symbols) {
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+// Mask only unresolved letters. The browser still lays out, selects and reads the original text.
+function startDecoding() {
+  if (!CSS.highlights || !window.IntersectionObserver || !getComputedStyle(document.body).getPropertyValue("--blue")) return;
+  const mask = new Highlight();
+  CSS.highlights.set("decode", mask);
+  const active = new Map();
+  let timer;
+
+  function prepare(element) {
+    const box = element.getBoundingClientRect();
+    const chars = [];
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.parentElement.closest(".detail, svg, .profiles")) continue;
+      const size = parseFloat(getComputedStyle(node.parentElement).fontSize);
+      for (const { index } of node.data.matchAll(/\S/g)) {
+        const range = new Range();
+        range.setStart(node, index);
+        range.setEnd(node, index + 1);
+        const { x, y, width, height } = range.getBoundingClientRect();
+        if (width) chars.push({ range, size, width, x: x - box.x + width / 2, y: y - box.y + height / 2 });
+      }
     }
-    element.dataset.decode = text.replace(/[a-z]/gi, (letter, i) =>
-      i < progress * text.length ? letter : symbols[Math.floor(Math.random() * symbols.length)],
-    );
-    setTimeout(step, 50);
+    // Each social icon resolves from a single glyph.
+    if (element.matches(".profiles a")) chars.push({ size: 24, width: 24, x: box.width / 2, y: box.height / 2 });
+    if (!chars.length) return;
+
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(devicePixelRatio, 2);
+    canvas.hidden = true;
+    canvas.ariaHidden = "true";
+    canvas.width = Math.ceil(box.width * scale);
+    canvas.height = Math.ceil(box.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.scale(scale, scale);
+    ctx.textAlign = "center";
+    const style = getComputedStyle(element);
+    const ink = ctx.createLinearGradient(0, 0, Math.max(...chars.map((c) => c.x)), 0);
+    for (const [stop, color] of [[0, "--blue"], [0.52, "--accent"], [1, "--rose"]])
+      ink.addColorStop(stop, style.getPropertyValue(color));
+    ctx.fillStyle = element.matches(".download") ? style.color : ink;
+    const duration = element.matches("h1, .role") ? 630 : Math.min(440, 220 + chars.length * 5);
+    const start = performance.now() + Math.max(0, Math.min(150, box.top * 0.19));
+    // Left-to-right sweep, with a little jitter so nearby letters settle out of order.
+    chars.forEach((c, i) => {
+      c.end = start + duration * (0.14 + 0.7 * i / chars.length + Math.random() * 0.16);
+    });
+    return { element, canvas, ctx, chars, box };
   }
-  step();
+
+  function finish(element) {
+    const job = active.get(element);
+    if (!job) return;
+    for (const c of job.chars) if (c.range) mask.delete(c.range);
+    job.canvas.remove();
+    delete element.dataset.decode;
+    active.delete(element);
+  }
+
+  function draw() {
+    const now = performance.now();
+    for (const { element, ctx, chars, box } of active.values()) {
+      ctx.clearRect(0, 0, box.width, box.height);
+      let size;
+      for (let i = chars.length - 1; i >= 0; i--) {
+        const c = chars[i];
+        if (now >= c.end) {
+          if (c.range) mask.delete(c.range);
+          chars.splice(i, 1);
+          continue;
+        }
+        if (size !== c.size) {
+          size = c.size;
+          ctx.font = `600 ${size}px "JetBrains Mono", monospace`;
+        }
+        ctx.globalAlpha = 0.45 + 0.55 * Math.max(0, 1 - (c.end - now) / 180);
+        ctx.fillText(randomGlyph(c.width < size * 0.4 ? "|!:/1" : symbols), c.x, c.y + size * 0.36, c.width);
+      }
+      if (!chars.length) finish(element);
+    }
+    timer = active.size ? setTimeout(draw, 45) : 0;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    if (reduced.matches || document.hidden) return;
+    const entering = [];
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) finish(target);
+      else if (!active.has(target) && !target.matches(":focus-visible")) entering.push(target);
+    }
+    // Measure the whole batch before writing to the DOM.
+    for (const job of entering.map(prepare)) {
+      if (!job) continue;
+      for (const c of job.chars) if (c.range) mask.add(c.range);
+      job.element.dataset.decode = "";
+      job.element.append(job.canvas);
+      active.set(job.element, job);
+    }
+    if (entering.length && !timer) draw();
+  });
+  document.querySelectorAll("header a, .status > span, h1, p, address a, h2, h3, dt, dd").forEach((element) => {
+    if (!element.closest(".detail")) observer.observe(element);
+  });
+  function stop() {
+    clearTimeout(timer);
+    timer = 0;
+    for (const element of active.keys()) finish(element);
+  }
+  for (const event of ["visibilitychange", "pointerdown", "focusin", "beforeprint", "resize"])
+    window.addEventListener(event, stop);
+  reduced.addEventListener("change", stop);
+}
+
+// Short-lived echoes in empty space only. The portrait has its own pointer response.
+function startTrail() {
+  let time = 0, x = 0, y = 0;
+  window.addEventListener("pointermove", (event) => {
+    if (reduced.matches || event.pointerType !== "mouse" || event.buttons || event.timeStamp - time < 55) return;
+    if (Math.hypot(event.clientX - x, event.clientY - y) < 24) return;
+    if (event.target.closest("a, header, .portrait, .status, h1, h2, h3, p, dt, dd")) return;
+    time = event.timeStamp;
+    x = event.clientX;
+    y = event.clientY;
+    const echo = document.createElement("i");
+    echo.hidden = true;
+    echo.ariaHidden = "true";
+    echo.className = "echo";
+    echo.dataset.glyph = randomGlyph();
+    echo.style.transform = `translate(${x}px, ${y}px)`;
+    document.body.append(echo);
+    setTimeout(() => echo.remove(), 420);
+  }, { passive: true });
 }
 
 // Cache all glyphs in the current palette, including the violet highlight.
@@ -34,8 +156,10 @@ function makeAtlas(chars, style) {
   if (!ctx) return null;
   ctx.font = font;
   const ink = ctx.createLinearGradient(0, line / 2, 0, atlas.height - line / 2);
-  ink.addColorStop(0, style.getPropertyValue("--pulse"));
-  ink.addColorStop(0.25, style.getPropertyValue("--accent"));
+  ink.addColorStop(0.16, style.getPropertyValue("--pulse"));
+  ink.addColorStop(0.25, style.getPropertyValue("--blue"));
+  ink.addColorStop(0.48, style.getPropertyValue("--accent"));
+  ink.addColorStop(0.68, style.getPropertyValue("--rose"));
   ink.addColorStop(1, style.getPropertyValue("--art"));
   ctx.fillStyle = ctx.strokeStyle = ink;
   for (let y = 0; y < atlas.height; y += line) {
@@ -159,6 +283,6 @@ async function startPortrait() {
   canvas.addEventListener("pointerdown", trace, { passive: true });
 }
 
-reveal(document.querySelector("h1"), 560);
-reveal(document.querySelector(".role"), 820);
 startPortrait();
+document.fonts.ready.then(startDecoding);
+startTrail();
