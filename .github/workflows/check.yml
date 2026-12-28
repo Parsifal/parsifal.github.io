@@ -26,7 +26,7 @@ jobs:
           fi
       - name: Print and verify the A4 résumé, text and links
         run: make pdf PDF="$RUNNER_TEMP/current.pdf"
-      - name: Check both themes at ten sizes with old CSS cached
+      - name: Check responsive layouts in both themes with old CSS cached
         env:
           PREVIEW_DIR: ${{ github.event_name == 'pull_request' && format('{0}/site-preview', runner.temp) || '' }}
         run: make layout

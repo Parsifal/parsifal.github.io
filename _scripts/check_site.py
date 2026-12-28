@@ -45,6 +45,8 @@ class Portfolio(HTMLParser):
         self.canonical = []
         self.download_url = None
         self.words = []
+        self.jobs = []
+        self.period_start = None
         self.skills = []
         self.in_body = False
         self.skipped = []
@@ -78,6 +80,10 @@ class Portfolio(HTMLParser):
             self.files[self.get_starttag_text()] = resource
         if tag == "body":
             self.in_body = True
+        if tag == "p" and "period" in attrs.get("class", "").split():
+            self.period_start = len(self.words)
+        if tag == "h3" and self.period_start is not None:
+            self.title_start = len(self.words)
         if tag == "dd":
             self.skill_start = len(self.words)
         skip = tag == "nav" or "hidden" in attrs or "download" in attrs or "skip" in attrs.get("class", "").split()
@@ -97,6 +103,11 @@ class Portfolio(HTMLParser):
                 require(urlsplit(url).path.strip("/"), f"Invalid contact: {url}")
             require(label == expected, f"Contact label {label!r} does not match {url}")
             self.contact_start = None
+        if tag == "h3" and self.period_start is not None:
+            period = "".join(self.words[self.period_start : self.title_start]).strip()
+            title = "".join(self.words[self.title_start :]).strip()
+            self.jobs.append(f"{title} {period}")
+            self.period_start = None
         if tag == "dd":
             # A skill note may contain commas and may be followed by more skills.
             group = re.sub(r"\s*\([^()]*\)", "", "".join(self.words[self.skill_start :]))
