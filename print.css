@@ -28,6 +28,7 @@ address {
   font-size: 9.75pt;
   margin-top: 5pt;
 }
+.profiles { display: contents; }
 .bio { order: 3; margin-top: 9pt; text-wrap: balance; }
 h2 {
   margin: 13pt 0 6pt;

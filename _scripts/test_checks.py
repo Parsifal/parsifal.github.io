@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from check_pdf import read_pdf, save_pdf
+from check_pdf import check_text, read_pdf, save_pdf
 from check_site import PAGE, Portfolio
 
 
@@ -40,6 +40,13 @@ class Checks(unittest.TestCase):
         self.assertIn('<p>"portrait.js"</p>', updated)
         self.assertIn('alt="assets/mark.svg"', updated)
         self.assertEqual(Portfolio(updated).versioned_html(), updated)
+
+    def test_swapped_job_dates(self):
+        page = Portfolio('<body><article><p class="period">2025</p> <h3>First</h3></article> '
+                         '<article><p class="period">2024</p> <h3>Second</h3></article></body>')
+        with patch("check_pdf.read_pdf", return_value="First 2024\nSecond 2025"):
+            with self.assertRaisesRegex(SystemExit, "Job dates"):
+                check_text(page, "stale.pdf")
 
     def test_stale_print_preserves_download(self):
         page = Portfolio(PAGE.read_text(encoding="utf-8").replace("</main>", "new text</main>"))

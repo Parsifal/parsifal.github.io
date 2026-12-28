@@ -28,12 +28,16 @@ def read_pdf(path, contacts):
 
 
 def check_text(page, path):
-    text = read_pdf(path, page.contacts)
+    words = read_pdf(path, page.contacts).split()
     # Print repositions dates and uppercases headings. Keep punctuation and word counts.
     source = Counter("".join(page.words).casefold().split())
-    printed = Counter(text.casefold().split())
+    printed = Counter(map(str.casefold, words))
     require(source == printed, f"Missing in print: {source - printed}. Extra: {printed - source}.")
-    return text.split()
+    # Dates float to the right in print. Counting words alone misses swapped dates.
+    text = " ".join(words)
+    for job in page.jobs:
+        require(" ".join(job.split()) in text, f"Job dates differ in print: {job}")
+    return words
 
 
 def save_pdf(page, candidate, output):

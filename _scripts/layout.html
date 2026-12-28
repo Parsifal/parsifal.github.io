@@ -41,7 +41,9 @@
     check(links.length === 6, "Missing or duplicate action");
     const instagram = find('address a[aria-label="Instagram"]');
     check(instagram?.href === "https://www.instagram.com/parsifal.dev/", "Wrong Instagram destination");
-    check(instagram.getBoundingClientRect().top === box('address [itemprop="sameAs"]').top, "Split social icons");
+    const profiles = [...doc.querySelectorAll('address [itemprop="sameAs"]')];
+    const sameRow = () => profiles.every((link) => link.offsetTop === instagram.offsetTop);
+    check(sameRow(), "Split social icons");
     for (const link of links) {
       const r = link.getBoundingClientRect();
       check(r.width >= 43 && r.height >= 43 && r.left >= 0 && r.right <= width + 1, "Clipped or small action");
@@ -58,6 +60,7 @@
           throw new Error("Horizontal overflow at " + scale + " near " + (edge?.outerHTML.slice(0, 90) || "text"));
         }
         check(box(".download").right <= width + 1, "Clipped download at " + scale);
+        check(sameRow(), "Split social icons at " + scale);
       }
       doc.documentElement.style.removeProperty("font-size");
     }
@@ -135,7 +138,7 @@
     try {
       check(getComputedStyle(document.body).getPropertyValue("--legacy"), "Cache did not warm up");
       const sizes = [
-        [320, 640], [360, 690], [390, 844], [430, 932], [768, 1024],
+        [320, 640], [360, 690], [385, 800], [390, 844], [430, 932], [768, 1024],
         [880, 768], [881, 768], [1024, 768], [1280, 720], [1440, 900],
       ];
       for (const [width, height] of sizes) await visit(width, height);
