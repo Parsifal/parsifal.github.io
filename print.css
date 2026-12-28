@@ -39,9 +39,8 @@ h2 {
   border-bottom: 0.6pt solid #c8c2d6;
   break-after: avoid;
 }
-.skills div { display: flex; }
-.skills div + div { margin-top: 2pt; }
-dt { font-weight: bold; flex: 0 0 106pt; }
+dl { display: grid; grid-template-columns: 106pt 1fr; row-gap: 2pt; }
+dt { font-weight: bold; }
 h3 { font-size: 11.25pt; margin-bottom: 1pt; }
 article { break-inside: avoid; }
 article + article { margin-top: 9pt; }
