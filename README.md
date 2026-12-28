@@ -4,8 +4,9 @@ Andrey Kuranov’s portfolio and [CV](andrey-kuranov.pdf) on GitHub Pages.
 
 Edit [index.html](index.html) once for both formats. [Screen styles](screen.css) hide the extra skills,
 work history and noncommercial project marked with `.detail`. [Shared styles](profile.css) also handle A4 printing.
-The [animated portrait](portrait.js) uses the character grid in the HTML. It pauses off screen and stays still
-with reduced motion or JavaScript disabled.
+[A short title reveal and the portrait](portrait.js) share the same symbols. Only the overlay changes during
+the reveal, so the heading stays readable to screen readers. The portrait pauses off screen. Both effects
+respect reduced motion and leave the original HTML visible without JavaScript.
 
 ## Development
 

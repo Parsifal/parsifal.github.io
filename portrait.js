@@ -7,6 +7,26 @@ const radius = 175;
 const symbols = "01A2BC3D4E5F6789$#%&";
 const font = '800 20px "JetBrains Mono"';
 
+const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
+
+// Only the decorative overlay changes. Keep the actual heading readable and selectable.
+function reveal(element, duration) {
+  const text = element.textContent;
+  const start = performance.now();
+  function step() {
+    const progress = (performance.now() - start) / duration;
+    if (progress >= 1 || reduced.matches || document.hidden) {
+      delete element.dataset.decode;
+      return;
+    }
+    element.dataset.decode = text.replace(/[a-z]/gi, (letter, i) =>
+      i < progress * text.length ? letter : symbols[Math.floor(Math.random() * symbols.length)],
+    );
+    setTimeout(step, 50);
+  }
+  step();
+}
+
 // Cache all glyphs in the current palette, including the violet highlight.
 function makeAtlas(chars, style) {
   const atlas = new OffscreenCanvas(chars.length * cell, (shades + 1) * line);
@@ -64,7 +84,6 @@ async function startPortrait() {
   if (!ctx || !window.OffscreenCanvas || !window.IntersectionObserver) return;
   if (!(await document.fonts.load(font).catch(() => [])).length) return;
   const { cells, chars } = makePortrait(canvas, root.querySelector("pre").textContent);
-  const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
   const style = getComputedStyle(root);
   let atlas, frame, lastDraw = 0, visible = false;
 
@@ -140,4 +159,6 @@ async function startPortrait() {
   canvas.addEventListener("pointerdown", trace, { passive: true });
 }
 
+reveal(document.querySelector("h1"), 560);
+reveal(document.querySelector(".role"), 820);
 startPortrait();
