@@ -37,6 +37,8 @@
     if (width === 390) await checkPortrait(doc);
     check(box(".role").bottom <= box("address").top, "Contacts overlap the title");
     check(box("address").bottom <= box("#skills").top, "Contacts overlap skills");
+    const security = [...doc.querySelectorAll("#skills dt")].find((dt) => dt.innerText === "Cybersecurity");
+    check(security?.nextElementSibling?.innerText.includes("Independent study"), "Missing cybersecurity study note");
     const links = doc.querySelectorAll("address a, .download");
     check(links.length === 6, "Missing or duplicate action");
     const instagram = find('address a[aria-label="Instagram"]');
