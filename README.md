@@ -1,7 +1,7 @@
 # [parsifal.dev](https://parsifal.dev/)
 
 A static portfolio on GitHub Pages. [One HTML file](index.html) feeds both the site and the [A4 résumé](andrey-kuranov.pdf).
-[Print styles](print.css) expand the experience notes marked with `.detail`.
+[Shared styles](profile.css) define the typography and print layout. [Screen styles](screen.css) hide the extra experience notes marked with `.detail`.
 The [portrait](portrait.js) animates the HTML character grid. It pauses out of view and stays still with reduced motion or JavaScript disabled.
 
 ## Development
