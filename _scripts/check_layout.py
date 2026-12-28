@@ -8,6 +8,7 @@ from pathlib import Path
 from queue import Empty, Queue
 from tempfile import TemporaryDirectory
 from threading import Thread
+from time import monotonic
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -34,13 +35,23 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
 
+def wait_for_result(browser, label):
+    deadline = monotonic() + 45
+    while (remaining := deadline - monotonic()) > 0:
+        try:
+            return Handler.results.get(timeout=min(0.25, remaining))
+        except Empty:
+            status = browser.poll()
+            if status is not None:
+                raise SystemExit(f"Chrome exited with status {status} before reporting a result ({label}).") from None
+    raise SystemExit(f"Chrome did not report a layout result ({label}).")
+
+
 def check_browser(command, label):
     # Real rendering is required for IntersectionObserver and animation frames.
     with subprocess.Popen(command) as browser:
         try:
-            result = Handler.results.get(timeout=45)
-        except Empty:
-            raise SystemExit(f"Chrome did not report a layout result ({label}).") from None
+            result = wait_for_result(browser, label)
         finally:
             browser.terminate()
             try:
@@ -81,6 +92,8 @@ def test_theme(chrome, origin, dark):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2 or not sys.argv[1]:
+        raise SystemExit("Set CHROME to a Chrome or Chromium executable.")
     with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         try:
