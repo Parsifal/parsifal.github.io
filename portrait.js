@@ -3,6 +3,7 @@ const cell = 12;
 const line = 16;
 const shades = 12;
 const trailDuration = 680;
+const radius = 175;
 const symbols = "01A2BC3D4E5F6789$#%&";
 const font = '800 20px "JetBrains Mono"';
 
@@ -31,9 +32,7 @@ function makePortrait(canvas, source) {
   const cells = [];
   source.split("\n").forEach((row, j) => {
     // Short runs decode from left to right on independent clocks.
-    let end = 0,
-      period,
-      offset;
+    let end = 0, period, offset;
     for (let i = 0; i < row.length; i++) {
       if (row[i] === " ") continue;
       if (i >= end) {
@@ -41,20 +40,17 @@ function makePortrait(canvas, source) {
         period = 4200 + Math.random() * 3600;
         offset = Math.random() * period;
       }
-      const x = i * cell,
-        y = j * line;
+      const x = i * cell, y = j * line;
       const depth = (x / canvas.width - (0.28 * y) / canvas.height - 0.13) * 3.2;
       cells.push({
-        x,
-        y,
+        x, y,
         glyph: chars.indexOf(row[i]),
         seed: Math.floor(Math.random() * symbols.length),
         sparse: ".,':-".includes(row[i]),
         shade: 3 + Math.round(9 * Math.max(0, Math.min(1, depth))),
         period,
         offset: offset + (end - i) * 60,
-        hit: -Infinity,
-        gain: 0,
+        hit: -Infinity, gain: 0,
       });
     }
   });
@@ -70,10 +66,7 @@ async function startPortrait() {
   const { cells, chars } = makePortrait(canvas, root.querySelector("pre").textContent);
   const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
   const style = getComputedStyle(root);
-  let atlas,
-    frame,
-    lastDraw = 0,
-    visible = false;
+  let atlas, frame, lastDraw = 0, visible = false;
 
   function draw(now, still = false) {
     for (const p of cells) {
@@ -83,10 +76,8 @@ async function startPortrait() {
       const trail = Math.max(0, p.gain - Math.abs(elapsed) / (elapsed < 0 ? 180 : trailDuration));
       const pulse = still || age >= 950 ? 0 : Math.sin((age * Math.PI) / 950);
       const light = Math.max(trail, pulse * 0.62);
-      const glyph =
-        light > 0.25 && (!p.sparse || trail > 0)
-          ? (p.seed + Math.floor((trail ? now : age) / 110)) % symbols.length
-          : p.glyph;
+      const decode = light > 0.25 && (!p.sparse || trail > 0);
+      const glyph = decode ? (p.seed + Math.floor((trail ? now : age) / 110)) % symbols.length : p.glyph;
       const tone = Math.round(p.shade * (1 - light));
       // Most cells are unchanged. Only replace tiles whose appearance changed.
       const tile = tone * chars.length + glyph;
@@ -126,8 +117,10 @@ async function startPortrait() {
     const y = ((event.clientY - rect.top) * canvas.height) / rect.height;
     const now = performance.now();
     for (const p of cells) {
-      // A ripple travels through nearby glyphs, fading at the edge.
-      const d = ((p.x - x) ** 2 + (p.y - y) ** 2) / 175 ** 2;
+      // Cells are in row order. Only scan the vertical band around the pointer.
+      if (p.y < y - radius) continue;
+      if (p.y > y + radius) break;
+      const d = ((p.x - x) ** 2 + (p.y - y) ** 2) / radius ** 2;
       if (d < 1 && (d < 1 - p.gain || now - p.hit > 100)) {
         p.hit = now + d * 220;
         p.gain = 1 - d;
