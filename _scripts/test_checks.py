@@ -2,14 +2,34 @@
 
 import unittest
 from pathlib import Path
+from queue import Empty
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+from check_layout import Handler, wait_for_result
 from check_pdf import check_text, read_pdf, save_pdf
 from check_site import PAGE, Portfolio
 
 
 class Checks(unittest.TestCase):
+    def test_browser_exits_before_reporting(self):
+        browser = Mock()
+        browser.poll.return_value = 127
+        with patch.object(Handler.results, "get", side_effect=Empty):
+            with self.assertRaisesRegex(SystemExit, "status 127.*dark"):
+                wait_for_result(browser, "dark")
+
+    def test_browser_can_report_after_a_poll(self):
+        browser = Mock()
+        browser.poll.return_value = None
+        with patch.object(Handler.results, "get", side_effect=[Empty, "PASS"]):
+            self.assertEqual(wait_for_result(browser, "light"), "PASS")
+
+    def test_layout_timeout_is_bounded(self):
+        with patch("check_layout.monotonic", side_effect=[0, 46]):
+            with self.assertRaisesRegex(SystemExit, "did not report.*light"):
+                wait_for_result(Mock(), "light")
+
     def test_wrong_contact_destination(self):
         with self.assertRaisesRegex(SystemExit, "Contact label"):
             Portfolio('<body><a href="https://t.me/wrong"><span>t.me/right</span></a></body>')
