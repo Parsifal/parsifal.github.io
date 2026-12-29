@@ -26,6 +26,12 @@ def serve(root):
 
 PROBE = """
 window.draws = 0;
+window.tiles = 0;
+const draw = CanvasRenderingContext2D.prototype.drawImage;
+CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+    if (this.canvas.isConnected && source instanceof HTMLCanvasElement && args.length === 8) window.tiles++;
+    return draw.call(this, source, ...args);
+};
 const clear = CanvasRenderingContext2D.prototype.clearRect;
 CanvasRenderingContext2D.prototype.clearRect = function (...args) {
     if (this.canvas.isConnected) window.draws++;
@@ -69,6 +75,14 @@ def sample(browser, root, width, current):
         if current:
             assert page.evaluate("draws") > 1, "No entrance frames"
             stopped(page)
+            assert page.evaluate("tiles") > 400, "No character tiles"
+            expect(page.locator("picture img")).to_have_css("opacity", "0")
+            if width == 1440:
+                count = page.evaluate("draws")
+                page.locator("picture").hover()
+                page.wait_for_function("draws > " + str(count))
+                page.wait_for_timeout(650)
+                stopped(page)
         page.evaluate("document.querySelector('#experience').scrollIntoView({behavior:'instant'})")
         page.wait_for_timeout(150)
         capture()
@@ -113,9 +127,10 @@ def sample(browser, root, width, current):
             page.evaluate("scrollTo({top:0,behavior:'instant'})")
             page.wait_for_timeout(250)
             assert page.evaluate("document.querySelector('picture img').currentSrc.includes('signal-light')")
+            count = page.evaluate("draws")
             page.locator("picture").hover()
             stopped(page)
-            assert not page.evaluate("document.querySelector('picture').style.getPropertyValue('--power')")
+            assert count == page.evaluate("draws"), "Mouse triggered reduced motion"
         assert not errors, errors
         page.close()
     return frames
