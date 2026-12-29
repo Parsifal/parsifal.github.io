@@ -366,10 +366,9 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
   nav a { padding-inline: 0; }
   .js nav a { -webkit-tap-highlight-color: transparent; flex: 1 0 auto; border-radius: 22px; outline-offset: -3px; }
   .js nav a:active, .js nav a:focus-visible { background: var(--wash); }
-  @media (scripting: none) {
-    header { position: relative; padding-inline: 1.4rem; }
-    .portrait { margin-top: -2.75rem; }
-  }
+  /* Leave room for the full navigation if the menu script never loads. */
+  :root:not(.js) header { position: relative; padding-inline: 1.4rem; }
+  :root:not(.js) .portrait { margin-top: -2.75rem; }
   .hero { min-height: auto; padding-bottom: 3.5rem; }
   .intro, section { width: min(36rem, 100% - 3rem); }
   .portrait::after { display: none; }

@@ -19,6 +19,12 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def contact_label(url):
+    if url.startswith("mailto:"):
+        return url.removeprefix("mailto:")
+    return re.sub(r"^https://(?:www\.)?", "", url).rstrip("/")
+
+
 def local_path(url):
     parsed = urlsplit(url)
     path = Path(parsed.path.lstrip("/"))
@@ -106,13 +112,11 @@ class Portfolio(HTMLParser):
         if tag == "a" and self.contact_start is not None:
             url = self.contacts[-1]
             label = "".join(self.words[self.contact_start :]).strip()
+            expected = contact_label(url)
             if url.startswith("mailto:"):
-                expected = url.removeprefix("mailto:")
                 require(re.fullmatch(r"[^@\s]+@[^@\s/?#]+", expected), f"Invalid contact: {url}")
-            else:
-                expected = re.sub(r"^https://(?:www\.)?", "", url).rstrip("/")
-                if url != ORIGIN:
-                    require(urlsplit(url).path.strip("/"), f"Invalid contact: {url}")
+            elif url != ORIGIN:
+                require(urlsplit(url).path.strip("/"), f"Invalid contact: {url}")
             require(label == expected, f"Contact label {label!r} does not match {url}")
             self.contact_start = None
         if tag == "dd":

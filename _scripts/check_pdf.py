@@ -7,9 +7,18 @@ import shutil
 import subprocess
 from collections import Counter
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+from xml.etree import ElementTree
 
-from check_site import PAGE, Portfolio, require
+from check_site import PAGE, Portfolio, contact_label, local_path, require
+
+
+def check_link_labels(xml, contacts, path):
+    # Poppler associates text with the clickable rectangles, regardless of annotation order.
+    links = ElementTree.fromstring(xml).iter("a")
+    actual = Counter((a.get("href"), "".join(a.itertext()).strip()) for a in links)
+    expected = Counter((url, contact_label(url)) for url in contacts)
+    require(actual == expected, f"Incorrect contact labels or destinations in {path}: {actual - expected}")
 
 
 def read_pdf(path, contacts):
@@ -24,11 +33,12 @@ def read_pdf(path, contacts):
     require(re.search(r"^Pages:\s+1$", info, re.M) and "(A4)" in info, f"Expected one A4 page: {path}")
     links = re.findall(r"Annotation\s+(\S+)", read("pdfinfo", "-url", path))
     require(Counter(links) == Counter(contacts), f"Contact links differ in {path}: {links}")
-    return read("pdftotext", "-layout", path, "-").split(), links
+    check_link_labels(read("pdftohtml", "-xml", "-i", "-stdout", path), contacts, path)
+    return read("pdftotext", "-layout", path, "-").split()
 
 
 def check_text(page, path):
-    words, links = read_pdf(path, page.contacts)
+    words = read_pdf(path, page.contacts)
     # The header changes order in print. The résumé sections must keep their sequence.
     source = Counter("".join(page.words).casefold().split())
     printed = Counter(map(str.casefold, words))
@@ -36,15 +46,12 @@ def check_text(page, path):
     sections = "".join(page.words[page.sections_start :]).casefold().split()
     require(sections and list(map(str.casefold, words[-len(sections) :])) == sections,
             "Section text or order differs in print.")
-    return words, links
+    return words
 
 
 def compare_pdf(page, proof):
-    words, links = check_text(page, proof)
-    saved_words, saved_links = read_pdf(page.download, page.contacts)
-    require(words == saved_words, "Download differs from the fresh print. Run make pdf.")
-    # Chrome prints the homepage link last, so compare PDF order against PDF order.
-    require(links == saved_links, "Contact link order differs from the fresh print. Run make pdf.")
+    words = check_text(page, proof)
+    require(words == read_pdf(page.download, page.contacts), "Download differs from the fresh print. Run make pdf.")
 
 
 def check_print_update(before):
@@ -52,10 +59,14 @@ def check_print_update(before):
     css = Path("profile.css")
     if (before / css).is_file() and (before / css).read_bytes() == css.read_bytes():
         return
+    # The download may have moved or been renamed in the same change.
+    old = Portfolio((before / PAGE).read_text(encoding="utf-8"))
+    if not old.download_url:
+        return
+    previous = before / local_path(old.download_url)
     page = Portfolio(PAGE.read_text(encoding="utf-8"))
     page.check()
-    previous = before / page.download
-    require(not previous.is_file() or previous.read_bytes() != page.download.read_bytes(),
+    require(previous.read_bytes() != page.download.read_bytes(),
             "Print styles changed without a new résumé. Run make pdf and commit the PDF and HTML.")
 
 
@@ -67,19 +78,28 @@ def save_pdf(page, candidate, output):
 
     updated = candidate.with_name(PAGE.name)
     updated.write_text(page.versioned_html(candidate), encoding="utf-8")
-    backup = candidate.with_name("previous.pdf")
-    if output.exists():
-        shutil.copy2(output, backup)
-    require(PAGE.read_text(encoding="utf-8") == page.html, "Profile changed during printing. Retry make pdf.")
-    candidate.replace(output)
+    backup = None
     try:
+        if output.exists():
+            # Keep the backup outside the disposable Chrome directory in case recovery fails.
+            with NamedTemporaryFile(dir=output.parent, prefix=".print-", suffix=".bak", delete=False) as file:
+                backup = Path(file.name)
+            shutil.copy2(output, backup)
+        require(PAGE.read_text(encoding="utf-8") == page.html, "Profile changed during printing. Retry make pdf.")
+        candidate.replace(output)
         updated.replace(PAGE)
-    except OSError:
-        if backup.exists():
-            backup.replace(output)
-        else:
-            output.unlink()
-        raise
+    finally:
+        # The staged files reveal which replacements finished even after Ctrl+C.
+        if not candidate.exists() and updated.exists():
+            if backup is None:
+                output.unlink()
+            else:
+                try:
+                    backup.replace(output)
+                except OSError as error:
+                    raise OSError(f"Could not restore {output}. Previous PDF saved at {backup}") from error
+        elif backup is not None:
+            backup.unlink()
 
 
 def print_pdf(page, chrome, output):

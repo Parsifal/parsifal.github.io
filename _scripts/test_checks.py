@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from check_layout import Handler, wait_for_result
-from check_pdf import check_print_update, check_text, compare_pdf, read_pdf, save_pdf
+from check_pdf import check_link_labels, check_print_update, check_text, read_pdf, save_pdf
 from check_site import PAGE, Portfolio, versioned_css
 
 
@@ -85,19 +85,20 @@ class Checks(unittest.TestCase):
         </section></body>""")
         for text in ["First 2024 Second 2025 English B2 Indonesian A1",
                      "First 2025 Second 2024 English A1 Indonesian B2"]:
-            with self.subTest(text=text), patch("check_pdf.read_pdf", return_value=(text.split(), [])):
+            with self.subTest(text=text), patch("check_pdf.read_pdf", return_value=text.split()):
                 with self.assertRaisesRegex(SystemExit, "Section text"):
                     check_text(page, "stale.pdf")
 
-    def test_swapped_pdf_destinations(self):
-        page = Portfolio(PAGE.read_text(encoding="utf-8"))
-        page.check()
-        words = "".join(page.words).split()
-        links = page.contacts.copy()
-        links[2], links[3] = links[3], links[2]
-        with patch("check_pdf.read_pdf", side_effect=[(words, page.contacts), (words, links)]):
-            with self.assertRaisesRegex(SystemExit, "Contact link order"):
-                compare_pdf(page, "proof.pdf")
+    def test_pdf_labels_follow_destinations_in_any_order(self):
+        contacts = ["https://github.com/Parsifal", "https://www.linkedin.com/in/parsifal-dev"]
+        xml = """<pdf2xml><page>
+          <text><a href="https://www.linkedin.com/in/parsifal-dev"><b>linkedin.com/in/parsifal-dev</b></a></text>
+          <text><a href="https://github.com/Parsifal">github.com/Parsifal</a></text>
+        </page></pdf2xml>"""
+        check_link_labels(xml, contacts, "reordered.pdf")
+        swapped = xml.replace(contacts[0], "TEMP").replace(contacts[1], contacts[0]).replace("TEMP", contacts[1])
+        with self.assertRaisesRegex(SystemExit, "Incorrect contact labels"):
+            check_link_labels(swapped, contacts, "swapped.pdf")
 
     def test_print_style_change_requires_new_download(self):
         page = Portfolio(PAGE.read_text(encoding="utf-8"))
@@ -105,15 +106,19 @@ class Checks(unittest.TestCase):
         with TemporaryDirectory() as directory:
             before = Path(directory)
             css = before / "profile.css"
-            css.write_bytes(Path("profile.css").read_bytes())
-            previous = before / page.download
-            previous.write_bytes(page.download.read_bytes())
-            check_print_update(before)
-            css.write_text("h1 { color: red }")
-            with self.assertRaisesRegex(SystemExit, "Print styles changed"):
+            for path in (page.download, Path("archive/previous.pdf")):
+                previous = before / path
+                previous.parent.mkdir(parents=True, exist_ok=True)
+                previous.write_bytes(page.download.read_bytes())
+                (before / PAGE).write_text(page.html.replace(page.download_url, f"{path.as_posix()}?v=old"),
+                                           encoding="utf-8")
+                css.write_bytes(Path("profile.css").read_bytes())
                 check_print_update(before)
-            previous.write_bytes(b"previous")
-            check_print_update(before)
+                css.write_text("h1 { color: red }")
+                with self.assertRaisesRegex(SystemExit, "Print styles changed"):
+                    check_print_update(before)
+                previous.write_bytes(b"previous")
+                check_print_update(before)
 
     def test_html_replace_failure_rolls_back_download(self):
         page = Portfolio(PAGE.read_text(encoding="utf-8"))
@@ -131,19 +136,49 @@ class Checks(unittest.TestCase):
 
             def fail_html(source, target):
                 if target == html:
-                    raise PermissionError("HTML locked")
+                    raise failure
                 return replace(source, target)
 
-            for previous in (None, b"previous"):
-                with self.subTest(previous=previous):
-                    if previous:
-                        page.download.write_bytes(previous)
-                    candidate.write_bytes(pdf)
-                    with patch("check_pdf.PAGE", html), patch.object(Path, "replace", fail_html):
-                        with self.assertRaisesRegex(PermissionError, "HTML locked"):
-                            save_pdf(page, candidate, page.download)
-                    self.assertEqual(html.read_text(encoding="utf-8"), page.html)
-                    self.assertEqual(page.download.read_bytes() if page.download.exists() else None, previous)
+            for failure in (PermissionError("HTML locked"), KeyboardInterrupt()):
+                for previous in (None, b"previous"):
+                    with self.subTest(failure=type(failure), previous=previous):
+                        page.download.unlink(missing_ok=True)
+                        if previous:
+                            page.download.write_bytes(previous)
+                        candidate.write_bytes(pdf)
+                        with patch("check_pdf.PAGE", html), patch.object(Path, "replace", fail_html):
+                            with self.assertRaises(type(failure)):
+                                save_pdf(page, candidate, page.download)
+                        self.assertEqual(html.read_text(encoding="utf-8"), page.html)
+                        self.assertEqual(page.download.read_bytes() if page.download.exists() else None, previous)
+                        self.assertFalse(list(root.glob(".print-*.bak")))
+
+    def test_failed_restore_leaves_a_recoverable_copy(self):
+        page = Portfolio(PAGE.read_text(encoding="utf-8"))
+        page.check()
+        pdf = page.download.read_bytes()
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            html = root / "index.html"
+            html.write_text(page.html, encoding="utf-8")
+            page.download = root / "download.pdf"
+            page.download.write_bytes(b"previous")
+            replace = Path.replace
+
+            def fail_after_pdf(source, target):
+                if target == html or source.suffix == ".bak":
+                    raise PermissionError("locked")
+                return replace(source, target)
+
+            with TemporaryDirectory(dir=root) as stage:
+                candidate = Path(stage) / "resume.pdf"
+                candidate.write_bytes(pdf)
+                with patch("check_pdf.PAGE", html), patch.object(Path, "replace", fail_after_pdf):
+                    with self.assertRaisesRegex(OSError, "Previous PDF saved") as error:
+                        save_pdf(page, candidate, page.download)
+            backup, = root.glob(".print-*.bak")
+            self.assertIn(str(backup), str(error.exception))
+            self.assertEqual(backup.read_bytes(), b"previous")
 
     def test_stale_print_preserves_download(self):
         page = Portfolio(PAGE.read_text(encoding="utf-8").replace("</main>", "new text</main>"))

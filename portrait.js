@@ -32,10 +32,13 @@ function setupNavigation() {
     const root = document.documentElement;
     const atEnd = scrollY + innerHeight >= root.scrollHeight - 1;
     const inset = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
-    // Tall viewports can give several links the same final scroll position.
-    const target = atEnd && sections.find(({ link, section }) =>
-      link.hash === location.hash && section.getBoundingClientRect().top >= inset - 1
-    );
+    // Prefer a link at its native scroll stop. On tall screens several stops
+    // can coincide at the bottom, or the next section can already be in view.
+    const target = sections.find(({ link, section }) => {
+      if (link.hash !== location.hash) return false;
+      const offset = section.getBoundingClientRect().top - inset;
+      return Math.abs(offset) <= 1 || (atEnd && offset > 0);
+    });
     const threshold = Math.max(110, inset + 1, innerHeight / 3);
     const active = target || sections.find(({ section }) =>
       scrollY > 0 && (atEnd || section.getBoundingClientRect().top <= threshold)
