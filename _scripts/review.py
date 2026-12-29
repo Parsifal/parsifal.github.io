@@ -3,26 +3,13 @@
 import argparse
 import os
 from base64 import b64encode
-from contextlib import contextmanager
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
 from time import monotonic
 
 from playwright.sync_api import expect, sync_playwright
 
-
-@contextmanager
-def serve(root):
-    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
-        Thread(target=server.serve_forever, daemon=True).start()
-        try:
-            yield f"http://127.0.0.1:{server.server_port}/"
-        finally:
-            server.shutdown()
-
+from check_layout import serve
+from check_pdf import check_print_update
 
 PROBE = """
 window.draws = 0;
@@ -44,10 +31,7 @@ window.reading = () => [...document.querySelectorAll(
 
 
 def expect_redraw(page, previous):
-    deadline = monotonic() + 3
-    while monotonic() < deadline and page.evaluate("draws") == previous:
-        page.wait_for_timeout(25)
-    assert page.evaluate("draws") > previous, "No new canvas frame"
+    page.wait_for_function("before => window.draws > before", arg=previous, timeout=3000)
 
 
 def stopped(page):
@@ -135,6 +119,15 @@ def sample(browser, root, width, current):
             page.locator("picture").hover()
             stopped(page)
             assert count == page.evaluate("draws"), "Mouse triggered reduced motion"
+            if width == 1440:
+                # Both links land at the bottom. Only the fragment changes on the second click.
+                page.set_viewport_size(dict(width=1440, height=2200))
+                page.get_by_role("link", name="Education").click()
+                expect(page.locator('nav a[aria-current="location"]')).to_have_text("Education")
+                bottom = page.evaluate("scrollY")
+                page.get_by_role("link", name="Experience").click()
+                expect(page.locator('nav a[aria-current="location"]')).to_have_text("Experience")
+                assert page.evaluate("scrollY") == bottom > 0, "Expected links to share a scroll position"
         assert not errors, errors
         page.close()
     return frames
@@ -194,6 +187,8 @@ if __name__ == "__main__":
     parser.add_argument("--before", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.before:
+        check_print_update(args.before)
     with sync_playwright() as pw:
         engine = getattr(pw, args.engine)
         binary = os.getenv("CHROME") if engine.name == "chromium" else None

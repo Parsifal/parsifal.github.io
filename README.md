@@ -22,6 +22,8 @@ PDF checks need `pdfinfo` and `pdftotext` from Poppler.
 - `python3 -B _scripts/test_checks.py` runs the regression tests.
 
 For a separate proof, run `make pdf PDF=proof.pdf` and compare it with `python3 -B _scripts/check_pdf.py proof.pdf`.
+The comparison checks text and contact link order. The PR preview also checks that the committed PDF
+changed whenever `profile.css` changed, including edits that leave the text intact.
 Use `make layout PREVIEW_DIR=previews` for screenshots. Each PR keeps previews and a PDF for seven days.
 
 [MIT](LICENSE) · [JetBrains Mono license](assets/OFL.txt)

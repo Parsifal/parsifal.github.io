@@ -24,11 +24,11 @@ def read_pdf(path, contacts):
     require(re.search(r"^Pages:\s+1$", info, re.M) and "(A4)" in info, f"Expected one A4 page: {path}")
     links = re.findall(r"Annotation\s+(\S+)", read("pdfinfo", "-url", path))
     require(Counter(links) == Counter(contacts), f"Contact links differ in {path}: {links}")
-    return read("pdftotext", "-layout", path, "-")
+    return read("pdftotext", "-layout", path, "-").split(), links
 
 
 def check_text(page, path):
-    words = read_pdf(path, page.contacts).split()
+    words, links = read_pdf(path, page.contacts)
     # The header changes order in print. The résumé sections must keep their sequence.
     source = Counter("".join(page.words).casefold().split())
     printed = Counter(map(str.casefold, words))
@@ -36,7 +36,27 @@ def check_text(page, path):
     sections = "".join(page.words[page.sections_start :]).casefold().split()
     require(sections and list(map(str.casefold, words[-len(sections) :])) == sections,
             "Section text or order differs in print.")
-    return words
+    return words, links
+
+
+def compare_pdf(page, proof):
+    words, links = check_text(page, proof)
+    saved_words, saved_links = read_pdf(page.download, page.contacts)
+    require(words == saved_words, "Download differs from the fresh print. Run make pdf.")
+    # Chrome prints the homepage link last, so compare PDF order against PDF order.
+    require(links == saved_links, "Contact link order differs from the fresh print. Run make pdf.")
+
+
+def check_print_update(before):
+    """A color or spacing change can leave every word in the proof unchanged."""
+    css = Path("profile.css")
+    if (before / css).is_file() and (before / css).read_bytes() == css.read_bytes():
+        return
+    page = Portfolio(PAGE.read_text(encoding="utf-8"))
+    page.check()
+    previous = before / page.download
+    require(not previous.is_file() or previous.read_bytes() != page.download.read_bytes(),
+            "Print styles changed without a new résumé. Run make pdf and commit the PDF and HTML.")
 
 
 def save_pdf(page, candidate, output):
@@ -47,9 +67,19 @@ def save_pdf(page, candidate, output):
 
     updated = candidate.with_name(PAGE.name)
     updated.write_text(page.versioned_html(candidate), encoding="utf-8")
+    backup = candidate.with_name("previous.pdf")
+    if output.exists():
+        shutil.copy2(output, backup)
     require(PAGE.read_text(encoding="utf-8") == page.html, "Profile changed during printing. Retry make pdf.")
     candidate.replace(output)
-    updated.replace(PAGE)
+    try:
+        updated.replace(PAGE)
+    except OSError:
+        if backup.exists():
+            backup.replace(output)
+        else:
+            output.unlink()
+        raise
 
 
 def print_pdf(page, chrome, output):
@@ -74,9 +104,7 @@ def main():
         output = Path(args.pdf) if args.pdf else page.download
         print_pdf(page, args.chrome, output)
     else:
-        proof = check_text(page, Path(args.pdf))
-        saved = read_pdf(page.download, page.contacts)
-        require(proof == saved.split(), "Download differs from the fresh print. Run make pdf.")
+        compare_pdf(page, Path(args.pdf))
     print("One A4 page. Contact links and profile text match.")
 
 

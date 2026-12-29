@@ -29,10 +29,15 @@ function setupNavigation() {
   })).reverse();
   let current;
   function markSection() {
-    // Education is shorter than the viewport and may never reach the top.
-    const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
-    const threshold = Math.max(110, innerHeight / 3);
-    const active = sections.find(({ section }) =>
+    const root = document.documentElement;
+    const atEnd = scrollY + innerHeight >= root.scrollHeight - 1;
+    const inset = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+    // Tall viewports can give several links the same final scroll position.
+    const target = atEnd && sections.find(({ link, section }) =>
+      link.hash === location.hash && section.getBoundingClientRect().top >= inset - 1
+    );
+    const threshold = Math.max(110, inset + 1, innerHeight / 3);
+    const active = target || sections.find(({ section }) =>
       scrollY > 0 && (atEnd || section.getBoundingClientRect().top <= threshold)
     );
     if (active === current) return;
@@ -41,6 +46,7 @@ function setupNavigation() {
     current = active;
   }
   document.addEventListener("scroll", markSection, { passive: true });
+  window.addEventListener("hashchange", markSection);
   window.addEventListener("resize", () => {
     if (isOpen() && !menu.getClientRects().length) close();
     markSection();

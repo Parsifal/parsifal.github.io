@@ -3,12 +3,24 @@
 import os
 import subprocess
 import sys
+from contextlib import contextmanager
+from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from queue import Empty, Queue
 from tempfile import TemporaryDirectory
 from threading import Thread
 from time import monotonic
+
+
+@contextmanager
+def serve(root, handler=SimpleHTTPRequestHandler):
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(handler, directory=str(root))) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/"
+        finally:
+            server.shutdown()
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -70,7 +82,7 @@ def test_theme(chrome, origin, dark):
             # Headless Shell ignores --force-dark-mode unless Blink also gets the preference.
             flags.extend(["--force-dark-mode", "--blink-settings=preferredColorScheme=0"])
         theme = "dark" if dark else "light"
-        url = origin + "/_scripts/layout.html" + ("?dark" if dark else "")
+        url = origin + "_scripts/layout.html" + ("?dark" if dark else "")
         check_browser([*flags, url + "#motion"], f"{theme}, motion")
         flags.append("--force-prefers-reduced-motion")
         check_browser([*flags, url + "#reduced"], f"{theme}, reduced")
@@ -88,7 +100,7 @@ def test_theme(chrome, origin, dark):
         for size in sizes:
             target = folder / f"{name}-{size}.png"
             window = "--window-size=" + size.replace("x", ",")
-            command = [*flags, "--virtual-time-budget=2000", window, f"--screenshot={target}", origin + "/"]
+            command = [*flags, "--virtual-time-budget=2000", window, f"--screenshot={target}", origin]
             subprocess.run(command, check=True, timeout=30)
             if not target.is_file() or not target.stat().st_size:
                 raise SystemExit(f"Missing screenshot: {target}")
@@ -97,10 +109,6 @@ def test_theme(chrome, origin, dark):
 if __name__ == "__main__":
     if len(sys.argv) < 2 or not sys.argv[1]:
         raise SystemExit("Set CHROME to a Chrome or Chromium executable.")
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        Thread(target=server.serve_forever, daemon=True).start()
-        try:
-            for dark in (False, True):
-                test_theme(sys.argv[1], f"http://127.0.0.1:{server.server_port}", dark)
-        finally:
-            server.shutdown()
+    with serve(".", Handler) as origin:
+        for dark in (False, True):
+            test_theme(sys.argv[1], origin, dark)

@@ -106,11 +106,13 @@ class Portfolio(HTMLParser):
         if tag == "a" and self.contact_start is not None:
             url = self.contacts[-1]
             label = "".join(self.words[self.contact_start :]).strip()
-            expected = re.sub(r"^(mailto:|https://(?:www\.)?)", "", url).rstrip("/")
             if url.startswith("mailto:"):
-                require(re.fullmatch(r"[^@\s]+@[^@\s]+", expected), f"Invalid contact: {url}")
-            elif url != ORIGIN:
-                require(urlsplit(url).path.strip("/"), f"Invalid contact: {url}")
+                expected = url.removeprefix("mailto:")
+                require(re.fullmatch(r"[^@\s]+@[^@\s/?#]+", expected), f"Invalid contact: {url}")
+            else:
+                expected = re.sub(r"^https://(?:www\.)?", "", url).rstrip("/")
+                if url != ORIGIN:
+                    require(urlsplit(url).path.strip("/"), f"Invalid contact: {url}")
             require(label == expected, f"Contact label {label!r} does not match {url}")
             self.contact_start = None
         if tag == "dd":
