@@ -8,9 +8,12 @@ menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") 
 document.addEventListener("click", (event) => {
   if (!menu.contains(event.target)) setMenu(false);
 });
-document.addEventListener("focusin", (event) => {
-  if (!header.contains(event.target)) setMenu(false);
-});
+function closeOutsideHeader(event) {
+  if (menu.getAttribute("aria-expanded") === "true" && !header.contains(event.target)) setMenu(false);
+}
+// Mobile WebKit may skip click when tapping plain text outside the menu.
+document.addEventListener("pointerup", closeOutsideHeader);
+document.addEventListener("focusin", closeOutsideHeader);
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
     setMenu(false);
