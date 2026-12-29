@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from check_layout import Handler, wait_for_result
-from check_pdf import check_text, read_pdf, save_pdf
+from check_pdf import check_print_update, check_text, compare_pdf, read_pdf, save_pdf
 from check_site import PAGE, Portfolio, versioned_css
 
 
@@ -38,6 +38,11 @@ class Checks(unittest.TestCase):
         for url, label in [("mailto:", ""), ("mailto:hi@", "hi@"), ("https://t.me/", "t.me")]:
             with self.subTest(url=url), self.assertRaisesRegex(SystemExit, "Invalid contact"):
                 Portfolio(f'<body><a href="{url}">{label}</a></body>')
+
+    def test_trailing_slash_only_allowed_on_web_profiles(self):
+        Portfolio('<body><a href="https://t.me/parsifal_dev/">t.me/parsifal_dev</a></body>')
+        with self.assertRaisesRegex(SystemExit, "Invalid contact"):
+            Portfolio('<body><a href="mailto:hi@parsifal.dev/">hi@parsifal.dev</a></body>')
 
     def test_duplicate_after_skill_note(self):
         html = PAGE.read_text(encoding="utf-8").replace("Fastify", "Fastify (Node.js, backend), Fastify")
@@ -80,9 +85,65 @@ class Checks(unittest.TestCase):
         </section></body>""")
         for text in ["First 2024 Second 2025 English B2 Indonesian A1",
                      "First 2025 Second 2024 English A1 Indonesian B2"]:
-            with self.subTest(text=text), patch("check_pdf.read_pdf", return_value=text):
+            with self.subTest(text=text), patch("check_pdf.read_pdf", return_value=(text.split(), [])):
                 with self.assertRaisesRegex(SystemExit, "Section text"):
                     check_text(page, "stale.pdf")
+
+    def test_swapped_pdf_destinations(self):
+        page = Portfolio(PAGE.read_text(encoding="utf-8"))
+        page.check()
+        words = "".join(page.words).split()
+        links = page.contacts.copy()
+        links[2], links[3] = links[3], links[2]
+        with patch("check_pdf.read_pdf", side_effect=[(words, page.contacts), (words, links)]):
+            with self.assertRaisesRegex(SystemExit, "Contact link order"):
+                compare_pdf(page, "proof.pdf")
+
+    def test_print_style_change_requires_new_download(self):
+        page = Portfolio(PAGE.read_text(encoding="utf-8"))
+        page.check()
+        with TemporaryDirectory() as directory:
+            before = Path(directory)
+            css = before / "profile.css"
+            css.write_bytes(Path("profile.css").read_bytes())
+            previous = before / page.download
+            previous.write_bytes(page.download.read_bytes())
+            check_print_update(before)
+            css.write_text("h1 { color: red }")
+            with self.assertRaisesRegex(SystemExit, "Print styles changed"):
+                check_print_update(before)
+            previous.write_bytes(b"previous")
+            check_print_update(before)
+
+    def test_html_replace_failure_rolls_back_download(self):
+        page = Portfolio(PAGE.read_text(encoding="utf-8"))
+        page.check()
+        pdf = page.download.read_bytes()
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            html = root / "index.html"
+            html.write_text(page.html, encoding="utf-8")
+            page.download = root / "download.pdf"
+            stage = root / "stage"
+            stage.mkdir()
+            candidate = stage / "resume.pdf"
+            replace = Path.replace
+
+            def fail_html(source, target):
+                if target == html:
+                    raise PermissionError("HTML locked")
+                return replace(source, target)
+
+            for previous in (None, b"previous"):
+                with self.subTest(previous=previous):
+                    if previous:
+                        page.download.write_bytes(previous)
+                    candidate.write_bytes(pdf)
+                    with patch("check_pdf.PAGE", html), patch.object(Path, "replace", fail_html):
+                        with self.assertRaisesRegex(PermissionError, "HTML locked"):
+                            save_pdf(page, candidate, page.download)
+                    self.assertEqual(html.read_text(encoding="utf-8"), page.html)
+                    self.assertEqual(page.download.read_bytes() if page.download.exists() else None, previous)
 
     def test_stale_print_preserves_download(self):
         page = Portfolio(PAGE.read_text(encoding="utf-8").replace("</main>", "new text</main>"))
