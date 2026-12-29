@@ -156,8 +156,14 @@ function makeField(ctx, image, x, y, size, night) {
       const amount = power * (.28 + .72 * clamp(age / 420)) + highlight * .5;
       const char = highlight > .25 ? code[(cell.index + Math.floor(time / 90)) % code.length] : cell.char;
       const hue = amount > 1.13 ? sheet.levels * dy : cell.hue;
+      // During the sweep many adjacent frames resolve to the same tile.
+      const alpha = Math.round(clamp(amount) * 32) / 32;
+      if (cell.alpha === alpha && cell.glyph === char && cell.tint === hue) continue;
+      cell.alpha = alpha;
+      cell.glyph = char;
+      cell.tint = hue;
       ctx.clearRect(x, y, dx, dy);
-      ctx.globalAlpha = clamp(amount);
+      ctx.globalAlpha = alpha;
       ctx.drawImage(sheet.canvas, sheet.offsets.get(char), hue, dx, dy, x, y, dx, dy);
     }
   };
@@ -217,14 +223,21 @@ function startPortrait(root) {
     sync();
   }
 
-  picture.addEventListener("pointermove", (event) => {
-    if (!pointer.matches || reduce.matches || !visible || document.hidden || event.pointerType !== "mouse") return;
+  // WebKit sends pointermove when scrolling changes the element under a
+  // stationary mouse. Compare viewport coordinates, including outside the face.
+  let lastX, lastY;
+  document.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || !pointer.matches || reduce.matches || document.hidden) return;
+    if (event.clientX === lastX && event.clientY === lastY) return;
+    lastX = event.clientX;
+    lastY = event.clientY;
+    if (!visible || !picture.contains(event.target)) return;
     const rect = canvas.getBoundingClientRect();
     mouse.x = (event.clientX - rect.left) * canvas.width / rect.width;
     mouse.y = (event.clientY - rect.top) * canvas.height / rect.height;
     mouse.strength = 1;
     if (frame === null) frame = requestAnimationFrame(tick);
-  }, { passive: true });
+  }, { passive: true, capture: true });
   canvas.addEventListener("contextlost", () => {
     if (frame !== null) cancelAnimationFrame(frame);
     frame = last = draw = null;

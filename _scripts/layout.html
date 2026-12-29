@@ -192,6 +192,8 @@
         check(pixels().some((value, i) => value !== still[i]), "Missing pointer response");
         step(4200);
         check(!next && pixels().every((value, i) => value === still[i]), "Pointer response did not settle");
+        move("mouse");
+        check(!next, "Stationary pointer replayed the highlight");
       }
     }
     win.requestAnimationFrame = request;
