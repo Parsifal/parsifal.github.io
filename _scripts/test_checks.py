@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 from check_layout import Handler, wait_for_result
 from check_pdf import check_text, read_pdf, save_pdf
-from check_site import PAGE, Portfolio
+from check_site import PAGE, Portfolio, versioned_css
 
 
 class Checks(unittest.TestCase):
@@ -60,6 +60,17 @@ class Checks(unittest.TestCase):
         self.assertIn('<p>"portrait.js"</p>', updated)
         self.assertIn('alt="assets/mark.svg"', updated)
         self.assertEqual(Portfolio(updated).versioned_html(), updated)
+
+    def test_portrait_and_font_versions(self):
+        html = '<source srcset="assets/signal-dark.webp"><img src="assets/signal-light.webp">'
+        updated = Portfolio(html).versioned_html()
+        self.assertEqual(updated.count("?v="), 2)
+        self.assertEqual(Portfolio(updated).versioned_html(), updated)
+        css = 'src: url("assets/mono.woff2?v=stale")'
+        updated = versioned_css(css)
+        self.assertNotIn("stale", updated)
+        self.assertEqual(versioned_css(updated), updated)
+        self.assertIn(updated, PAGE.with_name("screen.css").read_text())
 
     def test_reordered_resume(self):
         page = Portfolio("""<body><section>

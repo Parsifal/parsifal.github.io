@@ -1,6 +1,6 @@
 @font-face {
   font-family: "JetBrains Mono";
-  src: url("assets/mono.woff2") format("woff2");
+  src: url("assets/mono.woff2?v=57be6dfa3d6a") format("woff2");
   font-weight: 100 800;
   font-display: swap;
 }
@@ -72,7 +72,8 @@ h3 span { margin-left: 0.55em; }
 @page { size: A4; margin: 12mm 15mm; }
 @media print {
   :root { font: 10.5pt/1.34 Arial, sans-serif; }
-  .skip, nav, .download, .portrait, svg { display: none; }
+  .group { display: contents; }
+  .skip, nav, .download, .portrait, .menu, svg { display: none; }
   header { position: absolute; top: 7pt; right: 0; }
   .intro { display: flex; flex-direction: column; }
   .intro-line { margin-top: 4pt; }

@@ -30,6 +30,20 @@ jobs:
         env:
           PREVIEW_DIR: ${{ github.event_name == 'pull_request' && format('{0}/site-preview', runner.temp) || '' }}
         run: make layout
+      - name: Check out the previous portfolio for the comparison
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: _before
+          persist-credentials: false
+      - name: Capture entrance, scroll and return on both revisions
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/review"
+          "$RUNNER_TEMP/review/bin/pip" install --disable-pip-version-check playwright==1.62.0
+          CHROME="$(command -v google-chrome)" "$RUNNER_TEMP/review/bin/python" -B _scripts/review.py \
+            --before _before --output "$RUNNER_TEMP/site-preview"
       - name: Attach previews for review
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

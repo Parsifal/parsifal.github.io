@@ -1,0 +1,139 @@
+"""Optional Playwright checks. Run from the repository root with an installed browser."""
+
+import argparse
+import os
+from base64 import b64encode
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from time import monotonic
+
+from playwright.sync_api import sync_playwright
+
+
+@contextmanager
+def serve(root):
+    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}/"
+        finally:
+            server.shutdown()
+
+
+PROBE = """
+window.draws = 0;
+const clear = CanvasRenderingContext2D.prototype.clearRect;
+CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+    if (this.canvas.isConnected) window.draws++;
+    return clear.apply(this, args);
+};
+window.reading = () => [...document.querySelectorAll(
+    "h1, .role, .download, nav a, address a, #experience h3"
+)].map(el => [el.textContent, el.offsetWidth, el.offsetHeight, getComputedStyle(el).opacity]);
+"""
+
+
+def stopped(page):
+    page.wait_for_timeout(160)
+    count = page.evaluate("draws")
+    page.wait_for_timeout(220)
+    assert count == page.evaluate("draws"), "Canvas is still painting"
+
+
+def sample(browser, root, width, current):
+    size = dict(width=width, height=844 if width == 390 else 900)
+    page = browser.new_page(viewport=size, color_scheme="dark", has_touch=width == 390)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script(PROBE)
+    frames = []
+    with serve(root) as url:
+        page.goto(url)
+        page.evaluate("document.fonts.ready")
+        start = monotonic()
+        original = page.evaluate("reading()")
+
+        def capture():
+            if current:
+                assert page.evaluate("reading()") == original, "Content or layout changed"
+                assert not page.locator(".decode, [data-decode]").count()
+            frames.append(b64encode(page.screenshot()).decode())
+
+        for ms in (0, 300, 800, 1500, 3500):
+            page.wait_for_timeout(max(0, ms - 1000 * (monotonic() - start)))
+            capture()
+        if current:
+            assert page.evaluate("draws") > 1, "No entrance frames"
+            stopped(page)
+        page.evaluate("document.querySelector('#experience').scrollIntoView({behavior:'instant'})")
+        page.wait_for_timeout(150)
+        capture()
+        page.evaluate("scrollTo({top:0,behavior:'instant'})")
+        page.wait_for_timeout(150)
+        capture()
+        if current:
+            stopped(page)
+            if width == 390:
+                page.locator(".menu").tap()
+                page.locator("nav a").first.tap()
+                assert page.locator(".menu").get_attribute("aria-expanded") == "false"
+                page.set_viewport_size(dict(width=844, height=390))
+                page.set_viewport_size(dict(width=390, height=760))
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.reload()
+            page.wait_for_timeout(280)
+            assert page.evaluate("draws > 1")
+            page.evaluate("scrollTo({top:document.body.scrollHeight,behavior:'instant'})")
+            stopped(page)
+            page.emulate_media(color_scheme="light", reduced_motion="reduce")
+            page.evaluate("scrollTo({top:0,behavior:'instant'})")
+            page.wait_for_timeout(250)
+            assert page.evaluate("document.querySelector('picture img').currentSrc.includes('signal-light')")
+            page.locator("picture").hover()
+            stopped(page)
+            assert not page.evaluate("document.querySelector('picture').style.getPropertyValue('--power')")
+        assert not errors, errors
+        page.close()
+    return frames
+
+
+def review(browser, args, width):
+    rows = []
+    if args.before:
+        rows.append(("Before", sample(browser, args.before, width, False)))
+    rows.append(("After", sample(browser, ".", width, True)))
+    if args.output:
+        args.output.mkdir(parents=True, exist_ok=True)
+        cell = 240 if width == 390 else 400
+        page = browser.new_page(viewport=dict(width=cell * 7 + 88, height=500))
+        labels = ["Loaded", "300 ms", "800 ms", "1500 ms", "Settled", "Experience", "Return"]
+        html = f"""<style>body {{background:#22232b;color:white;font:16px system-ui;}}
+            section {{display:grid;grid-template-columns:72px repeat(7,{cell}px);align-items:center}}
+            img {{width:calc(100% - 4px);padding:2px}}</style><section><b>{width}px</b>"""
+        html += "".join(f"<span>{label}</span>" for label in labels)
+        for label, frames in rows:
+            html += f"<span>{label}</span>"
+            html += "".join(f'<img src="data:image/png;base64,{data}">' for data in frames)
+        page.set_content(html + "</section>")
+        page.screenshot(path=args.output / f"motion-{args.engine}-{width}.png", full_page=True)
+        page.close()
+    print(args.engine, browser.version, width, "PASS", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", choices=["chromium", "webkit", "firefox"], default="chromium")
+    parser.add_argument("--before", type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    with sync_playwright() as pw:
+        engine = getattr(pw, args.engine)
+        binary = os.getenv("CHROME") if engine.name == "chromium" else None
+        browser = engine.launch(executable_path=binary or engine.executable_path)
+        for width in (390, 1440):
+            review(browser, args, width)
+        browser.close()

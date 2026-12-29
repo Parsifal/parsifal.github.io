@@ -67,7 +67,8 @@ def test_theme(chrome, origin, dark):
     with TemporaryDirectory() as profile:
         flags = [chrome, "--headless", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={profile}"]
         if dark:
-            flags.append("--force-dark-mode")
+            # Headless Shell ignores --force-dark-mode unless Blink also gets the preference.
+            flags.extend(["--force-dark-mode", "--blink-settings=preferredColorScheme=0"])
         theme = "dark" if dark else "light"
         url = origin + "/_scripts/layout.html" + ("?dark" if dark else "")
         check_browser([*flags, url + "#motion"], f"{theme}, motion")
