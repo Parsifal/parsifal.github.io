@@ -59,7 +59,7 @@
     }
     check(box(".email").top < height, "Email below the fold");
     if (width === 390 || height <= 430) {
-      check(box(".email").bottom <= height, "Email clipped on a phone");
+      check(box(".email").bottom <= height, "Email clipped at " + viewport() + "px of available width");
       check(box(".profiles").top < box(".email").bottom, "Phone contacts wrap too soon");
     }
     if (height <= 430) {
