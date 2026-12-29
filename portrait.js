@@ -32,6 +32,10 @@ const pointer = matchMedia("(any-hover: hover) and (any-pointer: fine)");
 
 function observePage() {
   if (!("IntersectionObserver" in window)) return;
+  new IntersectionObserver(([entry]) => {
+    document.body.classList.toggle("reading", entry.boundingClientRect.bottom <= 0);
+  }).observe(document.querySelector(".status"));
+
   const once = new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;

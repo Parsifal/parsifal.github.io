@@ -63,6 +63,18 @@
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
 body { overflow-wrap: anywhere; padding-bottom: clamp(4rem, 10svh, 9rem); }
+/* Fade the previous section under the floating header at anchor stops. */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: 4;
+  inset: 0 0 auto;
+  height: min(6.2rem, 24svh);
+  pointer-events: none;
+  background: linear-gradient(var(--paper) 40%, color-mix(in srgb, var(--paper) 92%, transparent) 60%, transparent);
+  opacity: 0;
+}
+body.reading::before { opacity: 1; }
 ::selection { background: var(--ink); color: var(--paper); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 a, button { color: inherit; text-decoration: none; touch-action: manipulation; }
@@ -280,6 +292,7 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   html { scroll-behavior: smooth; }
+  body::before { transition: opacity .24s; }
   a, .menu, .menu path { transition: color .18s, background-color .18s, transform .2s, box-shadow .2s; }
   @keyframes appear { from { opacity: 0; } }
   @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
@@ -403,6 +416,7 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
   .download svg { display: none; }
 }
 @container (max-width: 19rem) {
+  body::before { display: none; }
   header { position: relative; justify-content: center; margin-bottom: .5rem; }
   .brand { margin-right: 0; font-size: .74rem; }
   nav { font-size: .82rem; }
