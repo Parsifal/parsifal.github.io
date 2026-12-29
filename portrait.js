@@ -1,298 +1,243 @@
-// Each character in the HTML occupies a fixed 12 × 16 cell.
-const cell = 12;
-const line = 16;
-const shades = 12;
-const trailDuration = 680;
-const radius = 175;
-const symbols = "01A2BC3D4E5F6789$#%&{}<>/+=*";
-const font = '800 20px "JetBrains Mono"';
+"use strict";
 
-const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
+const menu = document.querySelector(".menu");
+const header = document.querySelector("header");
+const setMenu = (open) => menu.setAttribute("aria-expanded", String(open));
 
-function randomGlyph() {
-  return symbols[Math.floor(Math.random() * symbols.length)];
-}
-
-// Cover each rendered line with a strip of symbols. The browser reveals the real
-// text underneath, keeping its font, wrapping, selection and accessible name.
-function startDecoding() {
-  if (!window.IntersectionObserver || !CSS.supports("mask-image", "linear-gradient(black, transparent)") ||
-      !getComputedStyle(document.body).getPropertyValue("--blue")) return;
-  const active = new Map();
-  let timer;
-
-  function prepare(element) {
-    const box = element.getBoundingClientRect();
-    const lines = [];
-    const range = new Range();
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      if (!node.data.trim() || node.parentElement.closest(".detail, svg, .profiles")) continue;
-      range.selectNodeContents(node);
-      const size = parseFloat(getComputedStyle(node.parentElement).fontSize);
-      for (const rect of range.getClientRects()) {
-        if (!rect.width) continue;
-        // Inline markup can split a single line into adjacent text runs.
-        const previous = lines.at(-1)?.rect;
-        if (previous && previous.y === rect.y && previous.right === rect.x) previous.width += rect.width;
-        else lines.push({ rect, size });
-      }
-    }
-    if (element.matches(".profiles a")) lines.push({ rect: box, size: 24, icon: true });
-    const delay = Math.max(0, Math.min(240, box.top * 0.3));
-    const text = lines.length === 1 ? element.innerText.trim().replace(/\s+/g, " ") : "";
-    return new Map(lines.map(({ rect, size, icon }, i) => {
-      const strip = document.createElement("span");
-      strip.hidden = true;
-      strip.ariaHidden = "true";
-      strip.className = "decode";
-      const count = icon ? 1 : Math.max(1, Math.round(rect.width / (size * 0.6)));
-      // Retain word breaks where the original text fits the monospace grid.
-      const pattern = text && Math.abs(text.length - count) <= 1 ? text : "*".repeat(count);
-      const duration = element.matches("h1, .role") ? 1650 : Math.min(1450, 950 + pattern.length * 10);
-      const style = strip.style;
-      style.left = rect.x - box.x - element.clientLeft + "px";
-      style.top = rect.y - box.y - element.clientTop + "px";
-      style.width = rect.width + "px";
-      style.height = rect.height + "px";
-      style.fontSize = size + "px";
-      if (!icon) style.letterSpacing = rect.width / pattern.length - size * 0.6 + "px";
-      style.animationDelay = delay + i * 115 + "ms";
-      style.animationDuration = duration + "ms";
-      return [strip, pattern];
-    }));
+menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
+document.addEventListener("click", (event) => {
+  if (!menu.contains(event.target)) setMenu(false);
+});
+document.addEventListener("focusin", (event) => {
+  if (!header.contains(event.target)) setMenu(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    setMenu(false);
+    menu.focus();
   }
+});
+// A mobile menu must not reopen when returning from the desktop layout.
+window.addEventListener("resize", () => {
+  if (menu.getAttribute("aria-expanded") === "true" && !menu.getClientRects().length) setMenu(false);
+});
+const pinHeader = () => header.classList.toggle("pinned", scrollY > 1);
+pinHeader();
+window.addEventListener("scroll", pinHeader, { passive: true });
+document.documentElement.classList.add("js");
 
-  function shuffle(pattern, strip) {
-    strip.dataset.glyphs = pattern.replace(/\S/g, randomGlyph);
-  }
+const reduce = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const pointer = matchMedia("(any-hover: hover) and (any-pointer: fine)");
 
-  function finish(element) {
-    const lines = active.get(element);
-    if (!lines) return;
-    for (const strip of lines.keys()) strip.remove();
-    delete element.dataset.decode;
-    active.delete(element);
-    if (!active.size) {
-      clearInterval(timer);
-      timer = 0;
-    }
-  }
-
-  const observer = new IntersectionObserver((entries) => {
-    if (reduced.matches || document.hidden) return;
-    const entering = new Map();
-    for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting) {
-        entering.delete(target);
-        finish(target);
-      } else if (!active.has(target) && !target.matches(":focus-visible")) {
-        entering.set(target, prepare(target));
-      }
-    }
-    for (const [element, lines] of entering) {
-      if (!lines.size) continue;
-      active.set(element, lines);
-      element.dataset.decode = "";
-      lines.forEach(shuffle);
-      for (const strip of lines.keys()) {
-        function remove() {
-          strip.remove();
-          lines.delete(strip);
-          if (!lines.size && active.get(element) === lines) finish(element);
-        }
-        strip.addEventListener("animationend", remove);
-        strip.addEventListener("animationcancel", remove);
-        element.append(strip);
-      }
-    }
-    // Start the clock after the initial layout and paint, even on a busy first frame.
-    if (entering.size) requestAnimationFrame(() => {
-      for (const [element, lines] of entering) {
-        if (active.get(element) === lines) element.dataset.decode = "running";
-      }
-    });
-    if (active.size && !timer) timer = setInterval(() => {
-      for (const lines of active.values()) lines.forEach(shuffle);
-    }, 120);
-  });
-  document.querySelectorAll("header a, .status > span, h1, p, address a, h2, h3, dt, dd").forEach((element) => {
-    if (!element.closest(".detail")) observer.observe(element);
-  });
-
-  function stop() {
-    for (const element of active.keys()) finish(element);
-  }
-  // The iOS toolbar changes viewport height during a scroll without reflowing the text.
-  let width = innerWidth;
-  window.addEventListener("resize", () => {
-    if (innerWidth !== width) stop();
-    width = innerWidth;
-  });
-  for (const event of ["visibilitychange", "focusin", "beforeprint", "pagehide"])
-    window.addEventListener(event, stop);
-  window.addEventListener("pointerdown", (event) => {
-    if (event.pointerType !== "touch") stop();
-  });
-  reduced.addEventListener("change", stop);
-}
-
-// Short-lived echoes in empty space only. The portrait has its own pointer response.
-function startTrail() {
-  let time = 0, x = 0, y = 0;
-  window.addEventListener("pointermove", (event) => {
-    if (reduced.matches || event.pointerType !== "mouse" || event.buttons || event.timeStamp - time < 55) return;
-    if (Math.hypot(event.clientX - x, event.clientY - y) < 24) return;
-    if (event.target.closest("a, header, .portrait, .status, h1, h2, h3, p, dt, dd")) return;
-    time = event.timeStamp;
-    x = event.clientX;
-    y = event.clientY;
-    const echo = document.createElement("i");
-    echo.hidden = true;
-    echo.ariaHidden = "true";
-    echo.className = "echo";
-    echo.dataset.glyph = randomGlyph();
-    echo.style.transform = `translate(${x}px, ${y}px)`;
-    document.body.append(echo);
-    setTimeout(() => echo.remove(), 420);
-  }, { passive: true });
-}
-
-// Cache all glyphs in the current palette, including the violet highlight.
-function makeAtlas(chars, style) {
-  const atlas = new OffscreenCanvas(chars.length * cell, (shades + 1) * line);
-  const ctx = atlas.getContext("2d");
-  if (!ctx) return null;
-  ctx.font = font;
-  const ink = ctx.createLinearGradient(0, line / 2, 0, atlas.height - line / 2);
-  ink.addColorStop(0.16, style.getPropertyValue("--pulse"));
-  ink.addColorStop(0.25, style.getPropertyValue("--blue"));
-  ink.addColorStop(0.48, style.getPropertyValue("--accent"));
-  ink.addColorStop(0.68, style.getPropertyValue("--rose"));
-  ink.addColorStop(1, style.getPropertyValue("--art"));
-  ctx.fillStyle = ctx.strokeStyle = ink;
-  for (let y = 0; y < atlas.height; y += line) {
-    for (let i = 0; i < chars.length; i++) {
-      ctx.fillText(chars[i], i * cell, y + 15);
-      ctx.strokeText(chars[i], i * cell, y + 15);
-    }
-  }
-  return atlas.transferToImageBitmap();
-}
-
-function makePortrait(canvas, source) {
-  const chars = [...new Set(symbols + source.replace(/\s/g, ""))];
-  const cells = [];
-  source.split("\n").forEach((row, j) => {
-    // Short runs decode from left to right on independent clocks.
-    let end = 0, period, offset;
-    for (let i = 0; i < row.length; i++) {
-      if (row[i] === " ") continue;
-      if (i >= end) {
-        end = i + 3 + Math.floor(Math.random() * 6);
-        period = 4200 + Math.random() * 3600;
-        offset = Math.random() * period;
-      }
-      const x = i * cell, y = j * line;
-      const depth = (x / canvas.width - (0.28 * y) / canvas.height - 0.13) * 3.2;
-      cells.push({
-        x, y,
-        glyph: chars.indexOf(row[i]),
-        seed: Math.floor(Math.random() * symbols.length),
-        sparse: ".,':-".includes(row[i]),
-        shade: 3 + Math.round(9 * Math.max(0, Math.min(1, depth))),
-        period,
-        offset: offset + (end - i) * 60,
-        hit: -Infinity, gain: 0,
-      });
+function observePage() {
+  if (!("IntersectionObserver" in window)) return;
+  const once = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      observer.unobserve(entry.target);
+      if (!reduce.matches) entry.target.classList.add("seen");
     }
   });
-  return { cells, chars };
+  document.querySelectorAll("section[id], #experience article").forEach((item) => once.observe(item));
+  if ("ResizeObserver" in window) startPortrait(document.querySelector(".portrait"));
 }
 
-async function startPortrait() {
-  const root = document.querySelector(".portrait");
+const clamp = (n) => Math.min(1, Math.max(0, n));
+function ease(n) {
+  const u = clamp(n);
+  return u * u * (3 - 2 * u);
+}
+
+// Keep the expensive portrait texture in the responsive picture, outside the frame loop.
+function makeField(ctx, width, height, x, y, size, dpr, night) {
+  const palette = night ? ["#6cebff", "#9997ff", "#c498ff", "#ffa7e5"] : ["#177da7", "#5346bc", "#7b43c2", "#bf5daf"];
+  const field = document.createElement("canvas");
+  field.width = ctx.canvas.width;
+  field.height = ctx.canvas.height;
+  const bg = field.getContext("2d");
+  bg.scale(dpr, dpr);
+  const { sin, cos, PI } = Math;
+  const small = size < 480;
+  let seed = 36981;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+
+  function glow(c, cx, cy, r, color, alpha) {
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, color);
+    g.addColorStop(1, color + "00");
+    c.globalAlpha = alpha;
+    c.fillStyle = g;
+    c.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+  }
+
+  glow(bg, x, y - .07 * size, size * .61, night ? "#432a96" : "#d6ceff", .56);
+  glow(bg, x - .22 * size, y - .1 * size, size * .38, night ? "#107ca4" : "#7ddff1", .38);
+  glow(bg, x + .18 * size, y - .16 * size, size * .38, night ? "#862799" : "#f1b5ff", .38);
+
+  const stars = [];
+  for (let i = 0; i < (small ? 650 : 1600); i++) {
+    const px = x + (random() - .5) * size * 1.66;
+    const py = random() * height;
+    const r = .35 + random() * 1.6;
+    const alpha = clamp(1 - Math.hypot(px - x, py - y) / size * 1.42) * random();
+    const color = palette[i % 4];
+    if (i % 9 === 0) stars.push({px, py, r, alpha, color});
+    else {
+      bg.fillStyle = color;
+      bg.globalAlpha = alpha;
+      bg.fillRect(px, py, r, r);
+    }
+  }
+
+  // Project two ribbons of dots. The centre is occluded by the static head.
+  const rows = small ? 18 : 30;
+  const columns = small ? 100 : 202;
+  const dots = [];
+  for (let row = 1; row < rows; row++) {
+    const q = row / rows;
+    for (let col = 0; col < columns; col++) {
+      const u = 1.85 * col / columns - .98;
+      const px = x + size * u;
+      if (px < 0 || px > width || Math.abs(u) < .13) continue;
+      const alpha = ease((u + .9) / .5) * ease((.91 - u) / .27) * sin(q * PI) ** .6;
+      if (alpha < .012) continue;
+      const base = .084 + (q - .5) * (.21 + .24 * cos(7.5 * u + .9)) - u * .25;
+      const color = palette[u < 0 ? (q < .65 ? 0 : 1) : (q < .4 ? 2 : 3)];
+      dots.push({px, base, color, alpha, a: 6.4*u + q*1.8, b: 9.5*u + q*1.7, z: 12*u + q*5});
+    }
+  }
+
+  return (t) => {
+    const enter = ease(t / 1470);
+    ctx.clearRect(0, 0, width, height);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(field, 0, 0, width, height);
+    for (const star of stars) {
+      const wave = .5 + .5 * sin(t * .0016 + star.r * 52);
+      ctx.globalAlpha = star.alpha * wave;
+      ctx.fillStyle = star.color;
+      ctx.fillRect(star.px, star.py, star.r, star.r);
+    }
+    for (const r of [.396, .427]) {
+      ctx.globalAlpha = r < .4 ? .23 : .13;
+      ctx.strokeStyle = palette[2];
+      ctx.beginPath();
+      ctx.arc(x, y, (r + .035 * (1-enter)) * size, -.9*PI + t*.00003, .22*PI + t*.00003);
+      ctx.stroke();
+    }
+    for (const [radius, start, color] of [[.396,3.88,0],[.427,5.93,3],[.396,.24,2],[.427,2.51,0]]) {
+      const angle = start + .12 * sin(t*.00048 + start*1.5) - .58*(1-enter);
+      const px = x + cos(angle) * radius * size;
+      const py = y + sin(angle) * radius * size;
+      glow(ctx, px, py, .046 * size, palette[color], .42);
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(px, py, small ? 1.7 : 2.3, 0, 2*PI);
+      ctx.fillStyle = night ? "#eeeeff" : palette[color];
+      ctx.fill();
+    }
+    for (const dot of dots) {
+      const wave = .12 * sin(dot.a + t*.00044) + .058 * cos(dot.b - t*.00048);
+      const py = y + size * (dot.base + wave - .11*(1-enter));
+      const z = .52 + .48 * cos(dot.z - t*.0006);
+      const length = (small ? 1.4 : 1.85) * (.43 + .62*z);
+      ctx.globalAlpha = dot.alpha * (.15 + .64*z) * (.32 + .68*enter);
+      ctx.fillStyle = dot.color;
+      ctx.fillRect(dot.px, py, length, length);
+    }
+  };
+}
+
+function startPortrait(root) {
   const canvas = root.querySelector("canvas");
+  const picture = root.querySelector("picture");
   const ctx = canvas.getContext("2d");
-  if (!ctx || !window.OffscreenCanvas || !window.IntersectionObserver) return;
-  if (!(await document.fonts.load(font).catch(() => [])).length) return;
-  const { cells, chars } = makePortrait(canvas, root.querySelector("pre").textContent);
-  const style = getComputedStyle(root);
-  let atlas, frame, lastDraw = 0, visible = false;
+  if (!ctx) return;
 
-  function draw(now, still = false) {
-    for (const p of cells) {
-      if (still) p.hit = -Infinity;
-      const age = (now + p.offset) % p.period;
-      const elapsed = now - p.hit;
-      const trail = Math.max(0, p.gain - Math.abs(elapsed) / (elapsed < 0 ? 180 : trailDuration));
-      const pulse = still || age >= 950 ? 0 : Math.sin((age * Math.PI) / 950);
-      const light = Math.max(trail, pulse * 0.62);
-      const decode = light > 0.25 && (!p.sparse || trail > 0);
-      const glyph = decode ? (p.seed + Math.floor((trail ? now : age) / 110)) % symbols.length : p.glyph;
-      const tone = Math.round(p.shade * (1 - light));
-      // Most cells are unchanged. Only replace tiles whose appearance changed.
-      const tile = tone * chars.length + glyph;
-      if (!still && tile === p.tile) continue;
-      p.tile = tile;
-      ctx.clearRect(p.x, p.y, cell, line);
-      ctx.drawImage(atlas, glyph * cell, tone * line, cell, line, p.x, p.y, cell, line);
-    }
+  const duration = 3200;
+  const rest = 2480;
+  let elapsed = reduce.matches ? duration : 0;
+  let visible = false, frame = null, last = null, draw, dirty = true;
+  let light = 0, px = 0, py = 0;
+
+  function build() {
+    const box = root.getBoundingClientRect();
+    const face = picture.getBoundingClientRect();
+    if (!box.width || !box.height || !face.width) return;
+    const dpr = Math.min(devicePixelRatio || 1, 1.5, 1600 / Math.max(box.width, box.height));
+    canvas.width = Math.ceil(box.width * dpr);
+    canvas.height = Math.ceil(box.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const x = face.x - box.x + face.width / 2;
+    const y = face.y - box.y + face.height / 2;
+    draw = makeField(ctx, box.width, box.height, x, y, face.width, dpr, dark.matches);
+    dirty = false;
   }
 
   function tick(now) {
-    if (now - lastDraw >= 50) {
-      draw(now);
-      lastDraw = now;
+    frame = null;
+    const dt = last === null ? 0 : now - last;
+    last = now;
+    const redraw = dirty || elapsed < duration;
+    if (dirty) build();
+    if (!draw) return;
+    elapsed = Math.min(duration, elapsed + dt);
+    if (redraw) {
+      // Ease into the final frame without restarting on resize, scroll or a theme change.
+      const t = elapsed < 1760 ? elapsed : rest - 720 * ((duration - elapsed) / 1440) ** 2;
+      draw(t);
+      canvas.hidden = false;
     }
-    frame = requestAnimationFrame(tick);
+    const sweep = Math.sin(Math.PI * clamp(elapsed / 1800));
+    light = Math.max(0, light - dt / 560);
+    if (light > 0 || sweep > .001) {
+      picture.style.setProperty("--x", (light ? px : 50) + "%");
+      picture.style.setProperty("--y", (light ? py : 100 - elapsed / 18) + "%");
+      picture.style.setProperty("--power", Math.max(light * .24, sweep * .18));
+    } else {
+      picture.style.removeProperty("--power");
+    }
+    if (light > 0 || elapsed < duration) frame = requestAnimationFrame(tick);
+    else last = null;
   }
 
   function sync() {
-    cancelAnimationFrame(frame);
-    if (!atlas || !visible || document.hidden || reduced.matches) return;
-    frame = requestAnimationFrame(tick);
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = last = null;
+    if (reduce.matches || !pointer.matches || !visible || document.hidden) {
+      light = 0;
+      picture.style.removeProperty("--power");
+    }
+    if (reduce.matches) elapsed = duration;
+    if (!visible || document.hidden) return;
+    if (reduce.matches || elapsed === duration) {
+      if (dirty) tick(performance.now());
+    } else frame = requestAnimationFrame(tick);
   }
 
-  function reset() {
-    atlas?.close();
-    atlas = makeAtlas(chars, style);
-    canvas.hidden = !atlas;
-    if (atlas) draw(performance.now(), true);
+  function refresh() {
+    dirty = true;
     sync();
   }
 
-  function trace(event) {
-    if (reduced.matches) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) * canvas.width) / rect.width;
-    const y = ((event.clientY - rect.top) * canvas.height) / rect.height;
-    const now = performance.now();
-    for (const p of cells) {
-      // Cells are in row order. Only scan the vertical band around the pointer.
-      if (p.y < y - radius) continue;
-      if (p.y > y + radius) break;
-      const d = ((p.x - x) ** 2 + (p.y - y) ** 2) / radius ** 2;
-      if (d < 1 && (d < 1 - p.gain || now - p.hit > 100)) {
-        p.hit = now + d * 220;
-        p.gain = 1 - d;
-      }
-    }
-  }
-
-  reset();
+  picture.addEventListener("pointermove", (event) => {
+    if (!pointer.matches || reduce.matches || !visible || document.hidden || event.pointerType !== "mouse") return;
+    const rect = picture.getBoundingClientRect();
+    px = 100 * (event.clientX - rect.left) / rect.width;
+    py = 100 * (event.clientY - rect.top) / rect.height;
+    light = 1;
+    if (frame === null) frame = requestAnimationFrame(tick);
+  }, { passive: true });
+  document.addEventListener("visibilitychange", sync);
+  pointer.addEventListener("change", sync);
+  dark.addEventListener("change", refresh);
+  reduce.addEventListener("change", refresh);
+  new ResizeObserver(refresh).observe(root);
   new IntersectionObserver((entries) => {
-    visible = entries.at(-1).isIntersecting;
+    visible = entries[entries.length - 1].isIntersecting;
     sync();
   }).observe(root);
-  document.addEventListener("visibilitychange", sync);
-  reduced.addEventListener("change", reset);
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", reset);
-  canvas.addEventListener("pointermove", trace, { passive: true });
-  canvas.addEventListener("pointerdown", trace, { passive: true });
 }
 
-startPortrait();
-document.fonts.ready.then(startDecoding);
-startTrail();
+observePage();

@@ -25,18 +25,19 @@
     const find = (selector) => doc.querySelector(selector);
     const box = (selector) => find(selector).getBoundingClientRect();
     await doc.fonts.ready;
-    const expected = location.search === "?dark" ? "rgb(14, 14, 18)" : "rgb(255, 255, 255)";
+    const expected = location.search === "?dark" ? "rgb(9, 10, 18)" : "rgb(246, 247, 253)";
     const background = getComputedStyle(doc.documentElement).backgroundColor;
     check(background === expected, `Expected ${expected} background, got ${background}`);
     check(!getComputedStyle(doc.body).getPropertyValue("--legacy"), "Stale CSS");
-    check(doc.documentElement.scrollWidth <= width + 1, "Horizontal overflow");
+    const viewport = () => doc.documentElement.clientWidth;
+    check(doc.documentElement.scrollWidth <= viewport(), "Horizontal overflow");
     check(box("header").height < 128, "Header fills the viewport");
     check(box(".brand").right <= box(".download").left, "Header links overlap");
     check(box("h1").top >= box("header").bottom && box("h1").bottom < height, "Name misplaced");
-    check(box("pre").height > 110 && box("pre").height < 490, "Broken portrait");
+    check(box(".portrait").height > 110 && box(".portrait").height < 820, "Broken portrait");
     if (width === 390) {
-      await checkDecode(doc);
       await checkPortrait(doc);
+      await checkReading(doc);
     }
     check(box(".role").bottom <= box("address").top, "Contacts overlap the title");
     check(box("address").bottom <= box("#skills").top, "Contacts overlap skills");
@@ -54,7 +55,7 @@
     check(sameRow(), "Split social icons");
     for (const link of links) {
       const r = link.getBoundingClientRect();
-      check(r.width >= 43 && r.height >= 43 && r.left >= 0 && r.right <= width + 1, "Clipped or small action");
+      check(r.width >= 43 && r.height >= 43 && r.left >= 0 && r.right <= viewport() + 1, "Clipped or small action");
     }
     check(box(".email").top < height, "Email below the fold");
     for (const link of doc.querySelectorAll("nav a")) {
@@ -63,120 +64,124 @@
     if (width === 320 || width === 609) {
       for (const scale of ["125%", "200%"]) {
         doc.documentElement.style.fontSize = scale;
-        if (doc.documentElement.scrollWidth > width + 1) {
-          const edge = [...doc.body.querySelectorAll("*")].find((el) => el.getBoundingClientRect().right > width + 1);
+        if (doc.documentElement.scrollWidth > viewport() + 1) {
+          const edge = [...doc.body.querySelectorAll("*")].find((el) => el.getBoundingClientRect().right > viewport() + 1);
           throw new Error("Horizontal overflow at " + scale + " near " + (edge?.outerHTML.slice(0, 90) || "text"));
         }
-        check(box(".download").right <= width + 1, "Clipped download at " + scale);
+        check(box(".download").right <= viewport() + 1, "Clipped download at " + scale);
         check(sameRow(), "Split social icons at " + scale);
       }
       doc.documentElement.style.removeProperty("font-size");
     }
+    if (width === 320) {
+      frame.width = 160;
+      check(doc.documentElement.scrollWidth <= viewport(), "Overflow at 200% browser zoom");
+      for (const link of profiles) {
+        const r = link.getBoundingClientRect();
+        check(r.left >= 0 && r.right <= viewport() && r.width >= 44 && r.height >= 44, "Clipped zoomed profile");
+      }
+      frame.width = width;
+    }
     for (const sheet of doc.styleSheets) sheet.disabled = true;
-    check(box("pre").height === 0 && box("h1").top < height, "Unstyled portrait obscures name");
+    check(box(".portrait").height === 0 && box("h1").top < height, "Unstyled portrait obscures name");
   }
 
-  async function checkDecode(doc) {
-    const win = doc.defaultView;
-    const enabled = location.hash === "#motion" && !frame.hasAttribute("sandbox");
-    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-    const title = doc.querySelector("h1");
-    const job = doc.querySelector("#experience article");
-    const text = job.textContent;
-    const height = doc.documentElement.scrollHeight;
-    const targets = [job.querySelector("h3"), job.querySelector(".period"), job.querySelector("p:not(.period)")];
+  function wait(ms) {
+    return new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
+  }
 
-    // Leave the hero completely, then return. Scroll alone should replay the reveal.
-    for (const [anchor, elements] of [[job, targets], [doc.body, [title, doc.querySelector(".download")]]]) {
-      anchor.scrollIntoView();
-      if (enabled) {
-        const ready = () => elements.every((el) => el.dataset.decode === "running" && el.querySelector('.decode[aria-hidden="true"]'));
-        for (let i = 0; i < 40 && !ready(); i++) await wait(25);
-        check(ready(), "Missing decode layer on re-entry");
-        const strip = elements[0].querySelector(".decode");
-        const position = () => win.getComputedStyle(strip).maskPosition;
-        const start = position();
-        // Scrolling with a finger and hiding the browser toolbar must not finish the reveal.
-        strip.parentElement.dispatchEvent(new win.PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
-        win.dispatchEvent(new win.Event("resize"));
-        await wait(400);
-        check(strip.isConnected && position() !== start, "Reveal skipped intermediate frames");
-      } else {
-        await wait(100);
-        check(!doc.querySelector("[data-decode]"), "Unexpected motion");
+  async function checkReading(doc) {
+    const win = doc.defaultView;
+    const elements = [...doc.querySelectorAll("h1, .role, .download, address, nav, #experience article")];
+    const text = elements.map((el) => el.textContent);
+    const height = doc.documentElement.scrollHeight;
+    for (const anchor of [doc.querySelector("#experience"), doc.body]) {
+      anchor.scrollIntoView({ behavior: "instant" });
+      anchor.dispatchEvent(new win.PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
+      win.dispatchEvent(new win.Event("resize"));
+      for (const delay of [0, 100, 350]) {
+        await wait(delay);
+        check(!doc.querySelector(".decode, [data-decode]"), "Unexpected scramble layer");
+        check(elements.every((el, i) => el.textContent === text[i]), "Text changed on scroll");
+        check(doc.documentElement.scrollHeight === height, "Layout shifted on scroll");
+        for (const el of elements) {
+          if (!el.matches("nav")) check(win.getComputedStyle(el).opacity === "1", "Content faded");
+        }
       }
-      check(job.textContent === text && doc.title.startsWith(title.textContent), "Original text changed");
-      check(doc.documentElement.scrollHeight === height, "Layout shifted during reveal");
-      for (let i = 0; i < 50 && doc.querySelector("[data-decode]"); i++) await wait(50);
-      check(!doc.querySelector("[data-decode]"), "Decode layers did not clear");
-      check(!doc.querySelector(".decode"), "Symbols left behind");
+    }
+    check(doc.title.startsWith(doc.querySelector("h1").textContent), "Heading changed");
+    if (!frame.hasAttribute("sandbox")) {
+      const menu = doc.querySelector(".menu");
+      const nav = doc.querySelector("nav");
+      menu.click();
+      check(menu.getAttribute("aria-expanded") === "true" && nav.offsetHeight, "Menu failed to open");
+      doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape" }));
+      check(!nav.offsetHeight && doc.activeElement === menu, "Escape did not restore menu focus");
     }
   }
 
   async function checkPortrait(doc) {
+    const win = doc.defaultView;
     const canvas = doc.querySelector(".portrait canvas");
+    const picture = doc.querySelector("picture");
+    const poster = picture.querySelector("img");
+    const dark = location.search === "?dark";
+    check(poster.naturalWidth && poster.currentSrc.includes(dark ? "signal-dark" : "signal-light"), "Wrong poster");
     check(!doc.querySelector(".portrait button, .portrait video"), "Unexpected player controls");
     if (frame.hasAttribute("sandbox")) {
-      check(canvas.hidden && doc.querySelector("pre").innerText.trim(), "Broken static portrait");
+      check(canvas.hidden && poster.offsetHeight && doc.querySelector("nav").offsetHeight, "Broken no-JS layout");
       return;
     }
-    const win = doc.defaultView;
-    await new Promise((resolve) => win.requestAnimationFrame(resolve));
-    check(!canvas.hidden, "Portrait not ready after fonts loaded");
-    const inView = await new Promise((resolve) => {
-      const observer = new win.IntersectionObserver(([entry]) => {
-        observer.disconnect();
-        resolve(entry.isIntersecting);
-      });
-      observer.observe(canvas);
-    });
-    check(inView, "Portrait outside the viewport");
-
-    // Step the animation directly to test a long interval without waiting.
-    let next;
-    win.requestAnimationFrame = (callback) => {
-      next = callback;
-      return 1;
-    };
-    win.cancelAnimationFrame = () => { next = null; };
-    doc.dispatchEvent(new win.Event("visibilitychange"));
-    const ctx = canvas.getContext("2d");
-    const pixels = () => ctx.getImageData(770, 280, 100, 100).data;
-    const start = pixels();
-    check(start.some(Boolean), "Empty portrait");
+    for (let i = 0; i < 40 && canvas.hidden; i++) await wait(25);
+    check(!canvas.hidden, "Portrait never rendered");
     const rect = canvas.getBoundingClientRect();
-    canvas.dispatchEvent(new win.PointerEvent("pointermove", {
-      clientX: rect.left + (820 * rect.width) / canvas.width,
-      clientY: rect.top + (330 * rect.height) / canvas.height,
-    }));
-    if (location.hash === "#reduced") {
-      check(!next && pixels().every((value, i) => value === start[i]), "Motion with reduced motion enabled");
-      return;
-    }
+    check(rect.top < win.innerHeight && rect.bottom > 0, "Portrait outside viewport");
+    const pixels = () => canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+    const start = pixels();
+    check(start.some(Boolean), "Empty scene");
 
-    check(next, "No animation frame scheduled");
-    const time = win.performance.now();
-    next(time + 75);
-    const violet = (data) => {
-      let count = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] > 128 && data[i + 2] - data[i + 1] > 65) count++;
-      }
-      return count;
+    // Advance the real render loop on a controlled clock; do not leave any callbacks behind.
+    const request = win.requestAnimationFrame;
+    const cancel = win.cancelAnimationFrame;
+    let next;
+    win.requestAnimationFrame = (callback) => { next = callback; return -1; };
+    win.cancelAnimationFrame = (id) => {
+      if (id === -1) next = null;
+      else cancel.call(win, id);
     };
-    const trail = violet(pixels());
-    check(trail > 1200, "Missing violet trace");
-    next(time + 950);
-    check(violet(pixels()) < trail / 2, "Trace did not fade");
-
-    const sample = () => ctx.getImageData(655, 360, 360, 440).data;
-    let previous = sample();
-    for (let ms = 1200; ms <= 9200; ms += 400) {
-      next(time + ms);
-      const current = sample();
-      check(current.some((value, i) => value !== previous[i]), "Portrait stopped at " + ms);
-      previous = current;
+    const step = (ms) => {
+      const render = next;
+      check(render, "Missing frame at " + ms);
+      next = null;
+      render(ms);
+    };
+    const move = (pointerType) => picture.dispatchEvent(new win.PointerEvent("pointermove", {
+      pointerType, clientX: rect.x + rect.width / 2, clientY: rect.y + rect.height / 2,
+    }));
+    doc.dispatchEvent(new win.Event("visibilitychange"));
+    if (location.hash === "#reduced") {
+      move("mouse");
+      check(!next && pixels().every((value, i) => value === start[i]), "Unexpected reduced motion");
+    } else {
+      step(0);
+      step(640);
+      check(pixels().some((value, i) => value !== start[i]), "Missing intermediate frame");
+      step(3350);
+      check(!next, "Automatic motion exceeded its budget");
+      move("touch");
+      check(!next, "Touch started an effect");
+      if (win.matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) {
+        move("mouse");
+        step(3500);
+        check(Number(picture.style.getPropertyValue("--power")) > 0, "Missing pointer response");
+        step(4200);
+        check(!next && !picture.style.getPropertyValue("--power"), "Pointer response did not settle");
+      }
     }
+    win.requestAnimationFrame = request;
+    win.cancelAnimationFrame = cancel;
   }
 
   window.addEventListener("load", async () => {

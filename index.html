@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e0e12" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090a12" />
+    <meta name="theme-color" content="#f6f7fd" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
@@ -18,9 +18,11 @@
     />
     <link rel="canonical" href="https://parsifal.dev/" />
     <link rel="icon" href="assets/mark.svg?v=61dbf95729ee" type="image/svg+xml" />
-    <link rel="preload" href="assets/mono.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="profile.css?v=42b8aa7835b6" />
-    <link rel="stylesheet" href="screen.css?v=1fd9963fe9d7" media="screen" />
+    <link rel="preload" href="assets/dm-bold.woff2?v=e1451146ed61" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/dm-regular.woff2?v=f38836fad962" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/mono.woff2?v=57be6dfa3d6a" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="profile.css?v=3a61b7066ba1" media="print" />
+    <link rel="stylesheet" href="screen.css?v=59347fe69a33" media="screen" />
     <meta property="og:type" content="profile" />
     <meta property="og:url" content="https://parsifal.dev/" />
     <meta property="og:title" content="Andrey Kuranov — Software Engineer · Cybersecurity" />
@@ -31,7 +33,7 @@
     <meta property="og:image" content="https://parsifal.dev/assets/avatar.webp" />
     <meta property="og:image:alt" content="Andrey in profile against a violet sun" />
     <meta name="twitter:card" content="summary" />
-    <script defer src="portrait.js?v=9029c0983355"></script>
+    <script defer blocking="render" src="portrait.js?v=76f3976377dc"></script>
   </head>
   <body itemscope itemtype="https://schema.org/Person">
     <a class="skip" href="#profile">Skip to profile</a>
@@ -40,7 +42,13 @@
         <img src="assets/mark.svg?v=61dbf95729ee" width="36" height="36" alt="" />
         parsifal.dev
       </a>
-      <nav aria-label="Sections">
+      <button type="button" class="menu" aria-label="Menu" aria-controls="sections" aria-expanded="false" hidden>
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 8h18" />
+          <path d="M3 16h18" />
+        </svg>
+      </button>
+      <nav id="sections" aria-label="Sections">
         <a href="#skills">Skills</a>
         <a href="#experience">Experience</a>
         <a href="#education">Education</a>
@@ -66,7 +74,7 @@
             </span>
             <span class="detail">Moscow working hours</span>
           </div>
-          <h1 itemprop="name" translate="no">Andrey Kuranov</h1>
+          <h1 itemprop="name" translate="no">Andrey <span>Kuranov</span></h1>
           <p class="role"><span itemprop="jobTitle">Software Engineer</span> ·&nbsp;Cybersecurity</p>
           <p class="intro-line">I build high-volume payment&nbsp;services with Node.js and TypeScript.</p>
           <address aria-label="Contact and profiles">
@@ -117,105 +125,66 @@
             </span>
           </address>
         </div>
-        <div class="portrait" hidden>
-          <pre role="img" aria-label="Andrey in profile wearing a cap and glasses, drawn in code" translate="no">
-
-
-                                                          :)J??]=[z-
-                                               /   -=:z3E8@MW#MWM#H76Y)+
-                                                  /;JNW8N@@MM%%WM@@%94{{[-
-                      .;                    )  'txz$#WBW8M8WE9MEW88DMMEz1--
-                                           . '?/RFM@B#%@W8SE8##@##%EKDM@W4?-
-                                       .    ?+]AE9$W8D#MW@@%#WM$DW08K%H0WBHx)'
-                                        . =}+:H7@08#W%$M8KW$D%W%#DDW@88$W@N$x-(-
-                               +    :   .;27(883%#NB$@%NWW@NW$WB@BM@NDD8@W0#6J)x
-                                        +9t[TM]9@09$$$@@EW#WMW%#8N@%0@$W@9#88EKX:;
-                                   . .  ?B3T#TFE8#BEM8W9WMN@M@#8D8@#MNW#MNE@9S8EA?=-::;+;+.
-                    { .   ; x.         :z0FR@TAN0N@BN8WN@NW#M@MMBW%MW$@M%%#E%K$#0M%#DH3A427x7/tx.
-                         -      =.     ?H386SJ98%#W#MMWM%%#BM8$%#MW@#0W$###$ME@3@WNW%@886$D8E#%$'
-                    .     /        .- :S8NR0A9E0%#0M#$800W#$MB@#B$$%WM@W8$MM%M0W8$@8K0%$M3EHD$#)
-                                    /'(RN8R4E@@W$%WKB#8M8##NNN@@$#M%@@M#@@@D@888@NH0$8WM3N$#$9+
-                                     /[KW0R%#0D$#W#W@%M##NWWN@MMMM##WB%#NM@%@DMN%MB@##08##F-.
-                                  .   }K8DMDD@8E@#M%M$M@@WMWW#MMBWWW@M#B@WWM%FDSSS6R(=6{;.-
-                            /     . .  =XMMK#M@$NMN8W@NW#8%WWMWWW#W@W##M#@WWMDFYE1zT..] .
-                                   -}  /x0#H6M@M8M%MWW8BMWM#M@M@MW@M%%#%@@#@WRAFR7xT:'
-                                      -:=%#9SW#@$W8WW@%WMW@WBMW@WMW@#WMW$##@#AK8RYt?*.
-                                        -X3%0WMNWBB@%%@$MBMBW@#@M%#WBMW@%%$#97t++):: .+.
-                                       ]6D8#80WW$WBW8%W8@MW%%%M@NM%MN%NWW#%@N%B#HH8W#@@W
-                                       4HW%MMM@@@@@8B@W#@M#M%%#@%WMW8BWM8@M#M0SJx?Y.  +@
-                                     /##%E4?%9@$M%#WWBWNWW#NW@MMWW@%MW%M%BWBM#E4x+Xt  $/
-                                    {%MKR{..#YWMNN$WW#WNMMWMM#%@M@N@N%WMWM@#D%80x:FW::H
-                                   +KM%R? //4SMMWM@@@WB$#B#@B88@##%M%#WW@W###$#Dr:-M%B+
-                                   4##Dt.):/T9W%$$MW%%@WW$@MB##WM8#MBW$MW@%W@K#SKx:3@NMW
-                                    .+:-.. tX%3XNS$%@W#M%WBW@MM#@M#8WM#M##%%$@#E4x:Y#QMW+
-                                           XAW@}%##M%WW@M%$@MWB$M8E@##%%@W%808#E4t:?Q#@D?
-    .      ;   :: ..-   . -    .    .- .?..?x86080%N$B##%@%W#M8#MW#B#W$WD@D%NER6X1;;#8T'
-                   .  ..    . /.(   7 + :;-{Y6X8@@#%WW8#@N@88%BWW@8#BM#W$%W8$8RYxt*J##
-               '   :   -.           .. .../17T9$W%BMMBBWB#M###W888M@WW%#WW@WD%4FxxFH#W.
-                         .[  :   - =.+:.+-A-xY9##MW@MM#@NBM@@W#W@M@%@$M%$W$$0WYxY4K#WX.
-                                    ; x/-S1=1YSM#B@@@WW@W%M@%W##M@%%W#MM#@#@W3%06/:-Y
-               .   .. ?  : ' ' .    ;-}/??xYWDWM@M%@B%@W@MWMMM#N@M#M%N#NMW#WMW@#86RHW(
-                                    ?./(+}9HTAD8%WM#M@MMBNM%DM#EM@MW#@@###N0W3H8E4xx+
-           . /            .     - :.   .--3T9#E#W8M%@#W#@M@WW@W$$M@N##NM#B@NW@$63SS1:
-                                    ? . :?zTX@%W%@MMWW@MMMW@8#@WWWMM#MW@@WW#$WMM#38t/
-                ; ..:';   .      .-  . {-txx(AWBW@%@#@M#WM%W#M@#WW%WWW@BMM@%WW#WW#MMN
-                         .  :   ..  .  ={;Y)x@WW%$MWBM08$0M@M%%WWW#@W8@MMWW@$W#@#MM%X
-                                        ..(?$D3HM@M$%N0W#0M%MM@B%%WWW8WM%%@W@N@WB@WY.
-                                        /. ;Kx-W@%B%DN%W#@#8M%MM@MM8W@$N8//+-:.
-                                  :    ' .t:?2XNK#D@%MD8###M#%%NWNWW%8W?
-                              '= /.: ..:.(49K%8#BDB00@@WM@%@#$W#@MK8004/
-   (        .    ' /  .  }   7:( ' ..t/RDM%N8$BWBWM0N#%@MMWW#@D@W%%M%9;
-                                7'.JJ@$H3@ND#@BWD@8B%88#WB#NWW%@WD%$8::
-            :   (?  ..]   : [ .'?#%09%W0W#$8M$W#8D%#0EMN@@%$END#S883?]}??:
-                        . ..tTT93K@MBD8WN%$#WMMM0%8#M8WWB%W%MWS968xt?1A;+{;='
-  +         .     '-. :  +[TxS4969SMDM80WM@#@W%MM@WDBD8WNM@W888zXX2Jxt331:(7}-'.
-                      ./T#AJH8WS#08W@8@8NM@W%@#BD#M#M@MH##WM@M%t3#4Atx0H37/=J3)-x.:
-                 ') .((#809$WDD@E03SW#$W%WW@%MWW@NW@WWW8W@##ND#E9#928[#S7E8/[1K9J)x:?:
-      ):       .'.-]-J09EM%W$#H#$$N8#W#$BDW@MWBWBB9@MWWWBWB%#HASS9TTX}3SX496[x-19FT)?]).
-  . /         . (?.+xz3$80DM0M0NW8RM09HM88%%W@DD@@%8%%MM@#8##@F@M#TWJ6%3E%##JJ+x43FXztJ(-;
-      '     .    -71xzM#%E#%0DE8W$##R94MM%M@MW$@#SW#W##BM%#WM3XMSSM740W3E23STx?tR3F0KXR6?}{
-             .  ;]}?46SWB@M%%DN@K@$S8E%#W%@DN$0#W@W#WW#%@EMW#EFD%63XF402SH8$R(H7683F3xFRA)[.
-    .' +-?7]   +2]x9xEM@%@EWKD#@%08#F%K$8N0M$@M#E@K%W#@%M6KM@6X#Rz80H%63EHDD9)9YFWDESSJ24??{.
-            .+.F{Xx#x08%KWEMW8WWNMWW4TD33@WW@8#W@3%MW6WBMB@098HK1Az63S0#K$$009zRx4H6%RE1FA(J[
-           /./KxtK6F MW%88W@W#W%#%WNHY#6HEW@###8D#DHWS8W#03A90A$38#F3MR%YxAXH4X9F6FJ%884J4(]x.
-    .  7 ..-'S/(S88FD3W$8K$$W088@@#W84T8WW##%WSH$K8AM80KS36ETFASDKSF30FWKT%A#0A6EYxY #RA7SJ}J.
-     . +.-..J/{=#WXJ6S$MW$#E08#HM%8M$344HE%$D%MN0NSS839%R%RAStFTX$DK30R1S10RSATF%Y{AY4EA492{1J
-   .'   - ;/((:)N#X3 #$S00WE8##@@0WNKHJ%9@W#$MN$38@H$R9H#SSRS2J9S@RF%E9x@3T8A8T 9FJ/17zD43?J:x
-   -  . . :J/:t/03R9F4 899N0H$DM8D$@K4F9SS%$0#8$#89E60938 38DX1z8AHRHR3xS9xHA94126Y ]t1RFSX(t3.
-      - ..-); (z36YS3FSDA4 3S8D%@M0$02zT3%3 #8#00D#DzAR9D 0RK xxFK 1H6K 4Dz3#A#tzR2:]=}66z4J?
-  }   .  .: +}  9#FH3A 9RS S3%3# 9% R6X10K8 K#9SM#FSD F94AA9xYY1T8x1S34x9RA64DYT7x2/  + 42J7xR:
-        :   ;t-4#%6S  4 229 R%#$#RW83A 2  % 9#W%%A$8E2Ax3KD2JAAzAR2RR6R73E3F F ??7t] +//z z?YA;.
-     '  ](-: ? 2  41  x Y24399$N0# 0EAJ1 K9RDES0R2423z X18JFA3741F J4XA J642XF J }?? : . x}-x)
-  . -.: =?x: =  XAR   7  J  6K4  8A FR  AX96K#8H S11JX  xzFx2 4YzYX1   /t 1t  1x?   '.-. J(? { '
-  '.-    '' : 7J J  t  (tt  XRE 4X6 TXx x XX HR64  Jt ))t x J} 12t x 1x{tT   44t ? - ''   /  / '
-  ?;      .. : t  t=[ -/?(tt A 49R 2   x  YRS4 HF 2  7)   22JJx?J(    7+) 7 T J       .- +;  +;
-   ./.;.     x ?/  ==  .-   ?z J1F4zJ   /)xXRzY ztx(  ) -=))7   1      ] 7  t ) - ..          .
-  '  . :.  ' .'-/  ::        77?t    }  ? t   x  1/{     /  (;=/[/: /+    1   / .   .   .: /:
-         . '+. .            }[ {/J?         zT 77?]  -:=;.={-;:: ::;    . } ?  -          ::
-                            . }      .        x?(({       .}  +/: ' .    + / -
-                               .-   .       {             ++ ..         '  + +
-                          :    ? t.    '?;  ;    .       . .-.             '
-                                         :.'  ;            '               ..</pre>
-          <canvas width="1344" height="1280" aria-hidden="true" hidden></canvas>
+        <div class="portrait" role="img" aria-label="Andrey in profile wearing a cap and glasses, drawn in code" hidden>
+          <canvas hidden aria-hidden="true"></canvas>
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="assets/signal-dark.webp?v=ab2887e18b02" />
+            <img src="assets/signal-light.webp?v=94f69a6eb9e6" width="900" height="900" fetchpriority="high" alt="" />
+          </picture>
         </div>
       </div>
 
       <section id="skills">
         <h2>Skills</h2>
         <dl>
-          <dt>Backend</dt>
-          <dd>Node.js, TypeScript, NestJS, Fastify<span class="detail">, Express, WebSockets</span></dd>
-          <dt>Cybersecurity</dt>
-          <dd>
-            Application security, malware analysis, reverse engineering<span class="detail">, DevSecOps</span>
-            <small>(Independent study)</small>
-          </dd>
-          <dt>Data &amp; messaging</dt>
-          <dd>PostgreSQL, Redis, RabbitMQ, ClickHouse<span class="detail">, MongoDB, Kafka</span></dd>
-          <dt>Infrastructure</dt>
-          <dd>Docker, Kubernetes, Terraform<span class="detail">, Helm, Linux</span></dd>
-          <dt>Observability</dt>
-          <dd>OpenTelemetry, Prometheus, Grafana, Kibana<span class="detail">, Elasticsearch</span></dd>
+          <div class="group">
+            <dt>
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16" />
+              </svg>
+              Backend
+            </dt>
+            <dd>Node.js, TypeScript, NestJS, Fastify<span class="detail">, Express, WebSockets</span></dd>
+          </div>
+          <div class="group">
+            <dt>
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2 3.5 5.5v6c0 5 4 8 8.5 10.5 4.5-2.5 8.5-5.5 8.5-10.5v-6zM9 12l2 2 4-4" />
+              </svg>
+              Cybersecurity
+            </dt>
+            <dd>
+              Application security, malware analysis, reverse engineering<span class="detail">, DevSecOps</span>
+              <small>(Independent study)</small>
+            </dd>
+          </div>
+          <div class="group">
+            <dt>
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0" />
+              </svg>
+              Data &amp; messaging
+            </dt>
+            <dd>PostgreSQL, Redis, RabbitMQ, ClickHouse<span class="detail">, MongoDB, Kafka</span></dd>
+          </div>
+          <div class="group">
+            <dt>
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5" />
+              </svg>
+              Infrastructure
+            </dt>
+            <dd>Docker, Kubernetes, Terraform<span class="detail">, Helm, Linux</span></dd>
+          </div>
+          <div class="group">
+            <dt>
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M1 12h5l3-8 5 16 3-8h6" />
+              </svg>
+              Observability
+            </dt>
+            <dd>OpenTelemetry, Prometheus, Grafana, Kibana<span class="detail">, Elasticsearch</span></dd>
+          </div>
         </dl>
       </section>
 

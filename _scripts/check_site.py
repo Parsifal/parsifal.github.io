@@ -32,6 +32,19 @@ def asset(url):
     return path
 
 
+def versioned_url(path, source):
+    version = hashlib.sha256(source.read_bytes()).hexdigest()[:12]
+    return f"{path}?v={version}"
+
+
+def versioned_css(css):
+    def replace(match):
+        path = asset(match[1])
+        return match[0].replace(match[1], versioned_url(path, path))
+
+    return re.sub(r'url\(["\x27]?([^"\x27)]+)', replace, css)
+
+
 class Portfolio(HTMLParser):
     """Collect the printable profile separately from navigation and the decorative portrait."""
 
@@ -58,7 +71,7 @@ class Portfolio(HTMLParser):
         if "id" in attrs:
             require(attrs["id"] not in self.ids, "Duplicate HTML id")
             self.ids.add(attrs["id"])
-        resource = attrs.get("src")
+        resource = attrs.get("srcset" if tag == "source" else "src")
         if tag == "link" and attrs.get("rel") == "canonical":
             self.canonical.append(attrs["href"])
         elif tag == "link":
@@ -139,14 +152,13 @@ class Portfolio(HTMLParser):
             else:
                 path = source = asset(url)
             if path.suffix == ".css":
-                for dep in re.findall(r'url\(["\x27]?([^"\x27)]+)', path.read_text(encoding="utf-8")):
-                    asset(dep)
-            if path.suffix not in {".css", ".js", ".pdf", ".svg"}:
+                css = path.read_text(encoding="utf-8")
+                require(css == versioned_css(css), f"Outdated URLs in {path}. Run make assets.")
+            if tag.startswith("<meta") or path.suffix not in {".css", ".js", ".pdf", ".svg", ".woff2", ".webp"}:
                 continue
-            version = hashlib.sha256(source.read_bytes()).hexdigest()[:12]
-            current = f"{path}?v={version}"
+            current = versioned_url(path, source)
             if url != current:
-                pattern = rf"""(\s(?:href|src)\s*=\s*)(["']){re.escape(url)}\2"""
+                pattern = rf"""(\s(?:href|src|srcset)\s*=\s*)(["']){re.escape(url)}\2"""
                 updated, count = re.subn(pattern, rf"\1\g<2>{current}\2", tag)
                 require(count == 1, f"Quote the asset URL: {url}")
                 html = html.replace(tag, updated)
@@ -159,6 +171,14 @@ def main():
     args = parser.parse_args()
     page = Portfolio(PAGE.read_text(encoding="utf-8"))
     page.check()
+    if args.update_assets:
+        for url in page.files.values():
+            path = local_path(url)
+            if path.suffix == ".css":
+                css = path.read_text(encoding="utf-8")
+                updated = versioned_css(css)
+                if css != updated:
+                    path.write_text(updated, encoding="utf-8")
     updated = page.versioned_html()
     if updated != page.html:
         require(args.update_assets, "Outdated asset URLs. Run make assets.")
