@@ -58,9 +58,13 @@
       check(r.width >= 43 && r.height >= 43 && r.left >= 0 && r.right <= viewport() + 1, "Clipped or small action");
     }
     check(box(".email").top < height, "Email below the fold");
-    if (width === 390) {
-      check(box(".email").bottom < height, "Email clipped on a phone");
+    if (width === 390 || height <= 430) {
+      check(box(".email").bottom <= height, "Email clipped on a phone");
       check(box(".profiles").top < box(".email").bottom, "Phone contacts wrap too soon");
+    }
+    if (height <= 430) {
+      check(box("picture").left > box("h1").right, "Landscape portrait overlaps the name");
+      check(box(".status").top >= box("header").bottom, "Header obscures availability");
     }
     const navigation = doc.querySelectorAll("nav a");
     for (const link of navigation) check(doc.querySelector(link.hash).getBoundingClientRect().height > 20, "Empty section");
@@ -116,12 +120,16 @@
     const elements = [...doc.querySelectorAll("h1, .role, .download, address, nav, #experience article")];
     const text = elements.map((el) => el.textContent);
     const height = doc.documentElement.scrollHeight;
-    for (const anchor of [doc.querySelector("#experience"), doc.body]) {
+    for (const anchor of [doc.querySelector("#experience"), doc.querySelector("#education"), doc.body]) {
       anchor.scrollIntoView({ behavior: "instant" });
       anchor.dispatchEvent(new win.PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
       win.dispatchEvent(new win.Event("resize"));
       for (const delay of [0, 100, 350]) {
         await wait(delay);
+        if (delay && !frame.hasAttribute("sandbox")) {
+          const current = doc.querySelector('nav a[aria-current="location"]');
+          check(anchor.id ? current?.hash === "#" + anchor.id : !current, "Stale section marker");
+        }
         check(!doc.querySelector(".decode, [data-decode]"), "Unexpected scramble layer");
         check(elements.every((el, i) => el.textContent === text[i]), "Text changed on scroll");
         check(doc.documentElement.scrollHeight === height, "Layout shifted on scroll");
@@ -205,6 +213,7 @@
       check(getComputedStyle(document.body).getPropertyValue("--legacy"), "Cache did not warm up");
       const sizes = [
         [320, 640], [360, 690], [385, 800], [390, 844], [430, 932], [609, 900], [768, 1024],
+        [568, 320], [667, 375], [844, 320], [844, 390], [932, 430],
         [880, 768], [881, 768], [1024, 768], [1280, 720], [1440, 900],
       ];
       for (const [width, height] of sizes) await visit(width, height);

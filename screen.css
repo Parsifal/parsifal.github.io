@@ -122,6 +122,10 @@ header {
 .brand img { width: 1.55em; height: auto; }
 nav { gap: .2rem; color: var(--sub); font-size: .925rem; }
 nav a { display: grid; align-items: center; padding-inline: .85rem; border-radius: 28px; }
+nav a[aria-current] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
 .download, .menu { background: var(--wash); border-radius: 30px; }
 .download, .email { font-weight: 700; letter-spacing: -.02em; gap: .6rem; }
 .download { padding-inline: 1.15rem; font-size: .9rem; }
@@ -254,14 +258,15 @@ small { color: var(--muted); font-size: .9em; }
   align-items: baseline;
   gap: .55rem 1rem;
   padding-left: 2.1rem;
-  margin-bottom: 3.6rem;
+  --entry-gap: 3.6rem;
+  margin-bottom: var(--entry-gap);
 }
 #experience article:last-child { margin-bottom: 0; }
 article:not(:last-child)::before {
   content: "";
   position: absolute;
   top: 1rem;
-  bottom: -4.6rem;
+  bottom: calc(-1rem - var(--entry-gap));
   left: 5px;
   border-left: 1px solid var(--line);
 }
@@ -286,17 +291,22 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
 .languages span { display: block; margin-top: .25rem; }
 
 @media (hover: hover) {
-  nav a:hover, .profiles a:hover { background: var(--wash); color: var(--ink); }
+  nav a:not([aria-current]):hover, .profiles a:hover { background: var(--wash); color: var(--ink); }
   .menu:hover, .download:hover { color: var(--accent); }
-  .email:hover { transform: translateY(-2px); box-shadow: 0 6px 30px color-mix(in srgb, var(--violet) 20%, transparent); }
+  .email:hover { box-shadow: 0 6px 30px color-mix(in srgb, var(--violet) 20%, transparent); }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   html { scroll-behavior: smooth; }
   body::before { transition: opacity .24s; }
   a, .menu, .menu path { transition: color .18s, background-color .18s, transform .2s, box-shadow .2s; }
+  @media (hover: hover) {
+    .email:hover, .profiles a:hover { transform: translateY(-2px); }
+  }
+  .menu:active, .download:active, .email:active, .profiles a:active { transform: scale(.97); }
   @keyframes appear { from { opacity: 0; } }
   @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
-  .portrait canvas:not([hidden]) { animation: appear .42s ease-out; }
+  .portrait canvas { transition: opacity .42s ease-out; }
+  @starting-style { .portrait canvas { opacity: 0; } }
   .js .menu[aria-expanded="true"] + nav { animation: unfold .18s ease-out; }
   @media (scripting: enabled) {
     .portrait canvas[hidden] + picture img { animation: appear .25s .4s backwards; }
@@ -310,6 +320,7 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
   .download, .email, button { border: 1px solid ButtonText; }
   .email { background: Canvas; }
   article::after { border-color: CanvasText; }
+  nav a[aria-current] { text-decoration: underline; }
 }
 
 @container (max-width: 73rem) {
@@ -354,7 +365,7 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
   }
   nav a { padding-inline: 0; }
   .js nav a { -webkit-tap-highlight-color: transparent; flex: 1 0 auto; border-radius: 22px; outline-offset: -3px; }
-  .js nav a:active, .js nav a:focus-visible { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .js nav a:active, .js nav a:focus-visible { background: var(--wash); }
   @media (scripting: none) {
     header { position: relative; padding-inline: 1.4rem; }
     .portrait { margin-top: -2.75rem; }
@@ -389,14 +400,41 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
   .group { display: block; padding-block: 1.1rem; }
   dt { font-size: 1.1rem; gap: .7rem; }
   dd { margin-top: .32rem; font-size: 1rem; }
-  #experience article { grid-template-columns: minmax(0, 1fr); margin-bottom: 2.6rem; gap: .4rem; }
-  #experience article:not(:last-child)::before { bottom: -3.6rem; }
+  #experience article { grid-template-columns: minmax(0, 1fr); --entry-gap: 2.6rem; gap: .4rem; }
   .period { grid-row: 1; }
   article::after { top: .43rem; }
   article p:not(.period), .education p { font-size: 1rem; }
   .education p { flex-direction: column; }
   .languages { display: grid; gap: 1rem; justify-content: stretch; }
   .languages p { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: 1.12rem; }
+}
+/* Short, wide screens can fit the whole introduction next to the portrait. */
+@media (max-height: 36rem), (max-width: 55rem) and (min-aspect-ratio: 6/5) {
+  @container (min-width: 34rem) {
+    header { top: 10px; }
+    .hero { min-height: 100svh; padding: 0; }
+    .intro { width: min(91%, 66rem); padding-block: clamp(4.5rem, 21svh, 5rem) 1rem; }
+    .status { flex-direction: column; align-items: start; gap: .16rem; font-size: .7rem; }
+    h1 { font-size: clamp(2.2rem, min(5.65vw, 13svh), 4.25rem); margin-top: .25em; }
+    .role { font-size: clamp(1rem, min(2.32vw, 6svh), 1.65rem); }
+    .intro .intro-line { max-width: min(37ch, 54%); margin-top: .75rem; font-size: clamp(1rem, 1.75vw, 1.15rem); }
+    address { gap: .55rem; margin-top: 1rem; }
+    .email { font-size: .9rem; min-height: 44px; padding: .5rem .82rem; }
+    .profiles { gap: 0; }
+    .portrait { position: absolute; height: auto; }
+    .portrait::after { display: block; }
+    .portrait picture { left: min(78%, 50% + 19rem); top: 59%; width: min(42cqw, 82cqh); }
+    @media (max-height: 22rem) {
+      .intro { padding-block: 4.5rem .5rem; }
+      .intro .intro-line { margin-top: .5rem; font-size: 1rem; }
+      address { margin-top: .6rem; }
+    }
+    @container (max-width: 39rem) {
+      address { gap: .2rem; }
+      .email { padding-inline: .5rem; }
+      .portrait picture { left: 80%; width: 39cqw; }
+    }
+  }
 }
 @container (min-width: 360px) and (max-width: 26rem) {
   .intro address { max-width: none; width: calc(100% + 12px); justify-content: space-between; }
@@ -418,16 +456,15 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
 @container (max-width: 19rem) {
   body::before { display: none; }
   header { position: relative; justify-content: center; margin-bottom: .5rem; }
-  .brand { margin-right: 0; font-size: .74rem; }
+  .brand { margin-right: 0; font-size: .74rem; flex-basis: 100%; }
   nav { font-size: .82rem; }
   .js nav { flex-direction: column; align-items: stretch; }
   .role { font-size: .95rem; }
-  .intro .intro-line { overflow-wrap: anywhere; }
+  .portrait { margin-top: -2rem; }
 }
 /* At 200% zoom on a 320px screen, four 44px targets no longer fit in one row. */
 @container (max-width: 207px) {
   .profiles { display: grid; grid-template-columns: repeat(2, 44px); }
-  .email { padding-inline: .6rem; }
   .email svg { display: none; }
   h2 { font-size: 13vw; }
   h3, dt { font-size: 1rem; }
