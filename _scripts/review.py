@@ -10,7 +10,7 @@ from pathlib import Path
 from threading import Thread
 from time import monotonic
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 @contextmanager
@@ -78,15 +78,31 @@ def sample(browser, root, width, current):
         if current:
             stopped(page)
             if width == 390:
-                page.locator(".menu").tap()
+                menu = page.locator(".menu")
+                menu.tap()
+                page.set_viewport_size(dict(width=1024, height=768))
+                expect(menu).to_be_hidden()
+                expect(menu).to_have_attribute("aria-expanded", "false")
+                page.set_viewport_size(size)
+                expect(page.locator("nav")).to_be_hidden()
+                menu.tap()
                 page.locator("nav a").first.tap()
-                assert page.locator(".menu").get_attribute("aria-expanded") == "false"
+                expect(page).to_have_url(url + "#skills")
+                expect(menu).to_have_attribute("aria-expanded", "false")
+                expect(page.locator(".portrait")).not_to_be_in_viewport()
                 page.set_viewport_size(dict(width=844, height=390))
                 page.set_viewport_size(dict(width=390, height=760))
-                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            page.reload()
-            page.wait_for_timeout(280)
-            assert page.evaluate("draws > 1")
+                assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+            # Reload would restore the Skills fragment and leave the portrait offscreen.
+            page.goto(url)
+            expect(page).to_have_url(url)
+            expect(page.locator(".portrait")).to_be_in_viewport()
+            expect(page.locator("canvas")).to_be_visible()
+            first = page.evaluate("draws")
+            deadline = monotonic() + 3
+            while monotonic() < deadline and page.evaluate("draws") == first:
+                page.wait_for_timeout(25)
+            assert page.evaluate("draws") > first, "The entrance did not advance"
             page.evaluate("scrollTo({top:document.body.scrollHeight,behavior:'instant'})")
             stopped(page)
             page.emulate_media(color_scheme="light", reduced_motion="reduce")

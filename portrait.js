@@ -17,6 +17,10 @@ document.addEventListener("keydown", (event) => {
     menu.focus();
   }
 });
+// A mobile menu must not reopen when returning from the desktop layout.
+window.addEventListener("resize", () => {
+  if (menu.getAttribute("aria-expanded") === "true" && !menu.getClientRects().length) setMenu(false);
+});
 const pinHeader = () => header.classList.toggle("pinned", scrollY > 1);
 pinHeader();
 window.addEventListener("scroll", pinHeader, { passive: true });

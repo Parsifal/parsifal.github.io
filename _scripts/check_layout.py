@@ -65,7 +65,7 @@ def check_browser(command, label):
 
 def test_theme(chrome, origin, dark):
     with TemporaryDirectory() as profile:
-        flags = [chrome, "--headless", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={profile}"]
+        flags = [chrome, "--headless", "--disable-gpu", f"--user-data-dir={profile}"]
         if dark:
             # Headless Shell ignores --force-dark-mode unless Blink also gets the preference.
             flags.extend(["--force-dark-mode", "--blink-settings=preferredColorScheme=0"])
@@ -77,6 +77,8 @@ def test_theme(chrome, origin, dark):
 
         if not (preview := os.getenv("PREVIEW_DIR")):
             return
+        # Exercise classic scrollbars in the checks above. Hide them only for screenshots.
+        flags.append("--hide-scrollbars")
         folder = Path(preview).resolve()
         folder.mkdir(parents=True, exist_ok=True)
         name = "dark" if dark else "home"

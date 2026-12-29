@@ -91,10 +91,11 @@ header {
   justify-content: space-between;
   gap: 1rem;
 }
+/* Use the root container's available width, excluding classic scrollbars. */
 header::before {
   content: "";
   position: absolute;
-  inset: 0 calc(50% - 50vw);
+  inset: 0 calc(50% - 50cqw);
   background: var(--paper);
   z-index: -1;
 }
@@ -161,7 +162,7 @@ address { font-style: normal; margin-top: 2rem; gap: 1.35rem; flex-wrap: wrap; }
 .portrait {
   display: grid;
   position: absolute;
-  inset: 0 calc(50% - 50vw) 0 40%;
+  inset: 0 calc(50% - 50cqw) 0 40%;
   overflow: clip;
   container-type: size;
   mask-image: linear-gradient(to right, transparent, black 18%);
@@ -186,7 +187,13 @@ address { font-style: normal; margin-top: 2rem; gap: 1.35rem; flex-wrap: wrap; }
   z-index: -1;
 }
 .portrait img { display: block; height: auto; width: 100%; position: relative; pointer-events: none; }
-.portrait canvas { position: absolute; width: 100%; height: 100%; pointer-events: none; }
+.portrait canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, black 9%, black 80%, transparent);
+}
 .portrait canvas:not([hidden]) + picture { background: none; }
 .portrait canvas:not([hidden]) + picture::before { content: none; }
 
@@ -307,8 +314,8 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font-siz
     grid-row: 1;
     position: relative;
     inset: auto;
-    width: 100vw;
-    margin-inline: calc(50% - 50vw);
+    width: 100cqw;
+    margin-inline: calc(50% - 50cqw);
     height: min(46svh, 28rem, 80vw);
     mask-image: none;
   }
@@ -352,8 +359,9 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font-siz
 }
 @container (max-width: 24rem) {
   header, section, .hero { width: calc(100% - 2rem); }
-  .brand { font-size: .81rem; }
-  .download { font-size: .75rem; padding-inline: .65rem; }
+  header { column-gap: .125rem; }
+  .brand { font-size: .8rem; gap: .25rem; }
+  .download { font-size: .75rem; padding-inline: .5rem; gap: .3em; }
   .role { font-size: .98rem; }
   .portrait { height: min(29svh, 66vw); }
   address { gap: .3rem; margin-top: 1rem; }
@@ -375,7 +383,6 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font-siz
   background: radial-gradient(circle at var(--x,50%) var(--y,50%), #a393ff, transparent 25%);
   opacity: var(--power,0);
 }
-.portrait canvas { mask-image: linear-gradient(transparent, black 9%, black 80%, transparent); }
 
 /* At 200% zoom on a 320px screen, four 44px targets no longer fit in one row. */
 @container (max-width: 207px) {

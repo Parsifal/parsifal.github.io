@@ -29,7 +29,8 @@
     const background = getComputedStyle(doc.documentElement).backgroundColor;
     check(background === expected, `Expected ${expected} background, got ${background}`);
     check(!getComputedStyle(doc.body).getPropertyValue("--legacy"), "Stale CSS");
-    check(doc.documentElement.scrollWidth <= width + 1, "Horizontal overflow");
+    const viewport = () => doc.documentElement.clientWidth;
+    check(doc.documentElement.scrollWidth <= viewport(), "Horizontal overflow");
     check(box("header").height < 128, "Header fills the viewport");
     check(box(".brand").right <= box(".download").left, "Header links overlap");
     check(box("h1").top >= box("header").bottom && box("h1").bottom < height, "Name misplaced");
@@ -54,7 +55,7 @@
     check(sameRow(), "Split social icons");
     for (const link of links) {
       const r = link.getBoundingClientRect();
-      check(r.width >= 43 && r.height >= 43 && r.left >= 0 && r.right <= width + 1, "Clipped or small action");
+      check(r.width >= 43 && r.height >= 43 && r.left >= 0 && r.right <= viewport() + 1, "Clipped or small action");
     }
     check(box(".email").top < height, "Email below the fold");
     for (const link of doc.querySelectorAll("nav a")) {
@@ -63,26 +64,32 @@
     if (width === 320 || width === 609) {
       for (const scale of ["125%", "200%"]) {
         doc.documentElement.style.fontSize = scale;
-        if (doc.documentElement.scrollWidth > width + 1) {
-          const edge = [...doc.body.querySelectorAll("*")].find((el) => el.getBoundingClientRect().right > width + 1);
+        if (doc.documentElement.scrollWidth > viewport() + 1) {
+          const edge = [...doc.body.querySelectorAll("*")].find((el) => el.getBoundingClientRect().right > viewport() + 1);
           throw new Error("Horizontal overflow at " + scale + " near " + (edge?.outerHTML.slice(0, 90) || "text"));
         }
-        check(box(".download").right <= width + 1, "Clipped download at " + scale);
+        check(box(".download").right <= viewport() + 1, "Clipped download at " + scale);
         check(sameRow(), "Split social icons at " + scale);
       }
       doc.documentElement.style.removeProperty("font-size");
     }
     if (width === 320) {
       frame.width = 160;
-      check(doc.documentElement.scrollWidth <= 160, "Overflow at 200% browser zoom");
+      check(doc.documentElement.scrollWidth <= viewport(), "Overflow at 200% browser zoom");
       for (const link of profiles) {
         const r = link.getBoundingClientRect();
-        check(r.left >= 0 && r.right <= 160 && r.width >= 44 && r.height >= 44, "Clipped zoomed profile");
+        check(r.left >= 0 && r.right <= viewport() && r.width >= 44 && r.height >= 44, "Clipped zoomed profile");
       }
       frame.width = width;
     }
     for (const sheet of doc.styleSheets) sheet.disabled = true;
     check(box(".portrait").height === 0 && box("h1").top < height, "Unstyled portrait obscures name");
+  }
+
+  function wait(ms) {
+    return new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
   }
 
   async function checkReading(doc) {
@@ -95,7 +102,7 @@
       anchor.dispatchEvent(new win.PointerEvent("pointerdown", { pointerType: "touch", bubbles: true }));
       win.dispatchEvent(new win.Event("resize"));
       for (const delay of [0, 100, 350]) {
-        await new Promise((resolve) => setTimeout(resolve, delay));
+        await wait(delay);
         check(!doc.querySelector(".decode, [data-decode]"), "Unexpected scramble layer");
         check(elements.every((el, i) => el.textContent === text[i]), "Text changed on scroll");
         check(doc.documentElement.scrollHeight === height, "Layout shifted on scroll");
@@ -127,7 +134,7 @@
       check(canvas.hidden && poster.offsetHeight && doc.querySelector("nav").offsetHeight, "Broken no-JS layout");
       return;
     }
-    for (let i = 0; i < 40 && canvas.hidden; i++) await new Promise((resolve) => setTimeout(resolve, 25));
+    for (let i = 0; i < 40 && canvas.hidden; i++) await wait(25);
     check(!canvas.hidden, "Portrait never rendered");
     const rect = canvas.getBoundingClientRect();
     check(rect.top < win.innerHeight && rect.bottom > 0, "Portrait outside viewport");
