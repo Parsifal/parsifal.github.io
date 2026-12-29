@@ -67,9 +67,15 @@
       check(box(".status").top >= box("header").bottom, "Header obscures availability");
     }
     const navigation = doc.querySelectorAll("nav a");
-    for (const link of navigation) check(doc.querySelector(link.hash).getBoundingClientRect().height > 20, "Empty section");
+    check(navigation.length === 3, "Missing section link");
+    for (const link of navigation) {
+      const section = doc.getElementById(link.hash.slice(1));
+      check(section?.querySelector("h2")?.textContent.trim() === link.textContent.trim(), "Wrong section link");
+      check(section.getBoundingClientRect().height > 20, "Empty section");
+    }
     if (width <= 880 && !frame.hasAttribute("sandbox")) {
       const menu = find(".menu");
+      check(doc.getElementById(menu.getAttribute("aria-controls")) === find("nav"), "Wrong menu target");
       const button = box(".menu");
       check(button.width >= 44 && button.height >= 44, "Small menu button");
       check(button.left >= box(".download").right + 8 && button.right <= box("header").right, "Menu spacing");

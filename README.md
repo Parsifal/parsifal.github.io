@@ -12,7 +12,7 @@ readback, the picture stays visible and the page works with native links.
 ## Development
 
 Use Python 3.10+ and Make. Printing and layout checks use Chrome or Chromium (`CHROME=/path/to/chrome`).
-PDF checks need `pdfinfo` and `pdftotext` from Poppler.
+PDF checks need `pdfinfo`, `pdftotext` and `pdftohtml` from Poppler.
 
 - `make serve` previews the site at [localhost](http://127.0.0.1:8000/).
 - `make assets` refreshes versioned asset URLs.
@@ -22,8 +22,9 @@ PDF checks need `pdfinfo` and `pdftotext` from Poppler.
 - `python3 -B _scripts/test_checks.py` runs the regression tests.
 
 For a separate proof, run `make pdf PDF=proof.pdf` and compare it with `python3 -B _scripts/check_pdf.py proof.pdf`.
-The comparison checks text and contact link order. The PR preview also checks that the committed PDF
-changed whenever `profile.css` changed, including edits that leave the text intact.
+The comparison checks the text and the address under each clickable contact label. When `profile.css`
+changes, the PR preview compares the PDFs linked by both revisions, even across a rename.
+If a failed HTML update also prevents restoring the previous CV, `make pdf` reports the path to its backup.
 Use `make layout PREVIEW_DIR=previews` for screenshots. Each PR keeps previews and a PDF for seven days.
 
 [MIT](LICENSE) · [JetBrains Mono license](assets/OFL.txt)
