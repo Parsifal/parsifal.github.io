@@ -109,9 +109,9 @@ header.pinned::before {
 .brand img { width: 1.85em; height: auto; }
 nav { gap: clamp(1.4rem, 3vw, 3rem); color: var(--sub); font-size: .97rem; }
 nav a { display: grid; align-items: center; }
+.download, .menu { border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent); }
 .download, .email { font-weight: 700; letter-spacing: -.025em; gap: .65rem; border-radius: 100px; }
 .download {
-  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
   padding: .6em 1.35em;
   font-size: .93rem;
 }
@@ -206,7 +206,7 @@ section {
 }
 section::before {
   content: "";
-  width: 6rem;
+  width: min(6rem, 100%);
   height: 1px;
   position: absolute;
   top: -1px;
@@ -267,7 +267,7 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font-siz
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   html { scroll-behavior: smooth; }
-  a, .menu path { transition: color .18s, background-color .18s, transform .2s; }
+  a, .menu, .menu path { transition: color .18s, background-color .18s, transform .2s; }
   @keyframes grow { from { transform: scaleX(.12); } }
   @keyframes settle { from { opacity: .45; transform: translateY(8px); } }
   section.seen::before { animation: grow .45s cubic-bezier(.2,.7,.2,1); }
@@ -291,9 +291,10 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font-siz
 }
 @container (max-width: 55rem) {
   header, section, .hero { width: min(92%, calc(100% - 2.5rem)); }
-  header { min-height: 4.25rem; flex-wrap: wrap; gap: .35rem; }
+  header { min-height: 4.25rem; flex-wrap: wrap; gap: .625rem; }
   .brand { margin-right: auto; }
-  .js .menu { display: grid; order: 2; place-items: center; width: 44px; height: 44px; margin-right: -.5rem; }
+  .js .menu { display: grid; order: 2; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+  .menu[aria-expanded="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
   .menu path { transform-origin: center; }
   .menu[aria-expanded="true"] path:first-child { transform: rotate(45deg) translateY(4px); }
   .menu[aria-expanded="true"] path:last-child { transform: rotate(-45deg) translateY(-4px); }
@@ -303,12 +304,17 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font-siz
     display: flex;
     position: absolute;
     top: 100%;
-    padding: .8rem 1rem;
+    right: 0;
+    max-width: 26rem;
+    gap: 0;
+    padding: 5px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 28px;
     background: var(--paper);
-    box-shadow: 0 14px 45px #1112;
+    box-shadow: 0 8px 28px #10132614;
   }
+  .js nav a { flex: 1 0 auto; border-radius: 22px; outline-offset: -3px; }
+  .js nav a:active, .js nav a:focus-visible { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .hero { grid-template-columns: 100%; min-height: auto; padding-bottom: 3rem; }
   .portrait {
     grid-row: 1;
@@ -359,7 +365,7 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font-siz
 }
 @container (max-width: 24rem) {
   header, section, .hero { width: calc(100% - 2rem); }
-  header { column-gap: .125rem; }
+  header { column-gap: .5rem; }
   .brand { font-size: .8rem; gap: .25rem; }
   .download { font-size: .75rem; padding-inline: .5rem; gap: .3em; }
   .role { font-size: .98rem; }
@@ -367,11 +373,14 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font-siz
   address { gap: .3rem; margin-top: 1rem; }
   .intro-line { margin-top: .5rem; font-size: .96rem; }
 }
+@container (width < 20rem) {
+  .download svg { display: none; }
+}
 @container (max-width: 19rem) {
   header { position: relative; justify-content: center; }
   .brand { margin-right: 0; font-size: .74rem; }
-  .download svg { display: none; }
   nav { font-size: .82rem; }
+  .js nav { flex-direction: column; align-items: stretch; }
   .intro-line { overflow-wrap: anywhere; }
 }
 .portrait picture::after {

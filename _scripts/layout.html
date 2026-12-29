@@ -58,8 +58,23 @@
       check(r.width >= 43 && r.height >= 43 && r.left >= 0 && r.right <= viewport() + 1, "Clipped or small action");
     }
     check(box(".email").top < height, "Email below the fold");
-    for (const link of doc.querySelectorAll("nav a")) {
-      check(doc.querySelector(link.hash).getBoundingClientRect().height > 20, "Empty section");
+    const navigation = doc.querySelectorAll("nav a");
+    for (const link of navigation) check(doc.querySelector(link.hash).getBoundingClientRect().height > 20, "Empty section");
+    if (width <= 880 && !frame.hasAttribute("sandbox")) {
+      const menu = find(".menu");
+      const button = box(".menu");
+      check(button.width >= 44 && button.height >= 44, "Small menu button");
+      check(button.left >= box(".download").right + 8 && button.right <= box("header").right, "Menu spacing");
+      menu.click();
+      const panel = box("nav");
+      check(panel.top >= button.bottom && Math.abs(panel.right - button.right) < 1, "Misaligned menu");
+      check(menu.getAttribute("aria-expanded") === "true" && panel.height, "Menu failed to open");
+      for (const link of navigation) {
+        const r = link.getBoundingClientRect();
+        check(r.width >= 44 && r.height >= 44 && r.left >= panel.left && r.right <= panel.right, "Menu target");
+      }
+      doc.dispatchEvent(new doc.defaultView.KeyboardEvent("keydown", { key: "Escape" }));
+      check(!box("nav").height && doc.activeElement === menu, "Escape did not restore menu focus");
     }
     if (width === 320 || width === 609) {
       for (const scale of ["125%", "200%"]) {
@@ -112,14 +127,6 @@
       }
     }
     check(doc.title.startsWith(doc.querySelector("h1").textContent), "Heading changed");
-    if (!frame.hasAttribute("sandbox")) {
-      const menu = doc.querySelector(".menu");
-      const nav = doc.querySelector("nav");
-      menu.click();
-      check(menu.getAttribute("aria-expanded") === "true" && nav.offsetHeight, "Menu failed to open");
-      doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape" }));
-      check(!nav.offsetHeight && doc.activeElement === menu, "Escape did not restore menu focus");
-    }
   }
 
   async function checkPortrait(doc) {

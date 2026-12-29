@@ -80,6 +80,10 @@ def sample(browser, root, width, current):
             if width == 390:
                 menu = page.locator(".menu")
                 menu.tap()
+                expect(page.locator("nav")).to_be_visible()
+                page.locator(".location").tap()
+                expect(menu).to_have_attribute("aria-expanded", "false")
+                menu.tap()
                 page.set_viewport_size(dict(width=1024, height=768))
                 expect(menu).to_be_hidden()
                 expect(menu).to_have_attribute("aria-expanded", "false")
