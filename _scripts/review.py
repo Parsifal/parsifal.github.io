@@ -43,6 +43,13 @@ window.reading = () => [...document.querySelectorAll(
 """
 
 
+def expect_redraw(page, previous):
+    deadline = monotonic() + 3
+    while monotonic() < deadline and page.evaluate("draws") == previous:
+        page.wait_for_timeout(25)
+    assert page.evaluate("draws") > previous, "No new canvas frame"
+
+
 def stopped(page):
     page.wait_for_timeout(160)
     count = page.evaluate("draws")
@@ -80,7 +87,7 @@ def sample(browser, root, width, current):
             if width == 1440:
                 count = page.evaluate("draws")
                 page.locator("picture").hover()
-                page.wait_for_function("draws > " + str(count))
+                expect_redraw(page, count)
                 page.wait_for_timeout(650)
                 stopped(page)
         page.evaluate("document.querySelector('#experience').scrollIntoView({behavior:'instant'})")
@@ -106,6 +113,7 @@ def sample(browser, root, width, current):
                 menu.tap()
                 page.locator("nav a").first.tap()
                 expect(page).to_have_url(url + "#skills")
+                expect(page.locator("nav a").first).to_have_attribute("aria-current", "location")
                 expect(menu).to_have_attribute("aria-expanded", "false")
                 expect(page.locator(".portrait")).not_to_be_in_viewport()
                 page.set_viewport_size(dict(width=844, height=390))
@@ -116,11 +124,7 @@ def sample(browser, root, width, current):
             expect(page).to_have_url(url)
             expect(page.locator(".portrait")).to_be_in_viewport()
             expect(page.locator("canvas")).to_be_visible()
-            first = page.evaluate("draws")
-            deadline = monotonic() + 3
-            while monotonic() < deadline and page.evaluate("draws") == first:
-                page.wait_for_timeout(25)
-            assert page.evaluate("draws") > first, "The entrance did not advance"
+            expect_redraw(page, page.evaluate("draws"))
             page.evaluate("scrollTo({top:document.body.scrollHeight,behavior:'instant'})")
             stopped(page)
             page.emulate_media(color_scheme="light", reduced_motion="reduce")
@@ -134,6 +138,31 @@ def sample(browser, root, width, current):
         assert not errors, errors
         page.close()
     return frames
+
+
+
+def check_fallback(browser):
+    """Privacy settings can deny a read or return a transparent bitmap."""
+    page = browser.new_page(viewport=dict(width=390, height=844), reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script("""
+        CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h) {
+            document.documentElement.dataset.sampled = "true";
+            if (location.search === "?blocked") throw new DOMException("Blocked", "SecurityError");
+            return this.createImageData(w, h);
+        };
+    """)
+    with serve(".") as url:
+        for mode in ("blocked", "empty"):
+            page.goto(url + "?" + mode)
+            expect(page.locator("html")).to_have_attribute("data-sampled", "true")
+            expect(page.locator("canvas")).to_be_hidden()
+            expect(page.locator("picture img")).to_have_css("opacity", "1")
+            page.locator(".menu").click()
+            expect(page.locator("nav")).to_be_visible()
+    page.close()
+    assert not errors, errors
 
 
 def review(browser, args, width):
@@ -169,6 +198,7 @@ if __name__ == "__main__":
         engine = getattr(pw, args.engine)
         binary = os.getenv("CHROME") if engine.name == "chromium" else None
         browser = engine.launch(executable_path=binary or engine.executable_path)
+        check_fallback(browser)
         for width in (390, 1440):
             review(browser, args, width)
         browser.close()

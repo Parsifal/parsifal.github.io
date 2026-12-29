@@ -1,33 +1,54 @@
 "use strict";
 
-const menu = document.querySelector(".menu");
-const header = document.querySelector("header");
-const setMenu = (open) => menu.setAttribute("aria-expanded", String(open));
+function setupNavigation() {
+  const header = document.querySelector("header");
+  const menu = header.querySelector(".menu");
+  const isOpen = () => menu.getAttribute("aria-expanded") === "true";
+  const close = () => menu.setAttribute("aria-expanded", "false");
 
-menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
-document.addEventListener("click", (event) => {
-  if (!menu.contains(event.target)) setMenu(false);
-});
-function closeOutsideHeader(event) {
-  if (menu.getAttribute("aria-expanded") === "true" && !header.contains(event.target)) setMenu(false);
-}
-// Mobile WebKit may skip click when tapping plain text outside the menu.
-document.addEventListener("pointerup", closeOutsideHeader);
-document.addEventListener("focusin", closeOutsideHeader);
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
-    setMenu(false);
-    menu.focus();
+  menu.addEventListener("click", () => menu.setAttribute("aria-expanded", String(!isOpen())));
+  document.addEventListener("click", (event) => {
+    if (isOpen() && !menu.contains(event.target)) close();
+  });
+  // Mobile WebKit may skip click on plain text outside the menu.
+  function closeOutside(event) {
+    if (isOpen() && !header.contains(event.target)) close();
   }
-});
-// A mobile menu must not reopen when returning from the desktop layout.
-window.addEventListener("resize", () => {
-  if (menu.getAttribute("aria-expanded") === "true" && !menu.getClientRects().length) setMenu(false);
-});
-document.documentElement.classList.add("js");
+  document.addEventListener("pointerup", closeOutside);
+  document.addEventListener("focusin", closeOutside);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && isOpen()) {
+      close();
+      menu.focus();
+    }
+  });
+  document.documentElement.classList.add("js");
+
+  const sections = Array.from(header.querySelectorAll("nav a"), (link) => ({
+    link, section: document.querySelector(link.hash),
+  })).reverse();
+  let current;
+  function markSection() {
+    // Education is shorter than the viewport and may never reach the top.
+    const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+    const threshold = Math.max(110, innerHeight / 3);
+    const active = sections.find(({ section }) =>
+      scrollY > 0 && (atEnd || section.getBoundingClientRect().top <= threshold)
+    );
+    if (active === current) return;
+    current?.link.removeAttribute("aria-current");
+    active?.link.setAttribute("aria-current", "location");
+    current = active;
+  }
+  document.addEventListener("scroll", markSection, { passive: true });
+  window.addEventListener("resize", () => {
+    if (isOpen() && !menu.getClientRects().length) close();
+    markSection();
+  });
+  window.addEventListener("pageshow", markSection);
+}
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
-const dark = matchMedia("(prefers-color-scheme: dark)");
 const pointer = matchMedia("(any-hover: hover) and (any-pointer: fine)");
 
 function observePage() {
@@ -62,13 +83,14 @@ function surface(width, height) {
 
 // Cache a row of glyphs per hue. During motion we copy only the tiles that
 // change, with no text shaping or gradient creation in the animation loop.
-function typeSheet(code, dx, dy, night, font) {
+function typeSheet(dx, dy, night, font) {
   const alphabet = [...new Set(code + "·")];
   const levels = 16;
   const sheet = surface(alphabet.length * dx, (levels + 1) * dy);
   if (!sheet) return;
-  const colors = night ? ["#69eaff", "#94baff", "#c1a1ff", "#e5a0ff", "#ff98ce"] :
-    ["#006484", "#2441a3", "#5023a0", "#8125a5", "#a8186a"];
+  const colors = night
+    ? ["#69eaff", "#94baff", "#c1a1ff", "#e5a0ff", "#ff98ce"]
+    : ["#006484", "#2441a3", "#5023a0", "#8125a5", "#a8186a"];
   const ink = sheet.createLinearGradient(0, dy / 2, 0, (levels - .5) * dy);
   colors.forEach((color, i) => ink.addColorStop(i / (colors.length - 1), color));
   sheet.font = font;
@@ -86,42 +108,53 @@ function typeSheet(code, dx, dy, night, font) {
   return { canvas: sheet.canvas, offsets, levels };
 }
 
-// Use this renderer's own source as the text. Keep the grid aligned to device
-// pixels so a changed character never erases the one next to it.
-function makeField(ctx, image, x, y, size, night) {
-  const { width, height } = ctx.canvas;
-  const dx = Math.max(3, Math.round(size / 92));
-  const dy = Math.round(dx * 1.8);
-  const cols = Math.round(size / dx);
-  const rows = Math.round(size / dy);
-  const left = Math.round(x / dx);
-  const top = Math.round(y / dy);
+// Some browsers block canvas readback. Leave the original picture visible.
+function readProfile(image, cols, rows) {
   const mask = surface(cols, rows);
   if (!mask) return;
   mask.imageSmoothingQuality = "high";
   mask.drawImage(image, 0, 0, cols, rows);
-  const pixels = mask.getImageData(0, 0, cols, rows).data;
-  const code = makeField.toString().replace(/\/\/[^\n]*/g, "").replace(/\s+/g, " ");
-  const stride = Math.ceil(width / dx);
-  const text = code.repeat(Math.ceil(stride * Math.ceil(height / dy) / code.length));
-  const font = (weight) => weight + " " + (dx / .6) + 'px "JetBrains Mono", monospace';
+  try {
+    return mask.getImageData(0, 0, cols, rows).data;
+  } catch (error) {
+    if (error.name !== "SecurityError") throw error;
+  }
+}
 
+function drawBackground(ctx, dx, dy, stride, font, night) {
+  const { width, height } = ctx.canvas;
+  const text = code.repeat(Math.ceil(stride * Math.ceil(height / dy) / code.length));
   ctx.clearRect(0, 0, width, height);
   const fade = ctx.createLinearGradient(0, 0, 0, height);
   fade.addColorStop(0, night ? "#ddd9fc1c" : "#26213915");
   fade.addColorStop(.66, night ? "#d9daf810" : "#2e26520c");
   fade.addColorStop(1, "transparent");
   ctx.fillStyle = fade;
-  ctx.font = font(500);
+  ctx.font = font;
   ctx.textBaseline = "middle";
   for (let row = 0; row * dy < height; row++) {
     ctx.fillText(text.slice(row * stride, (row + 1) * stride), 0, (row + .51) * dy);
   }
+}
 
-  // Sample the left-facing profile once. Only the character tiles are drawn
-  // on screen. A sharper edge picks out the peak of the cap, glasses and chin.
-  const sheet = typeSheet(code, dx, dy, night, font(800));
+// Use this renderer's own source as the text. Keep the grid aligned to device
+// pixels so a changed character never erases the one next to it.
+function makeField(ctx, image, x, y, size, night) {
+  const dx = Math.max(3, Math.round(size / 92));
+  const dy = Math.round(dx * 1.8);
+  const cols = Math.round(size / dx);
+  const rows = Math.round(size / dy);
+  const left = Math.round(x / dx);
+  const top = Math.round(y / dy);
+  const pixels = readProfile(image, cols, rows);
+  if (!pixels) return;
+  const stride = Math.ceil(ctx.canvas.width / dx);
+  const font = (weight) => weight + " " + (dx / .6) + 'px "JetBrains Mono", monospace';
+
+  const sheet = typeSheet(dx, dy, night, font(800));
   if (!sheet) return;
+
+  // Emphasize edges so the glasses and cap stay legible on small screens.
   const cells = [];
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
@@ -145,32 +178,39 @@ function makeField(ctx, image, x, y, size, night) {
     }
   }
 
-  const radius = size * .16;
-  return (time, mouse) => {
-    for (const cell of cells) {
-      const { x, y, power } = cell;
-      const age = time - cell.delay;
-      const proximity = mouse.strength && clamp(1 - Math.hypot(x - mouse.x, y - mouse.y) / radius);
-      const settled = age >= 800 && !proximity;
-      if ((settled && cell.settled) || (age < -200 && !proximity && cell.dim)) continue;
-      cell.dim = age < -200 && !proximity;
-      cell.settled = settled;
-      const pulse = Math.max(0, 1 - Math.abs(age - 300) / 500);
-      const highlight = Math.max(pulse, proximity * mouse.strength);
-      const amount = power * (.28 + .72 * clamp(age / 420)) + highlight * .5;
-      const char = highlight > .25 ? code[(cell.index + Math.floor(time / 90)) % code.length] : cell.char;
-      const hue = amount > 1.13 ? sheet.levels * dy : cell.hue;
-      // During the sweep many adjacent frames resolve to the same tile.
-      const alpha = Math.round(clamp(amount) * 32) / 32;
-      if (cell.alpha === alpha && cell.glyph === char && cell.tint === hue) continue;
-      cell.alpha = alpha;
-      cell.glyph = char;
-      cell.tint = hue;
-      ctx.clearRect(x, y, dx, dy);
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(sheet.canvas, sheet.offsets.get(char), hue, dx, dy, x, y, dx, dy);
-    }
-  };
+  if (!cells.length) return;
+  drawBackground(ctx, dx, dy, stride, font(500), night);
+  const field = { cells, sheet, dx, dy, radius: size * .16 };
+  return (time, mouse) => paintCells(ctx, field, time, mouse);
+}
+
+// The code in the portrait is the renderer itself.
+const code = [makeField, drawBackground, paintCells].join(" ").replace(/\/\/[^\n]*/g, "").replace(/\s+/g, " ");
+
+function paintCells(ctx, { cells, sheet, dx, dy, radius }, time, mouse) {
+  for (const cell of cells) {
+    const { x, y, power } = cell;
+    const age = time - cell.delay;
+    const proximity = mouse.strength && clamp(1 - Math.hypot(x - mouse.x, y - mouse.y) / radius);
+    const settled = age >= 800 && !proximity;
+    if ((settled && cell.settled) || (age < -200 && !proximity && cell.dim)) continue;
+    cell.dim = age < -200 && !proximity;
+    cell.settled = settled;
+    const pulse = Math.max(0, 1 - Math.abs(age - 300) / 500);
+    const highlight = Math.max(pulse, proximity * mouse.strength);
+    const amount = power * (.28 + .72 * clamp(age / 420)) + highlight * .5;
+    const char = highlight > .25 ? code[(cell.index + Math.floor(time / 90)) % code.length] : cell.char;
+    const hue = amount > 1.13 ? sheet.levels * dy : cell.hue;
+    // During the sweep many adjacent frames resolve to the same tile.
+    const alpha = Math.round(clamp(amount) * 32) / 32;
+    if (cell.alpha === alpha && cell.glyph === char && cell.tint === hue) continue;
+    cell.alpha = alpha;
+    cell.glyph = char;
+    cell.tint = hue;
+    ctx.clearRect(x, y, dx, dy);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sheet.canvas, sheet.offsets.get(char), hue, dx, dy, x, y, dx, dy);
+  }
 }
 
 function startPortrait(root) {
@@ -192,7 +232,8 @@ function startPortrait(root) {
     const dpr = Math.min(devicePixelRatio || 1, 2, 2688 / Math.max(box.width, box.height));
     canvas.width = Math.ceil(box.width * dpr);
     canvas.height = Math.ceil(box.height * dpr);
-    return makeField(ctx, image, (face.x - box.x) * dpr, (face.y - box.y) * dpr, face.width * dpr, dark.matches);
+    const night = matchMedia("(prefers-color-scheme: dark)").matches;
+    return makeField(ctx, image, (face.x - box.x) * dpr, (face.y - box.y) * dpr, face.width * dpr, night);
   }
 
   function tick(now) {
@@ -235,7 +276,7 @@ function startPortrait(root) {
     if (event.clientX === lastX && event.clientY === lastY) return;
     lastX = event.clientX;
     lastY = event.clientY;
-    if (!visible || !picture.contains(event.target)) return;
+    if (!draw || !visible || !picture.contains(event.target)) return;
     const rect = canvas.getBoundingClientRect();
     mouse.x = (event.clientX - rect.left) * canvas.width / rect.width;
     mouse.y = (event.clientY - rect.top) * canvas.height / rect.height;
@@ -249,10 +290,10 @@ function startPortrait(root) {
   });
   canvas.addEventListener("contextrestored", refresh);
   document.addEventListener("visibilitychange", sync);
+  // The picture loads the matching source on theme changes. Sample only then.
   image.addEventListener("load", refresh);
   pointer.addEventListener("change", sync);
-  dark.addEventListener("change", refresh);
-  reduce.addEventListener("change", refresh);
+  reduce.addEventListener("change", sync);
   const resize = new ResizeObserver(refresh);
   resize.observe(root);
   resize.observe(picture);
@@ -262,4 +303,5 @@ function startPortrait(root) {
   }).observe(root);
 }
 
+setupNavigation();
 observePage();
