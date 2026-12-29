@@ -72,6 +72,15 @@
       }
       doc.documentElement.style.removeProperty("font-size");
     }
+    if (width === 320) {
+      frame.width = 160;
+      check(doc.documentElement.scrollWidth <= 160, "Overflow at 200% browser zoom");
+      for (const link of profiles) {
+        const r = link.getBoundingClientRect();
+        check(r.left >= 0 && r.right <= 160 && r.width >= 44 && r.height >= 44, "Clipped zoomed profile");
+      }
+      frame.width = width;
+    }
     for (const sheet of doc.styleSheets) sheet.disabled = true;
     check(box(".portrait").height === 0 && box("h1").top < height, "Unstyled portrait obscures name");
   }

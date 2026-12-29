@@ -376,3 +376,14 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font-siz
   opacity: var(--power,0);
 }
 .portrait canvas { mask-image: linear-gradient(transparent, black 9%, black 80%, transparent); }
+
+/* At 200% zoom on a 320px screen, four 44px targets no longer fit in one row. */
+@container (max-width: 207px) {
+  .profiles { display: grid; grid-template-columns: repeat(2, 44px); }
+  .email { padding-inline: .6rem; }
+  .email svg { display: none; }
+  h2 { font-size: 13vw; }
+  h3, dt { font-size: 1rem; }
+  dt { flex-wrap: wrap; gap: .35rem; }
+  .languages p { flex-wrap: wrap; }
+}
