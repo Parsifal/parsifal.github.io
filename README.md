@@ -4,16 +4,21 @@ Andrey Kuranov’s business card and [CV](andrey-kuranov.pdf) on GitHub Pages.
 
 [index.html](index.html) supplies both the card and the printable résumé. [Screen styles](screen.css)
 show the short introduction and portrait. [Print styles](profile.css) include the complete skills,
-employment and education sections. Edit the shared name, role and contacts in one place.
+employment, education and availability. Edit the shared name, role and contacts in one place.
 
 The browser chooses one code portrait for the system theme. The two WebPs have the same
 144 × 96 character grid with 8 × 12 px cells. [Motion](motion.js) reads the grid once per image
-and animates independent groups of characters above it. A mouse adds a local trail. The
+and animates independent groups of characters above it. Mouse movement lights up the code along the cursor path, then fades. The
 [background code](assets/code.svg) drifts slowly. Text decodes once when it enters the viewport.
 
-The pause button stops the effects. The portrait stops updating off screen or in a hidden tab.
-Reduced motion and forced colors keep the page still. The underlying image works without
-scripting or canvas access. Optional screen fonts prevent late font swaps.
+Motion stops off screen and in hidden tabs. Reduced motion and forced colors keep the page still.
+The portrait and links work without JavaScript or canvas access.
+
+Screen fonts use a smaller Latin character set and optional loading to avoid late font swaps.
+Print uses the original JetBrains Mono from `assets/mono.woff2`. Keep the print font intact.
+The screen files were subset with FontTools from the four fonts at revision `b2dbade` using
+`--unicodes=U+0020-007E,U+00A0,U+00B7,U+2000-206F,U+20AC,U+00E9 --layout-features=kern,mark,mkmk --flavor=woff2`.
+Extend this set if future copy uses other characters.
 
 ## Development
 
@@ -32,7 +37,7 @@ The comparison checks the text and the address under each clickable contact labe
 changes, the PR preview compares the PDFs linked by both revisions, even across a rename.
 If a failed HTML update also prevents restoring the previous CV, `make pdf` reports the path to its backup.
 Use `make layout PREVIEW_DIR=previews` for screenshots. The PR workflow checks layout stability during
-loading and text animation, continuous portrait updates, mouse and keyboard interaction, rotation
+loading and text animation, continuous portrait updates, pointer reversals, keyboard downloads, rotation
 and the static fallback. It keeps before and after screenshots and a PDF proof for seven days.
 
-[MIT](LICENSE) · [JetBrains Mono license](assets/OFL.txt)
+[MIT](LICENSE) · [JetBrains Mono license](assets/OFL.txt) · [DM Sans license](assets/OFL-dm-sans.txt)

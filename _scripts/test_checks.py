@@ -71,11 +71,11 @@ class Checks(unittest.TestCase):
         updated = Portfolio(html).versioned_html()
         self.assertEqual(updated.count("?v="), 2)
         self.assertEqual(Portfolio(updated).versioned_html(), updated)
-        css = 'src: url("assets/mono.woff2?v=stale")'
-        updated = versioned_css(css)
-        self.assertNotIn("stale", updated)
-        self.assertEqual(versioned_css(updated), updated)
-        self.assertIn(updated, PAGE.with_name("screen.css").read_text())
+        for font, sheet in [("mono-screen", "screen.css"), ("mono", "profile.css")]:
+            updated = versioned_css(f'src: url("assets/{font}.woff2?v=stale")')
+            self.assertNotIn("stale", updated)
+            self.assertEqual(versioned_css(updated), updated)
+            self.assertIn(updated, PAGE.with_name(sheet).read_text())
 
     def test_reordered_resume(self):
         page = Portfolio("""<body><section>

@@ -1,25 +1,25 @@
 /* Keep the first layout if a screen font arrives too late for first paint. */
 @font-face {
   font-family: "DM Sans";
-  src: url("assets/dm-regular.woff2?v=f38836fad962") format("woff2");
+  src: url("assets/dm-regular.woff2?v=a9f01bb9e53c") format("woff2");
   font-display: optional;
 }
 @font-face {
   font-family: "DM Sans";
-  src: url("assets/dm-bold.woff2?v=e1451146ed61") format("woff2");
+  src: url("assets/dm-bold.woff2?v=36d902efea91") format("woff2");
   font-weight: 700;
   font-display: optional;
 }
 @font-face {
   font-family: "JetBrains Mono";
-  src: url("assets/mono.woff2?v=57be6dfa3d6a") format("woff2");
+  src: url("assets/mono-screen.woff2?v=9b24ee879d91") format("woff2");
   font-weight: 100 800;
   font-display: optional;
 }
 
 @font-face {
   font-family: "JetBrains Mono";
-  src: url("assets/mono-italic.woff2?v=dbd203989686") format("woff2");
+  src: url("assets/mono-italic.woff2?v=6a82dc8758d1") format("woff2");
   font-style: italic;
   font-display: optional;
 }
@@ -31,7 +31,6 @@
   --sub: #424151;
   --muted: #5e5d70;
   --accent: #6542c5;
-  --green: #138462;
   --aqua: #1683aa;
   --rose: #bd478b;
   --violet: #8058d8;
@@ -52,7 +51,6 @@
     --sub: #d0cedc;
     --muted: #b1adc2;
     --accent: #c2acff;
-    --green: #74dfba;
     --aqua: #66defb;
     --rose: #fb92c6;
     --violet: #b19afd;
@@ -70,8 +68,7 @@ body {
 }
 ::selection { background: var(--ink); color: var(--paper); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
-a, button { color: inherit; text-decoration: none; touch-action: manipulation; }
-button { cursor: pointer; padding: 0; background: transparent; }
+a { color: inherit; text-decoration: none; touch-action: manipulation; }
 svg {
   flex: none;
   stroke: currentColor;
@@ -91,7 +88,7 @@ svg {
   transform: translateY(-180%);
 }
 .skip:focus { transform: none; }
-header, a:not(.skip), .available, .location, address, .profiles, .motion:not([hidden]) {
+header, a:not(.skip), .location, address, .profiles {
   display: flex;
   align-items: center;
 }
@@ -100,50 +97,45 @@ header {
   gap: .8rem;
   padding-block: clamp(1.5rem, 4.6svh, 3.5rem) 1rem;
 }
-:where(a:not(.skip), .motion) { min-height: 44px; justify-content: center; }
+:where(a:not(.skip)) { min-height: 44px; justify-content: center; }
 .brand { margin-right: auto; gap: .45rem; font: 800 1.13rem var(--mono); letter-spacing: -.05em; }
 .brand img { width: 1.6em; height: auto; }
-.motion, .download { border: 1px solid var(--line); border-radius: 2rem; }
-.motion { width: 44px; flex: none; color: var(--sub); }
-.motion svg { stroke-width: 2.4; }
-.motion path:last-child { fill: currentColor; stroke-width: 1.5; }
-:root:not(.paused) .motion path:last-child, .paused .motion path:first-child { display: none; }
 .download, .email { font-weight: 700; letter-spacing: -.02em; gap: .65rem; }
-.download { padding-inline: 1.15rem; background: var(--ink); color: var(--paper); font-size: .925rem; }
+.download {
+  padding-inline: 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: .925rem;
+}
 .download svg, .email svg { width: 1.15em; height: 1.15em; }
 
 /* The same contact list and profile supply the card and the full print layout. */
 section, .detail, .profiles a span { display: none; }
-main { display: grid; min-width: 0; }
-.hero {
+main {
+  min-width: 0;
   display: grid;
   grid-template-columns: 50% 50%;
-  grid-template-rows: minmax(2rem, 1fr) repeat(4, auto) minmax(2.5rem, 1fr) auto;
+  grid-template-rows: 1fr auto;
   min-height: min(76svh, 49rem);
   align-items: center;
 }
 .intro, .status { display: contents; }
-.available, .location {
+.identity { grid-area: 1 / 1; padding-block: 2.5rem; }
+.location {
+  grid-area: 2 / 2;
+  justify-self: end;
+  z-index: 1;
   gap: .65em;
   color: var(--muted);
   font: 500 .84rem/1.6 var(--mono);
   letter-spacing: -.03em;
 }
-.available { grid-area: 2 / 1; gap: .85em; margin-left: 4px; }
-.available::before {
-  content: "";
-  flex: none;
-  width: .55rem;
-  height: .55rem;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 12%, transparent);
-}
 h1 {
-  grid-area: 3 / 1;
   font: 800 clamp(5rem, min(8.2vw, 13.8svh), 7.9rem)/.99 var(--mono);
   letter-spacing: -.046em;
-  margin: .22em 0 .23em -.06em;
+  margin: 0 0 .23em -.06em;
 }
 h1 > span { display: block; width: fit-content; }
 h1 > span:last-child::after {
@@ -156,7 +148,6 @@ h1 > span:last-child::after {
   background: var(--spectrum);
 }
 .role {
-  grid-area: 4 / 1;
   font: italic 400 clamp(1.1rem, 1.88vw, 1.72rem)/1.45 var(--mono);
   letter-spacing: -.045em;
   color: var(--muted);
@@ -165,7 +156,6 @@ h1 > span:last-child::after {
 .role > span { display: inline-block; }
 .pitch {
   display: block;
-  grid-area: 5 / 1;
   max-width: min(42ch, 93%);
   margin-top: clamp(1rem, 2.8svh, 1.65rem);
   color: var(--sub);
@@ -175,7 +165,7 @@ h1 > span:last-child::after {
   text-wrap: balance;
 }
 address {
-  grid-area: 7 / 1 / 8 / -1;
+  grid-area: 2 / 1 / 3 / -1;
   font-style: normal;
   position: relative;
   border-top: 1px solid var(--line);
@@ -201,12 +191,11 @@ address::before {
 .profiles { flex-wrap: wrap; justify-content: center; gap: .35rem; color: var(--sub); }
 .profiles a { width: 44px; border-radius: 50%; }
 .profiles svg { width: 21px; height: 21px; fill: currentColor; stroke: none; }
-.location { grid-area: 7 / 2; justify-self: end; z-index: 1; }
 
 /* Keep the image and all highlights in the same square, even during rotation. */
 .portrait {
   display: block;
-  grid-area: 1 / 2 / 7 / 3;
+  grid-area: 1 / 2;
   align-self: stretch;
   position: relative;
   container-type: size;
@@ -229,81 +218,83 @@ address::before {
   aspect-ratio: 1;
   position: absolute;
 }
-.portrait img { display: block; width: 100%; height: auto; }
+.portrait img { display: block; width: 100%; height: auto; user-select: none; }
 .portrait canvas { pointer-events: none; }
 .field {
+  --tile: 13.177083rem;
   overflow: hidden;
   z-index: -1;
   position: absolute;
   inset: 0 -10% 0 -36%;
   opacity: .15;
+  pointer-events: none;
   mask-image: radial-gradient(ellipse closest-side at 58% 50%, black 20%, transparent 100%);
 }
 
 .field::before {
   content: "";
   position: absolute;
-  inset: 0 0 -13.177083rem;
-  background: url("assets/code.svg?v=01bc06925d4f") 0 0 / 46rem 13.177083rem;
+  inset: 0 0 calc(-1 * var(--tile));
+  background: url("assets/code.svg?v=01bc06925d4f") 0 0 / 46rem var(--tile);
 }
 
 @media (hover: hover) {
-  .profiles a:hover, .motion:hover { color: var(--accent); background: var(--wash); }
+  .profiles a:hover { color: var(--accent); background: var(--wash); }
   .download:hover { background: var(--accent); }
   .email:hover { box-shadow: 0 6px 25px color-mix(in srgb, var(--violet) 17%, transparent); }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  a, .motion { transition: transform .2s, box-shadow .2s; }
+  a { transition: transform .2s, box-shadow .2s; }
   @media (hover: hover) {
     .email:hover, .profiles a:hover { transform: translateY(-2px); }
   }
-  .motion:active, .download:active, .email:active, .profiles a:active { transform: scale(.97); }
-  @keyframes drift { to { transform: translateY(-13.177083rem); } }
+  .download:active, .email:active, .profiles a:active { transform: scale(.97); }
+  @keyframes drift { to { transform: translateY(calc(-1 * var(--tile))); } }
   .running .field::before { animation: drift 36s linear infinite; }
-  .paused .field::before { animation-play-state: paused; }
 }
 @media (forced-colors: active) {
   .email { background: Canvas; border-color: ButtonText; }
-  .download, .motion { border-color: ButtonText; }
+  .download { border-color: ButtonText; }
   .field { display: none; }
 }
 
 @media (max-width: 70rem) {
   body { width: 88%; }
   .role { font-size: 2.1vw; }
-  .available, .location { font-size: .76rem; }
+  .location { font-size: .76rem; }
   address { gap: .65rem; }
   .profiles { gap: 0; }
 }
 
-@media (max-width: 51rem) and (max-aspect-ratio: 6/5), (max-width: 35rem) {
+@media (max-width: 55rem) and (aspect-ratio < 6/5), (max-width: 35rem), (max-width: 64rem) and (max-aspect-ratio: 4/5) {
   body { width: min(100% - 2.5rem, 35rem); min-height: min(100svh, 70rem); }
   header { padding-block: 1rem .25rem; gap: .5rem; }
   .brand { font-size: .94rem; gap: .3rem; }
   .download { padding-inline: .9rem; font-size: .85rem; gap: .4rem; }
-  .hero {
+  main {
     grid-template-columns: minmax(0,1fr);
-    grid-template-rows: minmax(14rem, 1fr) repeat(6, auto);
+    grid-template-rows: minmax(14rem, 1fr) repeat(3, auto);
     min-height: 0;
   }
+  .identity { grid-area: 2 / 1; padding: 0; }
   .portrait { grid-area: 1 / 1; margin-inline: -1rem; }
   .portrait picture, .portrait canvas { width: min(100cqw, 100cqh); }
   .portrait::before, .field { inset: 0; }
   .field { mask-image: radial-gradient(ellipse 62% 52%, black, transparent); }
   .pitch { max-width: 100%; font-size: clamp(1rem, 3vw, 1.15rem); margin-top: .9rem; line-height: 1.46; }
-  .available, .location { font-size: clamp(.72rem, 2vw, .85rem); }
+  .location { font-size: clamp(.72rem, 2vw, .85rem); }
   h1 { font-size: min(10.9vw, 4.3rem); line-height: 1.1; margin-block: .25em .18em; }
   h1 > span { display: inline-block; }
   .role { font-size: min(4.65vw, 1.6rem); }
   address {
-    grid-area: 6 / 1;
+    grid-area: 3 / 1;
     margin-top: 1.4rem;
     padding: 1.1rem 0;
     justify-content: space-between;
     gap: .3rem;
   }
   .email { font-size: .91rem; gap: .48em; padding: .55rem .65rem; min-height: 46px; }
-  .location { grid-area: 7 / 1; justify-self: start; padding-bottom: 1.2rem; }
+  .location { grid-area: 4 / 1; justify-self: start; padding-bottom: 1.2rem; }
   .profiles svg { width: 20px; height: 20px; }
 }
 @media (max-width: 24rem) {
@@ -317,10 +308,8 @@ address::before {
   .location { padding-bottom: .85rem; }
 }
 @media (max-width: 22rem) {
-  .download svg { display: none; }
-  .hero { grid-template-rows: minmax(12rem, 1fr) repeat(6, auto); }
+  main { grid-template-rows: minmax(12rem, 1fr) repeat(3, auto); }
   .portrait { margin-inline: 0; }
-  .available { font-size: .68rem; }
   address { justify-content: center; }
   .location { justify-self: center; }
 }
@@ -328,33 +317,31 @@ address::before {
   header { justify-content: center; }
   .brand { flex-basis: 100%; }
   .download { padding-inline: .4rem; }
-  .available, .location { font-size: .7rem; }
-  .email svg { display: none; }
+  .location { font-size: .7rem; }
+  .download svg, .email svg { display: none; }
   .profiles { max-width: 88px; }
   h1 { font-size: 17vw; }
   .role { font-size: 1rem; }
 }
-@media (min-width: 35.01rem) and (min-aspect-ratio: 6/5) and (max-height: 36rem) {
+@media (width > 35rem) and (min-aspect-ratio: 6/5) and (max-height: 36rem) {
   body { width: min(90%, 70rem); }
   header { padding-block: .7rem .2rem; }
-  .hero { grid-template-rows: minmax(.6rem, 1fr) repeat(4, auto) minmax(.8rem, 1fr) auto; }
+  .identity { padding-block: .8rem; }
   .brand { font-size: 1rem; }
-  .available, .location { font-size: .72rem; }
-  h1 { font-size: min(6.4vw, 14svh); margin-block: .12em .15em; }
+  .location { font-size: .72rem; }
+  h1 { font-size: min(6.4vw, 14svh); margin-bottom: .15em; }
   .pitch { max-width: 100%; font-size: clamp(.9rem,1.85vw,1.1rem); margin-top: .55rem; line-height: 1.35; }
   address { padding-block: .65rem; gap: .4rem; }
   .email { padding: .4rem .75rem; min-height: 44px; font-size: .9rem; }
 }
-@media (min-width: 35.01rem) and (min-aspect-ratio: 6/5) and (max-width: 51rem) {
-  .hero { grid-template-columns: 57% 43%; }
+@media (width > 35rem) and (min-aspect-ratio: 6/5) and (max-width: 55rem) {
+  main { grid-template-columns: 57% 43%; }
   .portrait { margin-right: -.5rem; }
   .portrait::before, .field { right: -6%; }
   .location { font-size: .66rem; }
   .role { font-size: 2.4vw; }
-  .available { font-size: .69rem; }
   h1 { font-size: 6.9vw; }
   .email { padding-inline: .6rem; font-size: .85rem; }
-  .profiles { gap: 0; }
   address { gap: .25rem; }
 }
 
