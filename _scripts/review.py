@@ -17,26 +17,28 @@ BOUNDS = """() => [...document.querySelectorAll('header, .download, .portrait im
 def check_first_paint(browser, url, size, output):
     """Check the first viewport while JS and fonts are in flight and after they arrive."""
     page = browser.new_page(viewport=size)
-    pending = []
-    page.route("**/*.js*", lambda route: pending.append(route))
-    page.route("**/*.woff2*", lambda route: pending.append(route))
+    scripts, fonts = [], []
+    page.route("**/*.js*", lambda route: scripts.append(route))
+    page.route("**/*.woff2*", lambda route: fonts.append(route))
     page.goto(url, wait_until="commit")
     image = page.locator(".portrait img")
     expect(image).to_be_visible()
     image.evaluate("img => img.decode()")
     expect(image).to_have_css("opacity", "1")
     page.wait_for_timeout(400)
-    assert any(".js" in route.request.url for route in pending)
-    assert any(".woff2" in route.request.url for route in pending)
+    assert scripts and fonts
     before = page.evaluate(BOUNDS)
     # The very first screen must already show symbols before the deferred JS arrives.
     name = page.locator("h1 > span").first
     expect(name).to_have_css("color", "rgba(0, 0, 0, 0)")
     assert name.evaluate("el => getComputedStyle(el, '::before').content.includes(el.dataset.type)")
     expect(page.get_by_role("heading", name="Andrey Kuranov")).to_be_visible()
+    # Playwright waits for fonts when taking a screenshot. Keep only JS in flight.
+    for route in fonts:
+        route.continue_()
     if output:
         page.screenshot(path=output / f"first-paint-{size['width']}.png")
-    for route in pending:
+    for route in scripts:
         route.continue_()
     page.wait_for_load_state("load")
     page.evaluate("document.fonts.ready")
