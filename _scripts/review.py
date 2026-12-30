@@ -60,8 +60,8 @@ def check_cold_portrait(browser, url):
         page.route(f"**/{resource}*", lambda route: pending.append(route))
         page.add_init_script("""
             window.grids = 0;
-            window.lit = new Set();
-            window.sheetFonts = new Set();
+            const lit = new Set();
+            let sheet;
             const draw = CanvasRenderingContext2D.prototype.drawImage;
             CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
                 if (source instanceof HTMLImageElement && ++grids === 1) {
@@ -69,11 +69,17 @@ def check_cold_portrait(browser, url):
                     queueMicrotask(() => source.dispatchEvent(new Event('load')));
                 }
                 if (this.canvas.isConnected) {
-                    sheetFonts.add(source.getContext('2d').font);
-                    const [x, y] = args.slice(4);
+                    if (source !== sheet) {
+                        sheet = source;
+                        const font = sheet.getContext('2d').font;
+                        this.canvas.dataset.font = font.includes('JetBrains') ? 'web' : 'system';
+                    }
                     // The opening lights up the glasses together, beyond the sparse idle motion.
-                    if (Math.abs(x - 416) < 80 && Math.abs(y - 426) < 72 && this.globalAlpha >= .2)
+                    const x = args[4], y = args[5];
+                    if (lit.size < 100 && Math.abs(x - 416) < 80 && Math.abs(y - 426) < 72 && this.globalAlpha >= .2) {
                         lit.add(x + ',' + y);
+                        if (lit.size === 100) this.canvas.dataset.pulse = 'visible';
+                    }
                 }
                 return draw.call(this, source, ...args);
             };
@@ -85,14 +91,15 @@ def check_cold_portrait(browser, url):
             expect(page.locator(".assembled")).to_have_count(1)
             expect(layer).to_be_hidden()
         else:
-            page.wait_for_function("lit.size > 100")
-            assert page.evaluate("[...sheetFonts].every(font => !font.includes('JetBrains'))")
+            expect(layer).to_have_attribute("data-pulse", "visible", timeout=2000)
+            expect(layer).to_have_attribute("data-font", "system")
         assert pending
         for route in pending:
             route.continue_()
         page.wait_for_load_state("load")
         expect(layer).to_be_visible()
-        page.wait_for_function("lit.size > 100 && [...sheetFonts].some(font => font.includes('JetBrains'))")
+        expect(layer).to_have_attribute("data-pulse", "visible", timeout=2000)
+        expect(layer).to_have_attribute("data-font", "web")
         assert page.evaluate("grids") == 1, "Late load restarted the portrait"
         page.close()
 
