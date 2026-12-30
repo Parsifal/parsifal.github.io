@@ -176,7 +176,8 @@ function portraitCells(time) {
   return cells;
 }
 
-function glyphs() {
+const portraitFont = '800 13.33px "JetBrains Mono", monospace';
+function glyphs(font) {
   const sheet = document.createElement("canvas");
   sheet.width = code.length * dx;
   sheet.height = dy * hues;
@@ -192,7 +193,7 @@ function glyphs() {
   ctx.fillStyle = dark.matches ? gradient("#102d3c", "#241c40", "#3d1c32") : gradient("#d5f5ff", "#e9e1ff", "#ffe0f1");
   ctx.fillRect(0, 0, sheet.width, sheet.height);
   ctx.fillStyle = dark.matches ? gradient("#9af9ff", "#ebdeff", "#ffbce5") : gradient("#004f75", "#38127f", "#88104d");
-  ctx.font = '800 13.33px "JetBrains Mono", monospace';
+  ctx.font = font;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (let row = 0; row < hues; row++) {
@@ -226,7 +227,7 @@ function animatePortrait() {
   layer.hidden = true;
   portrait.append(layer);
 
-  let cells, sheet, visible = false, frame = null;
+  let source, cells, sheet, visible = false, frame = null;
   let time = 0, last = null, ambientFrame = -Infinity;
   let pulse = !reduced.matches;
   let pointer, previous, moved = -Infinity;
@@ -296,11 +297,19 @@ function animatePortrait() {
     root.classList.toggle("running", running);
     layer.hidden = !running || !image.complete || !image.naturalWidth;
     if (layer.hidden) return;
-    if (!cells) {
+    if (source !== image.currentSrc) {
+      source = image.currentSrc;
       layer.width = image.naturalWidth;
       layer.height = image.naturalHeight;
       cells = portraitCells(time);
-      sheet = cells.length && glyphs();
+      // Canvas snapshots the glyphs. Never bake a still-loading web font into the sheet.
+      const loaded = document.fonts.check(portraitFont);
+      sheet = cells.length && glyphs(loaded ? portraitFont : "800 13.33px monospace");
+      if (sheet && !loaded) {
+        document.fonts.ready.then(() => {
+          if (document.fonts.check(portraitFont)) sheet = glyphs(portraitFont);
+        });
+      }
     }
     layer.hidden = !sheet;
     if (sheet) frame = requestAnimationFrame(tick);
@@ -310,10 +319,10 @@ function animatePortrait() {
     if (frame !== null && event.pointerType === "mouse") pointer = event;
   });
   image.addEventListener("pointerleave", () => { pointer = previous = null; });
+  // The observer can see a complete image before its load event is delivered.
+  // Only a different picture (e.g. a theme change) needs a new grid.
   image.addEventListener("load", () => {
-    if (cells) pulse = false;
-    cells = null;
-    sync();
+    if (frame === null || source !== image.currentSrc) sync();
   });
   document.addEventListener("visibilitychange", sync);
   reduced.addEventListener("change", sync);
