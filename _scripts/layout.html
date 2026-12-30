@@ -33,7 +33,7 @@
     const viewport = () => doc.documentElement.clientWidth;
     function checkBounds(label) {
       check(doc.documentElement.scrollWidth <= viewport() + 1, "Horizontal overflow " + label);
-      const actions = [...doc.querySelectorAll("header a, address a, button:not([hidden])")];
+      const actions = [...doc.querySelectorAll("header a, address a")];
       const rects = actions.map(link => link.getBoundingClientRect());
       for (const [i, r] of rects.entries()) {
         const name = actions[i].outerHTML.slice(0, 60);
@@ -48,7 +48,9 @@
 
     checkBounds("at default size");
     check(box("header").height < 128, "Header fills the viewport");
-    check(box(".available").top >= box("header").bottom, "Header obscures availability");
+    check(!find("button, [role=button]"), "Unexpected controls on the card");
+    check(!doc.body.innerText.includes("Open to remote work or relocation"), "Availability is print only");
+    check(box("h1").top >= box("header").bottom, "Header obscures name");
     check(box("h1").bottom < height && doc.title.startsWith(find("h1").textContent), "Name missing");
     check(box(".role").bottom <= box(".pitch").top && box(".pitch").bottom <= box("address").top, "Text overlap");
     check(box(".pitch").height && find(".pitch").innerText.includes("application security"), "Missing introduction");
@@ -62,7 +64,8 @@
     const picture = box("picture");
     check(picture.width > 110 && Math.abs(picture.width - picture.height) < 1, "Portrait distorted");
     check(getComputedStyle(image).opacity === "1", "Portrait hidden");
-    check(picture.bottom <= box(".available").top + 1 || picture.left > box("h1 > span").right, "Portrait over text");
+    check(picture.top >= box("header").bottom - 1, "Header overlaps portrait");
+    check(picture.bottom <= box("h1").top + 1 || picture.left > box("h1 > span:last-child").right, "Portrait over text");
 
     check(doc.querySelectorAll("address a, .download").length === 6, "Missing or duplicate action");
     const instagram = find('address a[aria-label="Instagram"]');
@@ -75,14 +78,11 @@
       check(box(".profiles").top < box(".email").bottom, "Phone contacts wrap too soon");
     }
 
-    const button = find(".motion");
-    const motion = !frame.hasAttribute("sandbox") && location.hash === "#motion";
-    check(!!button.offsetWidth === motion, "Unexpected motion control");
-    if (motion) {
-      button.click();
-      check(doc.documentElement.classList.contains("paused") && !find(".cipher"), "Failed to pause");
-      button.click();
-      check(!doc.documentElement.classList.contains("paused"), "Failed to resume");
+    const reduced = location.hash === "#reduced";
+    check(frame.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches === reduced,
+      "Unexpected motion preference");
+    if (reduced || frame.hasAttribute("sandbox")) {
+      check(!find(".cipher, canvas:not([hidden])"), "Motion should be disabled");
     }
 
     if (width === 320 || width === 609) {
@@ -106,8 +106,8 @@
       check(getComputedStyle(document.body).getPropertyValue("--legacy"), "Cache did not warm up");
       const sizes = [
         [320, 640], [360, 690], [375, 667], [385, 800], [390, 844], [430, 932], [609, 900], [768, 1024],
-        [568, 320], [667, 375], [844, 320], [844, 390], [932, 430],
-        [816, 768], [817, 768], [880, 768], [1024, 768], [1280, 720], [1440, 900], [1920, 1080],
+        [561, 320], [568, 320], [667, 375], [844, 320], [844, 390], [932, 430],
+        [820, 1180], [880, 768], [881, 768], [1024, 1366], [1024, 768], [1280, 720], [1440, 900], [1920, 1080], [2560, 1440],
       ];
       for (const [width, height] of sizes) await visit(width, height);
       frame.sandbox.add("allow-same-origin");

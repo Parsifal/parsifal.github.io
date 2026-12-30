@@ -53,7 +53,7 @@ def check_static(browser, url):
         if enabled:
             page.route("**/*.js*", lambda route: route.abort())
         page.goto(url)
-        expect(page.locator(".motion")).to_be_hidden()
+        expect(page.get_by_role("button")).to_have_count(0)
         expect(page.locator(".portrait img")).to_be_visible()
         expect(page.locator(".pitch")).to_be_visible()
         expect(page.locator(".email")).to_be_visible()
@@ -93,19 +93,19 @@ def check_motion(browser, url, size, args):
 
     requests, errors = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("request", lambda req: requests.append(req.url) if ".webp" in req.url else None)
+    page.on("request", lambda req: requests.append(req.url))
     page.add_init_script("""
         window.revealed = [];
         document.addEventListener("animationstart", e => {
             if (e.animationName === "read") revealed.push(e.target);
         });
         window.draws = 0;
-        window.peak = 0;
+        window.trail = [];
         const draw = CanvasRenderingContext2D.prototype.drawImage;
         CanvasRenderingContext2D.prototype.drawImage = function(...args) {
             if (this.canvas.isConnected) {
                 window.draws++;
-                window.peak = Math.max(window.peak, this.globalAlpha);
+                if (this.globalAlpha > .95) window.trail.push(args[5] / this.canvas.width);
             }
             return draw.apply(this, args);
         };
@@ -113,9 +113,13 @@ def check_motion(browser, url, size, args):
     page.goto(url)
     image = page.locator(".portrait img")
     layer = page.locator(".portrait canvas")
-    button = page.locator(".motion")
+    expect(page.get_by_role("button")).to_have_count(0)
     expect(image).to_have_css("opacity", "1")
-    assert requests == [image.evaluate("img => img.currentSrc")] and "portrait-dark.webp" in requests[0], requests
+    images = [src for src in requests if ".webp" in src]
+    assert images == [image.evaluate("img => img.currentSrc")] and "portrait-dark.webp" in images[0], images
+    fonts = [src for src in requests if ".woff2" in src]
+    assert sorted(fonts) == sorted(page.locator('link[as="font"]').evaluate_all("links => links.map(el => el.href)"))
+    assert not any("/mono.woff2" in src for src in fonts), "Print font loaded on screen"
     page.evaluate("document.fonts.ready")
     before = page.evaluate(BOUNDS)
     expect(layer).to_be_visible()
@@ -136,23 +140,17 @@ def check_motion(browser, url, size, args):
         page.set_viewport_size(dict(width=844, height=390))
         assert layer.bounding_box() == image.bounding_box()
         page.set_viewport_size(size)
-        button.tap()
+        assert not page.evaluate("window.trail.length"), "Tap triggered a mouse trail"
     else:
-        # Idle glyphs have a lower peak alpha than the interactive trail.
-        assert page.evaluate("window.peak") < .95
-        image.hover()
-        page.wait_for_function("() => window.peak > .95", timeout=2000)
+        # Check both ends of a stroke and an immediate reversal across the face.
+        assert not page.evaluate("window.trail.length"), "Idle motion too bright"
+        box = image.bounding_box()
+        for x in (.34, .54, .34):
+            page.evaluate("window.trail.length = 0")
+            page.mouse.move(box["x"] + x * box["width"], box["y"] + .32 * box["height"])
+            page.wait_for_function("x => trail.some(col => Math.abs(col - x) < .025)", arg=x, timeout=1500)
         capture("pointer")
-        button.press("Space")
-
-    expect(button).to_have_accessible_name("Resume animation")
-    assert page.evaluate("getComputedStyle(document.querySelector('.field'), '::before').animationPlayState") == "paused"
-    draws = page.evaluate("window.draws")
-    page.wait_for_timeout(200)
-    assert page.evaluate("window.draws") == draws, "Animation still drawing after pause"
-    button.press("Enter")
-    expect(button).to_have_accessible_name("Pause animation")
-    page.wait_for_function("n => window.draws > n", arg=draws, timeout=1500)
+        page.mouse.move(0, 0)
 
     page.emulate_media(color_scheme="light")
     page.wait_for_function("""() => {
@@ -162,14 +160,33 @@ def check_motion(browser, url, size, args):
     expect(layer).to_be_visible()
     expect(page.locator(".download")).to_have_css("background-color", "rgb(20, 19, 33)")
     capture("light")
+    # Rebuild a grid one hour into the animation, as on a system theme change.
+    assert page.evaluate("""() => {
+        const time = 3_600_000;
+        const cells = portraitCells(time);
+        return cells.length > 0 && cells.every(c => c.start <= time && time - c.start < c.period);
+    }"""), "New portrait is out of phase"
     page.emulate_media(reduced_motion="reduce")
     expect(layer).to_be_hidden()
-    expect(button).to_be_hidden()
     expect(image).to_have_css("opacity", "1")
+    assert page.evaluate("getComputedStyle(document.querySelector('.field'), '::before').animationName") == "none"
+    draws = page.evaluate("window.draws")
+    page.wait_for_timeout(160)
+    assert page.evaluate("window.draws") == draws, "Still drawing under reduced motion"
     page.emulate_media(reduced_motion="no-preference")
     expect(layer).to_be_visible()
+    page.wait_for_function("n => window.draws > n", arg=draws, timeout=1500)
     assert page.evaluate("revealed.length === new Set(revealed).size"), "Text animation replayed"
     assert page.evaluate(BOUNDS) == before
+    page.locator(".skip").focus()
+    expect(page.locator(".skip")).to_be_in_viewport()
+    page.keyboard.press("Tab")
+    expect(page.locator(".brand")).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(page.locator(".download")).to_be_focused()
+    with page.expect_download() as download:
+        page.keyboard.press("Enter")
+    assert download.value.path().read_bytes() == Path(download.value.suggested_filename).read_bytes()
     assert not errors, errors
     page.close()
 
