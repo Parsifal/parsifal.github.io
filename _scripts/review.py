@@ -127,6 +127,23 @@ def check_late_script(browser, url):
     page.close()
 
 
+def check_empty_first_frame(browser, url):
+    """A WebP can have dimensions before its first canvas copy has pixels."""
+    page = browser.new_page()
+    page.add_init_script("""
+        const read = CanvasRenderingContext2D.prototype.getImageData;
+        window.samples = 0;
+        CanvasRenderingContext2D.prototype.getImageData = function(...args) {
+            if (++samples === 1) return this.createImageData(args[2], args[3]);
+            return read.apply(this, args);
+        };
+    """)
+    page.goto(url)
+    expect(page.locator(".portrait canvas")).to_be_visible()
+    assert page.evaluate("samples") == 2
+    page.close()
+
+
 def check_static(browser, url):
     for enabled in (False, True):
         page = browser.new_page(viewport=dict(width=844, height=390), java_script_enabled=enabled, color_scheme="light")
@@ -311,6 +328,7 @@ if __name__ == "__main__":
         browser = engine.launch(executable_path=binary or engine.executable_path)
         check_static(browser, url)
         check_cold_portrait(browser, url)
+        check_empty_first_frame(browser, url)
         check_late_script(browser, url)
         for width, height in [(390, 844), (1440, 900)]:
             size = dict(width=width, height=height)

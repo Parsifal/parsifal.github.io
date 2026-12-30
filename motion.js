@@ -36,7 +36,7 @@ function measureLetters(distanceFromFace) {
   return letters;
 }
 
-async function assemble() {
+async function assemble(decoded) {
   const events = new AbortController();
   const options = { signal: events.signal };
   const icons = [];
@@ -57,7 +57,7 @@ async function assemble() {
   reduced.addEventListener("change", finish, options);
 
   if (reduced.matches || document.hidden || !CSS.highlights) return finish();
-  const assets = Promise.all([document.fonts.ready, image.decode().catch(() => {})]);
+  const assets = Promise.all([document.fonts.ready, decoded]);
   await Promise.race([assets, new Promise(resolve => setTimeout(resolve, 450))]);
   if (events.signal.aborted) return;
 
@@ -227,7 +227,8 @@ function animatePortrait() {
   layer.hidden = true;
   portrait.append(layer);
 
-  let source, cells, sheet, visible = false, frame = null;
+  let source, decodedSource, cells, sheet, visible = false, frame = null;
+  let retry = true;
   let time = 0, last = null, ambientFrame = -Infinity;
   let pulse = !reduced.matches;
   let pointer, previous, moved = -Infinity;
@@ -295,16 +296,25 @@ function animatePortrait() {
     frame = last = pointer = previous = null;
     const running = visible && !reduced.matches && !document.hidden;
     root.classList.toggle("running", running);
-    layer.hidden = !running || !image.complete || !image.naturalWidth;
+    layer.hidden = !running || !decodedSource || decodedSource !== image.currentSrc;
     if (layer.hidden) return;
     if (source !== image.currentSrc) {
-      source = image.currentSrc;
       layer.width = image.naturalWidth;
       layer.height = image.naturalHeight;
       cells = portraitCells(time);
+      // A blank first draw must not permanently cache an empty portrait.
+      if (!cells.length) {
+        layer.hidden = true;
+        if (retry) {
+          retry = false;
+          frame = requestAnimationFrame(sync);
+        }
+        return;
+      }
+      source = decodedSource;
       // Canvas snapshots the glyphs. Never bake a still-loading web font into the sheet.
       const loaded = document.fonts.check(portraitFont);
-      sheet = cells.length && glyphs(loaded ? portraitFont : "800 13.33px monospace");
+      sheet = glyphs(loaded ? portraitFont : "800 13.33px monospace");
       if (sheet && !loaded) {
         document.fonts.ready.then(() => {
           if (document.fonts.check(portraitFont)) sheet = glyphs(portraitFont);
@@ -319,21 +329,33 @@ function animatePortrait() {
     if (frame !== null && event.pointerType === "mouse") pointer = event;
   });
   image.addEventListener("pointerleave", () => { pointer = previous = null; });
-  // The observer can see a complete image before its load event is delivered.
-  // Only a different picture (e.g. a theme change) needs a new grid.
-  image.addEventListener("load", () => {
-    if (frame === null || source !== image.currentSrc) sync();
-  });
+  // Safari can report complete before the WebP is ready to draw into a canvas.
+  // Share a single decode for load, the initial visit and the text reveal.
+  let decoding;
+  function prepare() {
+    if (decodedSource && decodedSource === image.currentSrc) return;
+    if (decoding) return decoding;
+    decoding = image.decode().catch(() => {}).then(() => {
+      decoding = null;
+      if (!image.complete || !image.naturalWidth || decodedSource === image.currentSrc) return;
+      decodedSource = image.currentSrc;
+      retry = true;
+      sync();
+    });
+    return decoding;
+  }
+  image.addEventListener("load", prepare);
   document.addEventListener("visibilitychange", sync);
   reduced.addEventListener("change", sync);
   new IntersectionObserver(entries => {
     visible = entries.at(-1).isIntersecting;
     sync();
   }).observe(image);
+  return prepare();
 }
 
 if ("IntersectionObserver" in window) {
-  animatePortrait();
+  const decoded = animatePortrait();
   followMouse();
-  assemble();
+  assemble(decoded);
 }
