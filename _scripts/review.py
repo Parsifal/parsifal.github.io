@@ -14,7 +14,7 @@ BOUNDS = """() => [...document.querySelectorAll('header, .download, .portrait im
     .map(el => el.getBoundingClientRect().toJSON())"""
 
 
-def check_first_paint(browser, url, size):
+def check_first_paint(browser, url, size, output):
     """Check the first viewport while JS and fonts are in flight and after they arrive."""
     page = browser.new_page(viewport=size)
     pending = []
@@ -34,6 +34,8 @@ def check_first_paint(browser, url, size):
     expect(name).to_have_css("color", "rgba(0, 0, 0, 0)")
     assert name.evaluate("el => getComputedStyle(el, '::before').content.includes(el.dataset.type)")
     expect(page.get_by_role("heading", name="Andrey Kuranov")).to_be_visible()
+    if output:
+        page.screenshot(path=output / f"first-paint-{size['width']}.png")
     for route in pending:
         route.continue_()
     page.wait_for_load_state("load")
@@ -45,6 +47,29 @@ def check_first_paint(browser, url, size):
     assert page.evaluate(BOUNDS) == before, f"Late resources moved content at {size}"
     expect(image).to_have_css("opacity", "1")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()
+
+
+def check_late_script(browser, url):
+    """Read the card before releasing the script. It must never go back to code."""
+    page = browser.new_page(color_scheme="light")
+    pending = []
+    page.route("**/*.js*", lambda route: pending.append(route))
+    page.goto(url, wait_until="commit")
+    name = page.locator("h1 > span").first
+    expect(name).to_have_css("color", "rgba(0, 0, 0, 0)")
+    expect(name).to_have_css("color", "rgb(20, 19, 33)")
+    page.locator(".download").focus()
+    page.locator(".download").blur()
+    assert name.evaluate("el => getComputedStyle(el).color") == "rgb(20, 19, 33)"
+    page.evaluate("""document.addEventListener('animationstart', e => {
+        if (e.animationName === 'wave') window.replayed = true;
+    })""")
+    assert pending
+    for route in pending:
+        route.continue_()
+    expect(page.locator(".assembled")).to_have_count(1)
+    assert not page.evaluate("window.replayed") and not page.locator(".cipher").count()
     page.close()
 
 
@@ -231,9 +256,10 @@ if __name__ == "__main__":
         binary = os.getenv("CHROME") if engine.name == "chromium" else None
         browser = engine.launch(executable_path=binary or engine.executable_path)
         check_static(browser, url)
+        check_late_script(browser, url)
         for width, height in [(390, 844), (1440, 900)]:
             size = dict(width=width, height=height)
-            check_first_paint(browser, url, size)
+            check_first_paint(browser, url, size, args.output)
             check_motion(browser, url, size, args)
             print(args.engine, browser.version, width, "PASS", flush=True)
         browser.close()

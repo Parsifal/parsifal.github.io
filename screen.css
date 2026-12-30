@@ -356,21 +356,25 @@ address::before {
       0%, 100% { color: transparent; --primed: yes; }
     }
     @keyframes seed {
-      0%, 100% { opacity: .64; }
+      0%, 100% { opacity: .56; }
     }
-    html:not(.ready):not(:focus-within) [data-type] { animation: prime 1.8s; }
-    html:not(.ready):not(:focus-within) [data-type]::before {
+    html:focus-within { --opening: 0s; }
+    html:not(.ready) [data-type] { animation: prime var(--opening, 1.8s); }
+    html:not(.ready) :is(.brand img, svg), html:not(.ready) [data-type]::before {
+      animation: seed var(--opening, 1.8s);
+    }
+    html:not(.ready) [data-type]::before {
       content: attr(data-type) / "";
       position: absolute;
       inset: 0;
       overflow: hidden;
-      color: var(--accent);
+      color: var(--seed-color, var(--accent));
       font-family: var(--mono);
       pointer-events: none;
       user-select: none;
       opacity: 0;
-      animation: seed 1.8s;
     }
+    .download { --seed-color: var(--paper); }
   }
 
   ::highlight(pending) { color: transparent; }
@@ -382,15 +386,16 @@ address::before {
   }
   .cipher {
     position: absolute;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%) scaleX(var(--fit));
     font-family: var(--mono);
+    letter-spacing: normal;
     line-height: 1;
     pointer-events: none;
     user-select: none;
     animation: wave .32s ease-in-out both;
   }
   .cipher::before { content: attr(data-code); }
-  .download [data-type]::before, .download .cipher::before { color: var(--paper); }
+  .download .cipher::before { color: var(--paper); }
 
   @keyframes terminal {
     from { transform: scaleY(.19); }

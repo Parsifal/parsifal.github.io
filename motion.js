@@ -9,10 +9,7 @@ const dark = matchMedia("(prefers-color-scheme: dark)");
 const symbols = "01{}[]()<>/+=;:abcdefxyz";
 
 // Read actual letter boxes once. Wrapping, selection and accessible text stay native.
-function measureLetters() {
-  const face = image.getBoundingClientRect();
-  const originX = face.left + face.width * .36;
-  const originY = face.top + face.height * .37;
+function measureLetters(distanceFromFace) {
   const letters = [];
   for (const target of document.querySelectorAll("[data-type]")) {
     const box = target.getBoundingClientRect();
@@ -26,45 +23,75 @@ function measureLetters() {
       const rect = range.getBoundingClientRect();
       const x = rect.left + rect.width / 2;
       const y = rect.top + rect.height / 2;
-      const distance = Math.hypot(x - originX, y - originY);
+      const distance = distanceFromFace(x, y);
       const glyph = document.createElement("span");
       glyph.className = "cipher";
       glyph.setAttribute("aria-hidden", "true");
       glyph.style.left = (x - box.left) + "px";
       glyph.style.top = (y - box.top) + "px";
-      glyph.style.scale = Math.min(1, rect.width / (size * .55)) + " 1";
+      glyph.style.setProperty("--fit", Math.min(1, rect.width / (size * .6)));
       letters.push({ target, range, glyph, distance });
     }
   }
   return letters;
 }
 
-function assemble() {
-  const letters = measureLetters();
-  if (!letters.length) return;
-  const furthest = Math.max(...letters.map(letter => letter.distance));
-  const pending = new Highlight();
+async function assemble() {
   const events = new AbortController();
   const options = { signal: events.signal };
-  let frame;
+  const icons = [];
+  let frame, letters = [];
   function finish() {
     cancelAnimationFrame(frame);
     events.abort();
-    CSS.highlights.delete("pending");
+    CSS.highlights?.delete("pending");
     for (const { glyph } of letters) glyph.remove();
-    root.classList.add("assembled");
+    for (const effect of icons) effect.cancel();
+    root.classList.add("ready", "assembled");
+  }
+  const width = innerWidth;
+  window.addEventListener("resize", () => { if (innerWidth !== width) finish(); }, options);
+  document.addEventListener("focusin", finish, options);
+  document.addEventListener("pointerdown", finish, options);
+  document.addEventListener("visibilitychange", finish, options);
+  reduced.addEventListener("change", finish, options);
+
+  if (reduced.matches || document.hidden || !CSS.highlights) return finish();
+  const assets = Promise.all([document.fonts.ready, image.decode().catch(() => {})]);
+  await Promise.race([assets, new Promise(resolve => setTimeout(resolve, 450))]);
+  if (events.signal.aborted) return;
+
+  // A late script must never cover text already revealed by the CSS fallback.
+  const name = document.querySelector("h1 [data-type]");
+  if (getComputedStyle(name).getPropertyValue("--primed").trim() !== "yes") return finish();
+  const face = image.getBoundingClientRect();
+  const originX = face.left + face.width * .36;
+  const originY = face.top + face.height * .37;
+  const distanceFromFace = (x, y) => Math.hypot(x - originX, y - originY);
+  letters = measureLetters(distanceFromFace);
+  if (!letters.length) return finish();
+  const furthest = Math.max(...letters.map(letter => letter.distance));
+  const arrival = distance => 160 + 1050 * distance / furthest;
+  for (const icon of document.querySelectorAll(".brand img, svg")) {
+    const box = icon.getBoundingClientRect();
+    const distance = distanceFromFace(box.left + box.width / 2, box.top + box.height / 2);
+    icons.push(icon.animate({ opacity: [.56, 1] }, {
+      duration: 320, delay: arrival(distance) - 260, easing: "ease-out", fill: "backwards",
+    }));
   }
 
   // A little variation breaks up the wave. Once resolved, a letter never scrambles again.
+  const pending = new Highlight();
   for (const letter of letters) {
     const { range, glyph, target, distance } = letter;
-    letter.lock = 160 + 1050 * distance / furthest + Math.random() * 210;
+    letter.lock = arrival(distance) + Math.random() * 210;
     letter.shuffle = 0;
     glyph.style.animationDelay = (letter.lock - 320) + "ms";
     pending.add(range);
     target.append(glyph);
   }
   CSS.highlights.set("pending", pending);
+  root.classList.add("ready");
   const start = performance.now();
   function draw(now) {
     const elapsed = now - start;
@@ -80,23 +107,7 @@ function assemble() {
     if (pending.size) frame = requestAnimationFrame(draw);
     else finish();
   }
-  const width = innerWidth;
-  window.addEventListener("resize", () => { if (innerWidth !== width) finish(); }, options);
-  document.addEventListener("focusin", finish, options);
-  document.addEventListener("pointerdown", finish, options);
-  document.addEventListener("visibilitychange", finish, options);
-  reduced.addEventListener("change", finish, options);
   draw(start);
-}
-
-// The bounded CSS opening also works if the script fails. Never cover text already revealed.
-function begin() {
-  const name = document.querySelector("h1 [data-type]");
-  if (!reduced.matches && !document.hidden && CSS.highlights &&
-      getComputedStyle(name).getPropertyValue("--primed").trim() === "yes") {
-    assemble();
-  }
-  root.classList.add("ready");
 }
 
 function followMouse() {
@@ -315,7 +326,5 @@ function animatePortrait() {
 if ("IntersectionObserver" in window) {
   animatePortrait();
   followMouse();
-  // Do not hold the card hostage to a missing image or a slow font.
-  const assets = Promise.all([document.fonts.ready, image.decode().catch(() => {})]);
-  Promise.race([assets, new Promise(resolve => setTimeout(resolve, 450))]).then(begin);
+  assemble();
 }
