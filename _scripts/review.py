@@ -133,7 +133,7 @@ def check_motion(browser, url, size, args):
         # Idle glyphs have a lower peak alpha than the interactive trail.
         assert page.evaluate("window.peak") < .95
         image.hover()
-        page.wait_for_function("window.peak > .95", timeout=2000)
+        page.wait_for_function("() => window.peak > .95", timeout=2000)
         capture("pointer")
         button.press("Space")
 
