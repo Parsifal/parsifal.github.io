@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="220" viewBox="0 0 768 220" fill="#79768f" font-family="monospace" font-size="10">
+  <text y="9" textLength="768" lengthAdjust="spacingAndGlyphs">function makeField(ctx, image, x, y, size, night) { const dx = Math.max(3, Math.round(size / 92)); const dy = Math.round(dx * 1.</text>
+  <text y="20" textLength="768" lengthAdjust="spacingAndGlyphs">8); const cols = Math.round(size / dx); const rows = Math.round(size / dy); const left = Math.round(x / dx); const top = Math.ro</text>
+  <text y="31" textLength="768" lengthAdjust="spacingAndGlyphs">und(y / dy); const pixels = readProfile(image, cols, rows); if (!pixels) return; const stride = Math.ceil(ctx.canvas.width / dx)</text>
+  <text y="42" textLength="768" lengthAdjust="spacingAndGlyphs">; const font = (weight) =&gt; weight + " " + (dx / .6) + 'px "JetBrains Mono", monospace'; const sheet = typeSheet(dx, dy, night, f</text>
+  <text y="53" textLength="768" lengthAdjust="spacingAndGlyphs">ont(800)); if (!sheet) return; const cells = []; for (let row = 0; row &lt; rows; row++) { for (let col = 0; col &lt; cols; col++) { c</text>
+  <text y="64" textLength="768" lengthAdjust="spacingAndGlyphs">onst i = (row * cols + col) * 4; const alpha = pixels[i + 3] / 255; if (alpha &lt; .22) continue; const light = clamp((pixels[i + 1</text>
+  <text y="75" textLength="768" lengthAdjust="spacingAndGlyphs">] - 30) / (night ? 85 : 47)); const u = col / cols, v = row / rows; const index = ((top + row) * stride + left + col + code.leng</text>
+  <text y="86" textLength="768" lengthAdjust="spacingAndGlyphs">th) % code.length; const noise = (i * .618034) % 1; const rim = 1 - Math.min(pixels[i - 1] || 0, pixels[i + 7] || 0, pixels[i - </text>
+  <text y="97" textLength="768" lengthAdjust="spacingAndGlyphs">cols * 4 + 3] || 0, pixels[i + cols * 4 + 3] || 0) / 255; const power = clamp((.1 + noise * .19 + light * 1.65 + rim * .78) * Ma</text>
+  <text y="108" textLength="768" lengthAdjust="spacingAndGlyphs">th.sqrt(alpha)); const fadeOut = clamp((.89 - v) / .16); cells.push({ x: (left + col) * dx, y: (top + row) * dy, hue: Math.round</text>
+  <text y="119" textLength="768" lengthAdjust="spacingAndGlyphs">(clamp((u - .25) / .53) * (sheet.levels - 1)) * dy, char: code[index] === " " ? "·" : code[index], index, power: power * fadeOut</text>
+  <text y="130" textLength="768" lengthAdjust="spacingAndGlyphs">, delay: 1560 * v + 410 * u + 360 * noise, settled: false, }); } } if (!cells.length) return; drawBackground(ctx, dx, dy, stride</text>
+  <text y="141" textLength="768" lengthAdjust="spacingAndGlyphs">, font(500), night); const field = { cells, sheet, dx, dy, radius: size * .16 }; return (time, mouse) =&gt; paintCells(ctx, field, </text>
+  <text y="152" textLength="768" lengthAdjust="spacingAndGlyphs">time, mouse); } function drawBackground(ctx, dx, dy, stride, font, night) { const { width, height } = ctx.canvas; const text = c</text>
+  <text y="163" textLength="768" lengthAdjust="spacingAndGlyphs">ode.repeat(Math.ceil(stride * Math.ceil(height / dy) / code.length)); ctx.clearRect(0, 0, width, height); const fade = ctx.creat</text>
+  <text y="174" textLength="768" lengthAdjust="spacingAndGlyphs">eLinearGradient(0, 0, 0, height); fade.addColorStop(0, night ? "#ddd9fc1c" : "#26213915"); fade.addColorStop(.66, night ? "#d9da</text>
+  <text y="185" textLength="768" lengthAdjust="spacingAndGlyphs">f810" : "#2e26520c"); fade.addColorStop(1, "transparent"); ctx.fillStyle = fade; ctx.font = font; ctx.textBaseline = "middle"; f</text>
+  <text y="196" textLength="768" lengthAdjust="spacingAndGlyphs">or (let row = 0; row * dy &lt; height; row++) { ctx.fillText(text.slice(row * stride, (row + 1) * stride), 0, (row + .51) * dy); } </text>
+  <text y="207" textLength="768" lengthAdjust="spacingAndGlyphs">} function paintCells(ctx, { cells, sheet, dx, dy, radius }, time, mouse) { for (const cell of cells) { const { x, y, power } = </text>
+  <text y="218" textLength="768" lengthAdjust="spacingAndGlyphs">cell; const age = time - cell.delay; const proximity = mouse.strength &amp;&amp; clamp(1 - Math.hypot(x - mouse.x, y - mouse.y) / radius</text>
+</svg>

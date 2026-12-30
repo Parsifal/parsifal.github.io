@@ -1,26 +1,27 @@
+/* Keep the first layout if a screen font arrives too late for first paint. */
 @font-face {
   font-family: "DM Sans";
   src: url("assets/dm-regular.woff2?v=f38836fad962") format("woff2");
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "DM Sans";
   src: url("assets/dm-bold.woff2?v=e1451146ed61") format("woff2");
   font-weight: 700;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: "JetBrains Mono";
   src: url("assets/mono.woff2?v=57be6dfa3d6a") format("woff2");
   font-weight: 100 800;
-  font-display: swap;
+  font-display: optional;
 }
 
 @font-face {
   font-family: "JetBrains Mono";
   src: url("assets/mono-italic.woff2?v=dbd203989686") format("woff2");
   font-style: italic;
-  font-display: swap;
+  font-display: optional;
 }
 
 :root {
@@ -138,8 +139,8 @@ nav a[aria-current] {
   min-height: clamp(36rem, 91svh, 51rem);
 }
 .intro, section { position: relative; width: var(--page); margin-inline: auto; }
-.intro { padding-block: 11rem 5rem; z-index: 1; pointer-events: none; }
-.intro > * { width: fit-content; max-width: 100%; pointer-events: auto; }
+.intro { padding-block: 11rem 5rem; z-index: 1; }
+.intro > * { width: fit-content; max-width: 100%; }
 .status {
   flex-wrap: wrap;
   gap: .5rem 1.55rem;
@@ -179,7 +180,7 @@ address { font-style: normal; margin-top: 2.25rem; gap: 1.3rem; flex-wrap: wrap;
 .profiles svg { fill: currentColor; stroke: none; width: 21px; height: 21px; }
 .profiles a span, .detail, .menu { display: none; }
 
-/* A full-width type field. The picture gives the renderer its bounds and doubles as the fallback. */
+/* The picture is the finished portrait. Only the texture behind it repeats. */
 .portrait {
   z-index: 0;
   position: absolute;
@@ -187,6 +188,14 @@ address { font-style: normal; margin-top: 2.25rem; gap: 1.3rem; flex-wrap: wrap;
   inset: 0;
   overflow: clip;
   container-type: size;
+}
+.portrait::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("assets/code.svg?v=01bc06925d4f") 0 0 / clamp(28rem, 82cqw, 56rem) auto;
+  opacity: .14;
+  mask-image: linear-gradient(black, #000a 60%, transparent);
 }
 .portrait::after {
   content: "";
@@ -209,8 +218,6 @@ address { font-style: normal; margin-top: 2.25rem; gap: 1.3rem; flex-wrap: wrap;
     radial-gradient(closest-side, color-mix(in srgb, var(--violet) 9%, transparent), transparent);
 }
 .portrait img { display: block; width: 100%; height: auto; }
-.portrait canvas { z-index: 1; position: absolute; width: 100%; height: 100%; pointer-events: none; }
-.portrait canvas:not([hidden]) + picture img { opacity: 0; }
 
 section {
   display: grid;
@@ -226,7 +233,6 @@ section::before {
   position: absolute;
   top: -1px;
   background: var(--spectrum);
-  transform-origin: left;
 }
 h2 {
   position: sticky;
@@ -302,16 +308,8 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
     .email:hover, .profiles a:hover { transform: translateY(-2px); }
   }
   .menu:active, .download:active, .email:active, .profiles a:active { transform: scale(.97); }
-  @keyframes appear { from { opacity: 0; } }
   @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
-  /* Keep the poster visible until the first painted frame, even on a slow connection. */
-  .portrait canvas:not([hidden]) { animation: appear .5s ease-in-out; }
-  .portrait canvas:not([hidden]) + picture img { transition: opacity .5s ease-in-out; }
   .menu[open] + nav { animation: unfold .2s ease-out; }
-  @keyframes grow { from { transform: scaleX(.12); } }
-  @keyframes settle { from { opacity: .45; transform: translateY(8px); } }
-  section.seen::before { animation: grow .45s cubic-bezier(.2,.7,.2,1); }
-  section.seen dt svg, article.seen::after { animation: settle .35s ease-out; }
 }
 @media (forced-colors: active) {
   .download, .email, .menu { border: 1px solid ButtonText; }
@@ -451,8 +449,7 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
   body::before { display: none; }
   header { position: relative; justify-content: center; margin-bottom: .5rem; }
   .brand { margin-right: 0; font-size: .74rem; flex-basis: 100%; }
-  nav { font-size: .82rem; }
-  nav { flex-direction: column; align-items: stretch; }
+  nav { font-size: .82rem; flex-direction: column; align-items: stretch; }
   .role { font-size: .95rem; }
   .portrait { margin-top: -2rem; }
 }

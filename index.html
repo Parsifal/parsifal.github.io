@@ -17,13 +17,13 @@
       content="Andrey Kuranov, software engineer based in Bali. Node.js, TypeScript, high-volume payments and independent study in cybersecurity."
     />
     <link rel="canonical" href="https://parsifal.dev/" />
+    <link rel="stylesheet" href="screen.css?v=8979e5611949" media="screen" />
     <link rel="icon" href="assets/mark.svg?v=61dbf95729ee" type="image/svg+xml" />
     <link rel="preload" href="assets/dm-bold.woff2?v=e1451146ed61" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/dm-regular.woff2?v=f38836fad962" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/mono.woff2?v=57be6dfa3d6a" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/mono-italic.woff2?v=dbd203989686" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="profile.css?v=3a61b7066ba1" media="print" />
-    <link rel="stylesheet" href="screen.css?v=b1ba4bb78157" media="screen" />
     <meta property="og:type" content="profile" />
     <meta property="og:url" content="https://parsifal.dev/" />
     <meta property="og:title" content="Andrey Kuranov — Software Engineer · Cybersecurity" />
@@ -34,7 +34,7 @@
     <meta property="og:image" content="https://parsifal.dev/assets/avatar.webp" />
     <meta property="og:image:alt" content="Andrey in profile against a violet sun" />
     <meta name="twitter:card" content="summary" />
-    <script defer src="portrait.js?v=eb55eed064ad"></script>
+    <script defer src="navigation.js?v=9ffbce7ac15c"></script>
   </head>
   <body itemscope itemtype="https://schema.org/Person">
     <a class="skip" href="#profile">Skip to profile</a>
@@ -43,7 +43,7 @@
         <img src="assets/mark.svg?v=61dbf95729ee" width="36" height="36" alt="" />
         parsifal.dev
       </a>
-      <details class="menu" hidden>
+      <details class="menu">
         <summary aria-label="Menu" aria-controls="sections">
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 8h18" />
@@ -128,11 +128,16 @@
             </span>
           </address>
         </div>
-        <div class="portrait" role="img" aria-label="Andrey in profile wearing a cap and glasses, drawn in code" hidden>
-          <canvas hidden aria-hidden="true"></canvas>
+        <div class="portrait" hidden>
           <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="assets/signal-dark.webp?v=ab2887e18b02" />
-            <img src="assets/signal-light.webp?v=94f69a6eb9e6" width="900" height="900" fetchpriority="high" alt="" />
+            <source media="(prefers-color-scheme: dark)" srcset="assets/portrait-dark.webp?v=85405f56d86f" />
+            <img
+              src="assets/portrait-light.webp?v=bc9111072b4a"
+              width="1104"
+              height="1104"
+              fetchpriority="high"
+              alt="Andrey in profile wearing a cap and glasses, drawn in code"
+            />
           </picture>
         </div>
       </div>
