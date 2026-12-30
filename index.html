@@ -21,8 +21,9 @@
     <link rel="preload" href="assets/dm-bold.woff2?v=e1451146ed61" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/dm-regular.woff2?v=f38836fad962" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/mono.woff2?v=57be6dfa3d6a" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/mono-italic.woff2?v=dbd203989686" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="profile.css?v=3a61b7066ba1" media="print" />
-    <link rel="stylesheet" href="screen.css?v=75fc55c87c43" media="screen" />
+    <link rel="stylesheet" href="screen.css?v=b1ba4bb78157" media="screen" />
     <meta property="og:type" content="profile" />
     <meta property="og:url" content="https://parsifal.dev/" />
     <meta property="og:title" content="Andrey Kuranov — Software Engineer · Cybersecurity" />
@@ -33,7 +34,7 @@
     <meta property="og:image" content="https://parsifal.dev/assets/avatar.webp" />
     <meta property="og:image:alt" content="Andrey in profile against a violet sun" />
     <meta name="twitter:card" content="summary" />
-    <script defer src="portrait.js?v=ccae5eacf849"></script>
+    <script defer src="portrait.js?v=eb55eed064ad"></script>
   </head>
   <body itemscope itemtype="https://schema.org/Person">
     <a class="skip" href="#profile">Skip to profile</a>
@@ -42,12 +43,14 @@
         <img src="assets/mark.svg?v=61dbf95729ee" width="36" height="36" alt="" />
         parsifal.dev
       </a>
-      <button type="button" class="menu" aria-label="Menu" aria-controls="sections" aria-expanded="false" hidden>
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 8h18" />
-          <path d="M3 16h18" />
-        </svg>
-      </button>
+      <details class="menu" hidden>
+        <summary aria-label="Menu" aria-controls="sections">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 8h18" />
+            <path d="M3 16h18" />
+          </svg>
+        </summary>
+      </details>
       <nav id="sections" aria-label="Sections">
         <a href="#skills">Skills</a>
         <a href="#experience">Experience</a>
