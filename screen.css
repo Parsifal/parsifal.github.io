@@ -139,8 +139,8 @@ nav a[aria-current] {
   min-height: clamp(36rem, 91svh, 51rem);
 }
 .intro, section { position: relative; width: var(--page); margin-inline: auto; }
-.intro { padding-block: 11rem 5rem; z-index: 1; }
-.intro > * { width: fit-content; max-width: 100%; }
+.intro { padding-block: 11rem 5rem; z-index: 1; pointer-events: none; }
+.intro > * { width: fit-content; max-width: 100%; pointer-events: auto; }
 .status {
   flex-wrap: wrap;
   gap: .5rem 1.55rem;
@@ -180,7 +180,7 @@ address { font-style: normal; margin-top: 2.25rem; gap: 1.3rem; flex-wrap: wrap;
 .profiles svg { fill: currentColor; stroke: none; width: 21px; height: 21px; }
 .profiles a span, .detail, .menu { display: none; }
 
-/* The picture is the finished portrait. Only the texture behind it repeats. */
+/* The WebP stays visible. The transparent effect shares its exact bounds at every size. */
 .portrait {
   z-index: 0;
   position: absolute;
@@ -205,13 +205,16 @@ address { font-style: normal; margin-top: 2.25rem; gap: 1.3rem; flex-wrap: wrap;
   pointer-events: none;
   z-index: 1;
 }
-.portrait picture {
+.portrait > * {
   position: absolute;
   left: min(75%, 50% + 23rem);
   top: 55%;
   width: min(46cqw, 90cqh, 44rem);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
+}
+.portrait canvas { pointer-events: none; }
+.portrait picture {
   background:
     radial-gradient(ellipse 25% 36% at 31% 36%, color-mix(in srgb, var(--aqua) 12%, transparent), transparent),
     radial-gradient(ellipse 26% 36% at 68% 41%, color-mix(in srgb, var(--rose) 11%, transparent), transparent),
@@ -233,6 +236,7 @@ section::before {
   position: absolute;
   top: -1px;
   background: var(--spectrum);
+  transform-origin: left;
 }
 h2 {
   position: sticky;
@@ -310,6 +314,10 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
   .menu:active, .download:active, .email:active, .profiles a:active { transform: scale(.97); }
   @keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
   .menu[open] + nav { animation: unfold .2s ease-out; }
+  @keyframes grow { from { transform: scaleX(.08); } }
+  @keyframes settle { from { opacity: .2; transform: translateY(8px) scale(.8); } }
+  section.seen::before { animation: grow .6s cubic-bezier(.2,.7,.2,1); }
+  dt.seen svg, article.seen::after { animation: settle .45s ease-out; }
 }
 @media (forced-colors: active) {
   .download, .email, .menu { border: 1px solid ButtonText; }
@@ -320,7 +328,7 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
 
 @container (max-width: 73rem) {
   :is(.intro, section) { width: 88%; }
-  .portrait picture { left: 76%; }
+  .portrait > * { left: 76%; }
   .status { flex-direction: column; align-items: start; gap: .28rem; }
   .intro .intro-line { font-size: 1.12rem; }
   .group { grid-template-columns: 42% 1fr; }
@@ -366,7 +374,7 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
   .intro, section { width: min(36rem, 100% - 3rem); }
   .portrait::after { display: none; }
   .portrait { position: relative; grid-row: 1; height: min(54svh, 33rem, 84vw + 4.75rem); min-height: 13rem; }
-  .portrait picture { left: 50%; top: calc(54% + 2.25rem); width: min(100cqh - 3rem, 94cqw); }
+  .portrait > * { left: 50%; top: calc(54% + 2.25rem); width: min(100cqh - 3rem, 94cqw); }
   .intro { padding: .7rem 0 0; }
   .status { flex-direction: row; align-items: center; gap: .22rem 1rem; }
   h1 { font-size: min(11.4vw, 4.55rem); }
@@ -415,7 +423,7 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
     .profiles { gap: 0; }
     .portrait { position: absolute; height: auto; }
     .portrait::after { display: block; }
-    .portrait picture { left: min(78%, 50% + 19rem); top: 59%; width: min(42cqw, 82cqh); }
+    .portrait > * { left: min(78%, 50% + 19rem); top: 59%; width: min(42cqw, 82cqh); }
     @media (max-height: 22rem) {
       .intro { padding-block: 4.5rem .5rem; }
       .intro .intro-line { margin-top: .5rem; font-size: 1rem; }
@@ -424,7 +432,7 @@ h3 span { display: block; margin: .32rem 0 .5rem; color: var(--accent); font: it
     @container (max-width: 39rem) {
       address { gap: .2rem; }
       .email { padding-inline: .5rem; }
-      .portrait picture { left: 80%; width: 39cqw; }
+      .portrait > * { left: 80%; width: 39cqw; }
     }
   }
 }
