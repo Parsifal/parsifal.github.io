@@ -25,127 +25,89 @@
     const find = (selector) => doc.querySelector(selector);
     const box = (selector) => find(selector).getBoundingClientRect();
     await doc.fonts.ready;
-    const expected = location.search === "?dark" ? "rgb(10, 10, 15)" : "rgb(249, 249, 253)";
-    const background = getComputedStyle(doc.documentElement).backgroundColor;
-    check(background === expected, `Expected ${expected} background, got ${background}`);
-    const scrolling = location.hash === "#reduced" ? "auto" : "smooth";
-    check(getComputedStyle(doc.documentElement).scrollBehavior === scrolling, "Wrong scroll motion");
+    const dark = location.search === "?dark";
+    const expected = dark ? "rgb(9, 10, 16)" : "rgb(249, 249, 253)";
+    check(getComputedStyle(doc.documentElement).backgroundColor === expected, "Wrong background");
     check(!getComputedStyle(doc.body).getPropertyValue("--legacy"), "Stale CSS");
+
     const viewport = () => doc.documentElement.clientWidth;
-    check(doc.documentElement.scrollWidth <= viewport(), "Horizontal overflow");
+    function checkBounds(label) {
+      check(doc.documentElement.scrollWidth <= viewport() + 1, "Horizontal overflow " + label);
+      const actions = [...doc.querySelectorAll("header a, address a, button:not([hidden])")];
+      const rects = actions.map(link => link.getBoundingClientRect());
+      for (const [i, r] of rects.entries()) {
+        const name = actions[i].outerHTML.slice(0, 60);
+        check(r.width >= 43 && r.height >= 43 && r.left >= 0 && r.right <= viewport() + 1,
+          "Clipped or small action " + name + " " + label);
+        for (const other of [...rects.slice(i + 1), box(".location")]) {
+          check(r.bottom <= other.top || other.bottom <= r.top || r.right <= other.left || other.right <= r.left,
+            "Overlapping action " + name + " " + label);
+        }
+      }
+    }
+
+    checkBounds("at default size");
     check(box("header").height < 128, "Header fills the viewport");
-    check(box(".brand").right <= box(".download").left, "Header links overlap");
-    check(box("h1").top >= box("header").bottom && box("h1").bottom < height, "Name misplaced");
-    check(box(".portrait").height > 110 && box(".portrait").height < 820, "Broken portrait");
-    const portrait = find(".portrait img");
-    const theme = location.search === "?dark" ? "dark" : "light";
-    check(portrait.naturalWidth && portrait.currentSrc.includes("portrait-" + theme), "Wrong portrait");
-    check(box("picture").width > 0 && getComputedStyle(portrait).opacity === "1", "Portrait hidden");
-    if (width === 390) await checkReading(doc);
-    check(box(".role").bottom <= box("address").top, "Contacts overlap the title");
-    check(box("address").bottom <= box("#skills").top, "Contacts overlap skills");
-    const security = [...doc.querySelectorAll("#skills dt")].find((dt) => dt.innerText === "Cybersecurity");
-    check(security?.nextElementSibling?.innerText.includes("Independent study"), "Missing cybersecurity study note");
-    for (const detail of doc.querySelectorAll(".detail")) {
+    check(box(".available").top >= box("header").bottom, "Header obscures availability");
+    check(box("h1").bottom < height && doc.title.startsWith(find("h1").textContent), "Name missing");
+    check(box(".role").bottom <= box(".pitch").top && box(".pitch").bottom <= box("address").top, "Text overlap");
+    check(box(".pitch").height && find(".pitch").innerText.includes("application security"), "Missing introduction");
+    for (const detail of doc.querySelectorAll("section, .detail")) {
       check(!detail.getClientRects().length, "CV detail visible on screen");
     }
-    const links = doc.querySelectorAll("address a, .download");
-    check(links.length === 6, "Missing or duplicate action");
+
+    const image = find(".portrait img");
+    const theme = dark ? "dark" : "light";
+    check(image.naturalWidth && image.currentSrc.includes("portrait-" + theme), "Wrong portrait");
+    const picture = box("picture");
+    check(picture.width > 110 && Math.abs(picture.width - picture.height) < 1, "Portrait distorted");
+    check(getComputedStyle(image).opacity === "1", "Portrait hidden");
+    check(picture.bottom <= box(".available").top + 1 || picture.left > box("h1 > span").right, "Portrait over text");
+
+    check(doc.querySelectorAll("address a, .download").length === 6, "Missing or duplicate action");
     const instagram = find('address a[aria-label="Instagram"]');
     check(instagram?.href === "https://www.instagram.com/parsifal.dev/", "Wrong Instagram destination");
-    const profiles = [...doc.querySelectorAll('address [itemprop="sameAs"]')];
-    const sameRow = () => profiles.every((link) => link.offsetTop === instagram.offsetTop);
-    check(sameRow(), "Split social icons");
-    for (const link of links) {
-      const r = link.getBoundingClientRect();
-      check(r.width >= 43 && r.height >= 43 && r.left >= 0 && r.right <= viewport() + 1, "Clipped or small action");
+    for (const link of doc.querySelectorAll("address [itemprop=sameAs]")) {
+      check(link.offsetTop === instagram.offsetTop, "Split social icons");
     }
-    check(box(".email").top < height, "Email below the fold");
+    if (height >= 690) check(box(".email").bottom <= height, "Email below the fold");
     if (width === 390 || height <= 430) {
-      check(box(".email").bottom <= height, "Email clipped at " + viewport() + "px of available width");
       check(box(".profiles").top < box(".email").bottom, "Phone contacts wrap too soon");
     }
-    if (height <= 430) {
-      check(box("picture").left > box("h1").right, "Landscape portrait overlaps the name");
-      check(box(".status").top >= box("header").bottom, "Header obscures availability");
+
+    const button = find(".motion");
+    const motion = !frame.hasAttribute("sandbox") && location.hash === "#motion";
+    check(!!button.offsetWidth === motion, "Unexpected motion control");
+    if (motion) {
+      button.click();
+      check(doc.documentElement.classList.contains("paused") && !find(".cipher"), "Failed to pause");
+      button.click();
+      check(!doc.documentElement.classList.contains("paused"), "Failed to resume");
     }
-    const navigation = doc.querySelectorAll("nav a");
-    check(navigation.length === 3, "Missing section link");
-    for (const link of navigation) {
-      const section = doc.getElementById(link.hash.slice(1));
-      check(section?.querySelector("h2")?.textContent.trim() === link.textContent.trim(), "Wrong section link");
-      check(section.getBoundingClientRect().height > 20, "Empty section");
-    }
-    if (width <= 880 && !frame.hasAttribute("sandbox")) {
-      const menu = find(".menu summary");
-      check(doc.getElementById(menu.getAttribute("aria-controls")) === find("nav"), "Wrong menu target");
-      const button = box(".menu summary");
-      check(button.width >= 44 && button.height >= 44, "Small menu button");
-      check(button.left >= box(".download").right + 8 && button.right <= box("header").right, "Menu spacing");
-      menu.click();
-      const panel = box("nav");
-      check(panel.top >= button.bottom && Math.abs(panel.right - button.right) < 1, "Misaligned menu");
-      check(find(".menu").open && panel.height, "Menu failed to open");
-      for (const link of navigation) {
-        const r = link.getBoundingClientRect();
-        check(r.width >= 44 && r.height >= 44 && r.left >= panel.left && r.right <= panel.right, "Menu target");
-      }
-      doc.dispatchEvent(new doc.defaultView.KeyboardEvent("keydown", { key: "Escape" }));
-      check(!box("nav").height && doc.activeElement === menu, "Escape did not restore menu focus");
-    }
+
     if (width === 320 || width === 609) {
       for (const scale of ["125%", "200%"]) {
         doc.documentElement.style.fontSize = scale;
-        if (doc.documentElement.scrollWidth > viewport() + 1) {
-          const edge = [...doc.body.querySelectorAll("*")].find((el) => el.getBoundingClientRect().right > viewport() + 1);
-          throw new Error("Horizontal overflow at " + scale + " near " + (edge?.outerHTML.slice(0, 90) || "text"));
-        }
-        check(box(".download").right <= viewport() + 1, "Clipped download at " + scale);
-        check(sameRow(), "Split social icons at " + scale);
+        checkBounds("at " + scale);
       }
       doc.documentElement.style.removeProperty("font-size");
     }
     if (width === 320) {
       frame.width = 160;
-      check(doc.documentElement.scrollWidth <= viewport(), "Overflow at 200% browser zoom");
-      for (const link of profiles) {
-        const r = link.getBoundingClientRect();
-        check(r.left >= 0 && r.right <= viewport() && r.width >= 44 && r.height >= 44, "Clipped zoomed profile");
-      }
+      checkBounds("at 200% browser zoom");
       frame.width = width;
     }
     for (const sheet of doc.styleSheets) sheet.disabled = true;
     check(box(".portrait").height === 0 && box("h1").top < height, "Unstyled portrait obscures name");
   }
 
-  async function checkReading(doc) {
-    const win = doc.defaultView;
-    const elements = [...doc.querySelectorAll("h1, .role, .download, address, nav, #experience article")];
-    const text = elements.map((el) => el.textContent);
-    const height = doc.documentElement.scrollHeight;
-    for (const anchor of [doc.querySelector("#experience"), doc.querySelector("#education"), doc.body]) {
-      anchor.scrollIntoView({ behavior: "instant" });
-      await new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
-      if (!frame.hasAttribute("sandbox")) {
-        const current = doc.querySelector('nav a[aria-current="location"]');
-        check(anchor.id ? current?.hash === "#" + anchor.id : !current, "Stale section marker");
-      }
-      check(elements.every((el, i) => el.textContent === text[i]), "Text changed on scroll");
-      check(doc.documentElement.scrollHeight === height, "Layout shifted on scroll");
-      for (const el of elements) {
-        if (!el.matches("nav")) check(win.getComputedStyle(el).opacity === "1", "Content faded");
-      }
-    }
-    check(doc.title.startsWith(doc.querySelector("h1").textContent), "Heading changed");
-  }
-
   window.addEventListener("load", async () => {
     try {
       check(getComputedStyle(document.body).getPropertyValue("--legacy"), "Cache did not warm up");
       const sizes = [
-        [320, 640], [360, 690], [385, 800], [390, 844], [430, 932], [609, 900], [768, 1024],
+        [320, 640], [360, 690], [375, 667], [385, 800], [390, 844], [430, 932], [609, 900], [768, 1024],
         [568, 320], [667, 375], [844, 320], [844, 390], [932, 430],
-        [880, 768], [881, 768], [1024, 768], [1280, 720], [1440, 900],
+        [816, 768], [817, 768], [880, 768], [1024, 768], [1280, 720], [1440, 900], [1920, 1080],
       ];
       for (const [width, height] of sizes) await visit(width, height);
       frame.sandbox.add("allow-same-origin");

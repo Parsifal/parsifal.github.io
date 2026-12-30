@@ -57,12 +57,12 @@ class Checks(unittest.TestCase):
         self.assertEqual("".join(page.words), "Fastify, Kibana")
 
     def test_version_only_updates_asset_attributes(self):
-        html = """<script src='navigation.js'></script><p>"navigation.js"</p>
+        html = """<script src='motion.js'></script><p>"motion.js"</p>
                   <img src="assets/mark.svg" alt="assets/mark.svg">"""
         updated = Portfolio(html).versioned_html()
-        self.assertIn("src='navigation.js?v=", updated)
+        self.assertIn("src='motion.js?v=", updated)
         self.assertIn('src="assets/mark.svg?v=', updated)
-        self.assertIn('<p>"navigation.js"</p>', updated)
+        self.assertIn('<p>"motion.js"</p>', updated)
         self.assertIn('alt="assets/mark.svg"', updated)
         self.assertEqual(Portfolio(updated).versioned_html(), updated)
 

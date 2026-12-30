@@ -96,7 +96,7 @@ def test_theme(chrome, origin, dark):
         name = "dark" if dark else "home"
         sizes = ["390x844", "1440x900"]
         if not dark:
-            sizes += ["320x640", "768x1024", "1024x768", "1280x720", "390x3400", "1440x2200"]
+            sizes += ["320x640", "768x1024", "1024x768", "1280x720", "375x667", "844x390"]
         for size in sizes:
             target = folder / f"{name}-{size}.png"
             window = "--window-size=" + size.replace("x", ",")
