@@ -93,7 +93,7 @@ def check_motion(browser, url, size, args):
 
     requests, errors = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("request", lambda req: requests.append(req.url) if ".webp" in req.url else None)
+    page.on("request", lambda req: requests.append(req.url))
     page.add_init_script("""
         window.revealed = [];
         document.addEventListener("animationstart", e => {
@@ -115,7 +115,11 @@ def check_motion(browser, url, size, args):
     layer = page.locator(".portrait canvas")
     expect(page.get_by_role("button")).to_have_count(0)
     expect(image).to_have_css("opacity", "1")
-    assert requests == [image.evaluate("img => img.currentSrc")] and "portrait-dark.webp" in requests[0], requests
+    images = [src for src in requests if ".webp" in src]
+    assert images == [image.evaluate("img => img.currentSrc")] and "portrait-dark.webp" in images[0], images
+    fonts = [src for src in requests if ".woff2" in src]
+    assert sorted(fonts) == sorted(page.locator('link[as="font"]').evaluate_all("links => links.map(el => el.href)"))
+    assert not any("/mono.woff2" in src for src in fonts), "Print font loaded on screen"
     page.evaluate("document.fonts.ready")
     before = page.evaluate(BOUNDS)
     expect(layer).to_be_visible()
@@ -156,6 +160,12 @@ def check_motion(browser, url, size, args):
     expect(layer).to_be_visible()
     expect(page.locator(".download")).to_have_css("background-color", "rgb(20, 19, 33)")
     capture("light")
+    # Rebuild a grid one hour into the animation, as on a system theme change.
+    assert page.evaluate("""() => {
+        const time = 3_600_000;
+        const cells = portraitCells(time);
+        return cells.length > 0 && cells.every(c => c.start <= time && time - c.start < c.period);
+    }"""), "New portrait is out of phase"
     page.emulate_media(reduced_motion="reduce")
     expect(layer).to_be_hidden()
     expect(image).to_have_css("opacity", "1")

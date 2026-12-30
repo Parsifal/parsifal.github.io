@@ -88,7 +88,7 @@ function decodeOnce() {
 // The WebPs share a 144 × 96 grid. Read one alpha sample per character, never per frame.
 const dx = 8, dy = 12, hues = 12;
 const code = "const {x,y} = cell; ctx.clearRect(x,y,dx,dy); const age = time - cell.start; ";
-function portraitCells() {
+function portraitCells(time) {
   const sample = document.createElement("canvas");
   sample.width = image.naturalWidth / dx;
   sample.height = image.naturalHeight / dy;
@@ -120,7 +120,7 @@ function portraitCells() {
       cells.push({
         x: col * dx, y: row * dy, power: Math.min(1, alpha / 65),
         hue: Math.round(hue * (hues - 1)) * dy, seed: col + 17 * row,
-        period, start: -(offset + (end - col) * 58) % period,
+        period, start: time - (offset + (end - col) * 58) % period,
         energy: 0, glow: 0, opacity: 0, glyph: 0,
       });
     }
@@ -240,7 +240,7 @@ function animatePortrait() {
     if (!cells) {
       layer.width = image.naturalWidth;
       layer.height = image.naturalHeight;
-      cells = portraitCells();
+      cells = portraitCells(time);
       sheet = cells.length && glyphs();
     }
     layer.hidden = !sheet;

@@ -8,8 +8,9 @@ employment, education and availability. Edit the shared name, role and contacts 
 
 The browser chooses one code portrait for the system theme. The two WebPs have the same
 144 × 96 character grid with 8 × 12 px cells. [Motion](motion.js) reads the grid once per image
-and animates independent groups of characters above it. Mouse movement lights up the code along the cursor path, then fades. The
-[background code](assets/code.svg) drifts slowly. Text decodes once when it enters the viewport.
+and animates independent groups of characters above it. Moving the mouse leaves a short,
+fading trail of code. The [background code](assets/code.svg) drifts slowly. Text decodes
+once when it enters the viewport.
 
 Motion stops off screen and in hidden tabs. Reduced motion and forced colors keep the page still.
 The portrait and links work without JavaScript or canvas access.
