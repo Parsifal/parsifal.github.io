@@ -52,6 +52,58 @@ def check_first_paint(browser, url, size, output):
     page.close()
 
 
+def check_cold_portrait(browser, url):
+    """Exercise both arrival orders in fresh contexts with the HTTP cache disabled."""
+    for theme, resource in [("light", "portrait-light.webp"), ("dark", "mono-screen.woff2")]:
+        page = browser.new_page(color_scheme=theme)
+        pending = []
+        page.route(f"**/{resource}*", lambda route: pending.append(route))
+        page.add_init_script("""
+            window.grids = 0;
+            const lit = new Set();
+            let sheet;
+            const draw = CanvasRenderingContext2D.prototype.drawImage;
+            CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
+                if (source instanceof HTMLImageElement && ++grids === 1) {
+                    // Deliver load after the observer found a complete image, before the next frame.
+                    queueMicrotask(() => source.dispatchEvent(new Event('load')));
+                }
+                if (this.canvas.isConnected) {
+                    if (source !== sheet) {
+                        sheet = source;
+                        const font = sheet.getContext('2d').font;
+                        this.canvas.dataset.font = font.includes('JetBrains') ? 'web' : 'system';
+                    }
+                    // The opening lights up the glasses together, beyond the sparse idle motion.
+                    const x = args[4], y = args[5];
+                    if (lit.size < 100 && Math.abs(x - 416) < 80 && Math.abs(y - 426) < 72 && this.globalAlpha >= .2) {
+                        lit.add(x + ',' + y);
+                        if (lit.size === 100) this.canvas.dataset.pulse = 'visible';
+                    }
+                }
+                return draw.call(this, source, ...args);
+            };
+        """)
+        page.goto(url, wait_until="domcontentloaded")
+        layer = page.locator(".portrait canvas")
+        if theme == "light":
+            # Let the card finish while the portrait is still in flight.
+            expect(page.locator(".assembled")).to_have_count(1)
+            expect(layer).to_be_hidden()
+        else:
+            expect(layer).to_have_attribute("data-pulse", "visible", timeout=2000)
+            expect(layer).to_have_attribute("data-font", "system")
+        assert pending
+        for route in pending:
+            route.continue_()
+        page.wait_for_load_state("load")
+        expect(layer).to_be_visible()
+        expect(layer).to_have_attribute("data-pulse", "visible", timeout=2000)
+        expect(layer).to_have_attribute("data-font", "web")
+        assert page.evaluate("grids") == 1, "Late load restarted the portrait"
+        page.close()
+
+
 def check_late_script(browser, url):
     """Read the card before releasing the script. It must never go back to code."""
     page = browser.new_page(color_scheme="light")
@@ -258,6 +310,7 @@ if __name__ == "__main__":
         binary = os.getenv("CHROME") if engine.name == "chromium" else None
         browser = engine.launch(executable_path=binary or engine.executable_path)
         check_static(browser, url)
+        check_cold_portrait(browser, url)
         check_late_script(browser, url)
         for width, height in [(390, 844), (1440, 900)]:
             size = dict(width=width, height=height)
