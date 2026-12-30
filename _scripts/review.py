@@ -14,42 +14,70 @@ BOUNDS = """() => [...document.querySelectorAll('header, .download, .portrait im
     .map(el => el.getBoundingClientRect().toJSON())"""
 
 
-def check_first_paint(browser, url, size):
+def check_first_paint(browser, url, size, output):
     """Check the first viewport while JS and fonts are in flight and after they arrive."""
     page = browser.new_page(viewport=size)
-    pending = []
-    page.route("**/*.js*", lambda route: pending.append(route))
-    page.route("**/*.woff2*", lambda route: pending.append(route))
+    scripts, fonts = [], []
+    page.route("**/*.js*", lambda route: scripts.append(route))
+    page.route("**/*.woff2*", lambda route: fonts.append(route))
     page.goto(url, wait_until="commit")
     image = page.locator(".portrait img")
     expect(image).to_be_visible()
     image.evaluate("img => img.decode()")
     expect(image).to_have_css("opacity", "1")
     page.wait_for_timeout(400)
-    assert any(".js" in route.request.url for route in pending)
-    assert any(".woff2" in route.request.url for route in pending)
+    assert scripts and fonts
     before = page.evaluate(BOUNDS)
-    page.evaluate("""() => {
-        window.replayed = false;
-        document.addEventListener('animationstart', e => {
-            if (e.animationName === 'read') window.replayed = true;
-        });
-    }""")
-    for route in pending:
+    # The very first screen must already show symbols before the deferred JS arrives.
+    name = page.locator("h1 > span").first
+    expect(name).to_have_css("color", "rgba(0, 0, 0, 0)")
+    assert name.evaluate("el => getComputedStyle(el, '::before').content.includes(el.dataset.type)")
+    expect(page.get_by_role("heading", name="Andrey Kuranov")).to_be_visible()
+    # Playwright waits for fonts when taking a screenshot. Keep only JS in flight.
+    for route in fonts:
+        route.continue_()
+    if output:
+        page.screenshot(path=output / f"first-paint-{size['width']}.png")
+    for route in scripts:
         route.continue_()
     page.wait_for_load_state("load")
     page.evaluate("document.fonts.ready")
-    if page.evaluate("performance.getEntriesByName('first-contentful-paint').length"):
-        assert not page.evaluate("window.replayed") and not page.locator(".cipher").count(), "Late text scramble"
+    expect(page.locator("h1 .cipher").first).to_be_attached()
+    expect(page.locator(".assembled")).to_have_count(1)
+    expect(page.locator(".cipher")).to_have_count(0)
+    expect(name).to_have_css("color", "rgb(20, 19, 33)")
     assert page.evaluate(BOUNDS) == before, f"Late resources moved content at {size}"
     expect(image).to_have_css("opacity", "1")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.close()
 
 
+def check_late_script(browser, url):
+    """Read the card before releasing the script. It must never go back to code."""
+    page = browser.new_page(color_scheme="light")
+    pending = []
+    page.route("**/*.js*", lambda route: pending.append(route))
+    page.goto(url, wait_until="commit")
+    name = page.locator("h1 > span").first
+    expect(name).to_have_css("color", "rgba(0, 0, 0, 0)")
+    expect(name).to_have_css("color", "rgb(20, 19, 33)")
+    page.locator(".download").focus()
+    page.locator(".download").blur()
+    assert name.evaluate("el => getComputedStyle(el).color") == "rgb(20, 19, 33)"
+    page.evaluate("""document.addEventListener('animationstart', e => {
+        if (e.animationName === 'wave') window.replayed = true;
+    })""")
+    assert pending
+    for route in pending:
+        route.continue_()
+    expect(page.locator(".assembled")).to_have_count(1)
+    assert not page.evaluate("window.replayed") and not page.locator(".cipher").count()
+    page.close()
+
+
 def check_static(browser, url):
     for enabled in (False, True):
-        page = browser.new_page(viewport=dict(width=844, height=390), java_script_enabled=enabled)
+        page = browser.new_page(viewport=dict(width=844, height=390), java_script_enabled=enabled, color_scheme="light")
         if enabled:
             page.route("**/*.js*", lambda route: route.abort())
         page.goto(url)
@@ -58,6 +86,8 @@ def check_static(browser, url):
         expect(page.locator(".pitch")).to_be_visible()
         expect(page.locator(".email")).to_be_visible()
         expect(page.get_by_role("link", name="Download CV")).to_be_visible()
+        expect(page.locator("h1 > span").first).to_have_css("color", "rgb(20, 19, 33)")
+        expect(page.locator(".cipher")).to_have_count(0)
         page.close()
 
     page = browser.new_page()
@@ -95,9 +125,12 @@ def check_motion(browser, url, size, args):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("request", lambda req: requests.append(req.url))
     page.add_init_script("""
-        window.revealed = [];
+        window.revealed = new Set();
+        window.duplicates = false;
         document.addEventListener("animationstart", e => {
-            if (e.animationName === "read") revealed.push(e.target);
+            if (e.animationName !== "wave") return;
+            if (revealed.has(e.target)) window.duplicates = true;
+            revealed.add(e.target);
         });
         window.draws = 0;
         window.trail = [];
@@ -124,12 +157,25 @@ def check_motion(browser, url, size, args):
     before = page.evaluate(BOUNDS)
     expect(layer).to_be_visible()
     assert layer.bounding_box() == image.bounding_box(), "Character grid is misaligned"
+    expect(page.locator("h1 .cipher").first).to_be_attached()
+    heading = page.get_by_role("heading", name="Andrey Kuranov")
+    expect(heading).to_be_visible()
+    initial = page.locator("h1 .cipher").count()
+    assert initial == 13, "The name should start entirely in code"
+    capture("symbols")
+    page.wait_for_function("() => document.querySelectorAll('h1 .cipher').length < 13")
+    assert page.locator(".cipher").count(), "All letters appeared together"
     capture("decoding")
+    expect(page.locator(".assembled")).to_have_count(1)
     expect(page.locator(".cipher")).to_have_count(0)
-    assert page.evaluate("""[...document.querySelectorAll('[data-type]')].every(el => revealed.includes(el))""")
+    assert page.evaluate(r"""!CSS.highlights.has("pending") && revealed.size ===
+        [...document.querySelectorAll("[data-type]")].reduce((n, el) => n + el.textContent.trim().split(/\s+/).join('').length, 0)""")
+    assert page.evaluate("""getComputedStyle(document.querySelector("h1 > span:last-child"), "::after")
+        .animationName.includes("blink")""")
     assert page.evaluate(BOUNDS) == before, "Text animation moved the card"
     expect(page.get_by_role("heading", name="Andrey Kuranov")).to_be_visible()
     capture("live")
+    page.evaluate("window.trail.length = 0")
     # A one-off entrance sweep must fail this check, even with the background still moving.
     page.wait_for_timeout(2400)
     draws = page.evaluate("window.draws")
@@ -144,6 +190,10 @@ def check_motion(browser, url, size, args):
     else:
         # Check both ends of a stroke and an immediate reversal across the face.
         assert not page.evaluate("window.trail.length"), "Idle motion too bright"
+        # Background depth reacts even when the pointer is outside the portrait.
+        page.mouse.move(24, 100)
+        page.wait_for_function("() => document.querySelector('.field').style.translate !== ''")
+        assert not page.evaluate("window.trail.length")
         box = image.bounding_box()
         for x in (.34, .54, .34):
             page.evaluate("window.trail.length = 0")
@@ -170,13 +220,15 @@ def check_motion(browser, url, size, args):
     expect(layer).to_be_hidden()
     expect(image).to_have_css("opacity", "1")
     assert page.evaluate("getComputedStyle(document.querySelector('.field'), '::before').animationName") == "none"
+    assert page.evaluate("""getComputedStyle(document.querySelector("h1 > span:last-child"), "::after")
+        .animationName === "none" && !document.querySelector(".field").style.translate""")
     draws = page.evaluate("window.draws")
     page.wait_for_timeout(160)
     assert page.evaluate("window.draws") == draws, "Still drawing under reduced motion"
     page.emulate_media(reduced_motion="no-preference")
     expect(layer).to_be_visible()
     page.wait_for_function("n => window.draws > n", arg=draws, timeout=1500)
-    assert page.evaluate("revealed.length === new Set(revealed).size"), "Text animation replayed"
+    assert not page.evaluate("window.duplicates") and not page.locator(".cipher").count(), "Text replayed"
     assert page.evaluate(BOUNDS) == before
     page.locator(".skip").focus()
     expect(page.locator(".skip")).to_be_in_viewport()
@@ -206,9 +258,10 @@ if __name__ == "__main__":
         binary = os.getenv("CHROME") if engine.name == "chromium" else None
         browser = engine.launch(executable_path=binary or engine.executable_path)
         check_static(browser, url)
+        check_late_script(browser, url)
         for width, height in [(390, 844), (1440, 900)]:
             size = dict(width=width, height=height)
-            check_first_paint(browser, url, size)
+            check_first_paint(browser, url, size, args.output)
             check_motion(browser, url, size, args)
             print(args.engine, browser.version, width, "PASS", flush=True)
         browser.close()
