@@ -227,7 +227,7 @@ function animatePortrait() {
   layer.hidden = true;
   portrait.append(layer);
 
-  let source, decodedSource, cells, sheet, visible = false, frame = null;
+  let source, decodedSource, cells, sheet, frame = null;
   let retry = true;
   let time = 0, last = null, ambientFrame = -Infinity;
   let pulse = !reduced.matches;
@@ -294,6 +294,8 @@ function animatePortrait() {
   function sync() {
     if (frame !== null) cancelAnimationFrame(frame);
     frame = last = pointer = previous = null;
+    const bounds = image.getBoundingClientRect();
+    const visible = bounds.bottom > 0 && bounds.top < innerHeight && bounds.width > 0 && bounds.height > 0;
     const running = visible && !reduced.matches && !document.hidden;
     root.classList.toggle("running", running);
     layer.hidden = !running || !decodedSource || decodedSource !== image.currentSrc;
@@ -347,10 +349,8 @@ function animatePortrait() {
   image.addEventListener("load", prepare);
   document.addEventListener("visibilitychange", sync);
   reduced.addEventListener("change", sync);
-  new IntersectionObserver(entries => {
-    visible = entries.at(-1).isIntersecting;
-    sync();
-  }).observe(image);
+  window.addEventListener("pageshow", sync);
+  new IntersectionObserver(sync).observe(image);
   return prepare();
 }
 
