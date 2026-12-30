@@ -142,7 +142,7 @@ main { display: grid; min-width: 0; }
 h1 {
   grid-area: 3 / 1;
   font: 800 clamp(5rem, min(8.2vw, 13.8svh), 7.9rem)/.99 var(--mono);
-  letter-spacing: -.079em;
+  letter-spacing: -.046em;
   margin: .22em 0 .23em -.06em;
 }
 h1 > span { display: block; width: fit-content; }
@@ -172,7 +172,7 @@ h1 > span:last-child::after {
   font-size: clamp(1.05rem, 1.38vw, 1.25rem);
   line-height: 1.55;
   letter-spacing: -.015em;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 address {
   grid-area: 7 / 1 / 8 / -1;
@@ -253,7 +253,7 @@ address::before {
   .email:hover { box-shadow: 0 6px 25px color-mix(in srgb, var(--violet) 17%, transparent); }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  a, .motion { transition: color .18s, background-color .18s, transform .2s, box-shadow .2s; }
+  a, .motion { transition: transform .2s, box-shadow .2s; }
   @media (hover: hover) {
     .email:hover, .profiles a:hover { transform: translateY(-2px); }
   }
@@ -292,7 +292,7 @@ address::before {
   .field { mask-image: radial-gradient(ellipse 62% 52%, black, transparent); }
   .pitch { max-width: 100%; font-size: clamp(1rem, 3vw, 1.15rem); margin-top: .9rem; line-height: 1.46; }
   .available, .location { font-size: clamp(.72rem, 2vw, .85rem); }
-  h1 { font-size: min(11.7vw, 4.6rem); line-height: 1.1; margin-block: .25em .18em; }
+  h1 { font-size: min(10.9vw, 4.3rem); line-height: 1.1; margin-block: .25em .18em; }
   h1 > span { display: inline-block; }
   .role { font-size: min(4.65vw, 1.6rem); }
   address {

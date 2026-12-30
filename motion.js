@@ -33,7 +33,7 @@ function decodeOnce() {
     if (!active.size) clearInterval(timer);
   }
 
-  const once = new IntersectionObserver(entries => {
+  function reveal(entries) {
     const entering = [];
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting) continue;
@@ -57,8 +57,19 @@ function decodeOnce() {
       strip.parent.classList.add("decoding");
     }
     shuffle();
-  });
-  document.querySelectorAll("[data-type]").forEach(el => once.observe(el));
+  }
+
+  // Start immediately. If the script arrived late, leave already readable text alone.
+  const once = new IntersectionObserver(reveal);
+  const initial = [];
+  const [paint] = performance.getEntriesByName("first-contentful-paint");
+  const late = paint && performance.now() - paint.startTime > 150;
+  for (const target of document.querySelectorAll("[data-type]")) {
+    const rect = target.getBoundingClientRect();
+    if (rect.top >= innerHeight || rect.bottom <= 0) once.observe(target);
+    else if (!late) initial.push({ target, isIntersecting: true });
+  }
+  reveal(initial);
 
   function stop() {
     active.forEach(finish);
@@ -165,7 +176,7 @@ function animatePortrait() {
       const { x, y } = cell;
       if (pointer) {
         const distance = Math.hypot(x - pointer.x, y - pointer.y) / 185;
-        if (distance < 1 && time - cell.hit > 340) {
+        if (distance < 1 && time - cell.hit >= 700) {
           cell.hit = time + distance * 135;
           cell.intensity = 1 - distance * distance;
         }

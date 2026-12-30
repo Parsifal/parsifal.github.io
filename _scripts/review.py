@@ -25,14 +25,22 @@ def check_first_paint(browser, url, size):
     expect(image).to_be_visible()
     image.evaluate("img => img.decode()")
     expect(image).to_have_css("opacity", "1")
-    page.wait_for_timeout(250)
+    page.wait_for_timeout(400)
     assert any(".js" in route.request.url for route in pending)
     assert any(".woff2" in route.request.url for route in pending)
     before = page.evaluate(BOUNDS)
+    page.evaluate("""() => {
+        window.replayed = false;
+        document.addEventListener('animationstart', e => {
+            if (e.animationName === 'read') window.replayed = true;
+        });
+    }""")
     for route in pending:
         route.continue_()
     page.wait_for_load_state("load")
     page.evaluate("document.fonts.ready")
+    if page.evaluate("performance.getEntriesByName('first-contentful-paint').length"):
+        assert not page.evaluate("window.replayed") and not page.locator(".cipher").count(), "Late text scramble"
     assert page.evaluate(BOUNDS) == before, f"Late resources moved content at {size}"
     expect(image).to_have_css("opacity", "1")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -152,6 +160,7 @@ def check_motion(browser, url, size, args):
         return img.currentSrc.includes('portrait-light.webp') && img.complete && img.naturalWidth;
     }""")
     expect(layer).to_be_visible()
+    expect(page.locator(".download")).to_have_css("background-color", "rgb(20, 19, 33)")
     capture("light")
     page.emulate_media(reduced_motion="reduce")
     expect(layer).to_be_hidden()
