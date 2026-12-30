@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0f" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090a10" />
     <meta name="theme-color" content="#f9f9fd" />
     <meta
       http-equiv="Content-Security-Policy"
@@ -14,10 +14,10 @@
     <title>Andrey Kuranov (Parsifal) — Software Engineer · Cybersecurity</title>
     <meta
       name="description"
-      content="Andrey Kuranov, software engineer based in Bali. Node.js, TypeScript, high-volume payments and independent study in cybersecurity."
+      content="Andrey Kuranov is a software engineer based in Bali. He builds payment systems with Node.js and TypeScript and studies application security."
     />
     <link rel="canonical" href="https://parsifal.dev/" />
-    <link rel="stylesheet" href="screen.css?v=c3b1c43934c2" media="screen" />
+    <link rel="stylesheet" href="screen.css?v=034998ded25f" media="screen" />
     <link rel="icon" href="assets/mark.svg?v=61dbf95729ee" type="image/svg+xml" />
     <link rel="preload" href="assets/dm-bold.woff2?v=e1451146ed61" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/dm-regular.woff2?v=f38836fad962" as="font" type="font/woff2" crossorigin />
@@ -29,65 +29,58 @@
     <meta property="og:title" content="Andrey Kuranov — Software Engineer · Cybersecurity" />
     <meta
       property="og:description"
-      content="I build payment services with Node.js and TypeScript, mentor developers and study application security."
+      content="I build payment systems with Node.js and TypeScript. My other focus is application security and reverse engineering."
     />
     <meta property="og:image" content="https://parsifal.dev/assets/avatar.webp" />
     <meta property="og:image:alt" content="Andrey in profile against a violet sun" />
     <meta name="twitter:card" content="summary" />
-    <script defer src="navigation.js?v=9ffbce7ac15c"></script>
-    <script defer src="motion.js?v=1438db3caa9a"></script>
+    <script defer src="motion.js?v=02be4d46d64e"></script>
   </head>
   <body itemscope itemtype="https://schema.org/Person">
     <a class="skip" href="#profile">Skip to profile</a>
     <header>
       <a class="brand" href="https://parsifal.dev/" itemprop="url" translate="no">
         <img src="assets/mark.svg?v=61dbf95729ee" width="36" height="36" alt="" />
-        parsifal.dev
+        <span data-type>parsifal.dev</span>
       </a>
-      <details class="menu">
-        <summary aria-label="Menu" aria-controls="sections">
-          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 8h18" />
-            <path d="M3 16h18" />
-          </svg>
-        </summary>
-      </details>
-      <nav id="sections" aria-label="Sections">
-        <a href="#skills">Skills</a>
-        <a href="#experience">Experience</a>
-        <a href="#education">Education</a>
-      </nav>
+      <button class="motion" type="button" hidden aria-label="Pause animation" title="Pause animation">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 5v14M16 5v14" />
+          <path d="m7 4 12 8-12 8Z" />
+        </svg>
+      </button>
       <a class="download" href="andrey-kuranov.pdf?v=1c87be8b103b" download>
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
         </svg>
-        Download CV
+        <span data-type>Download CV</span>
       </a>
     </header>
     <main id="profile">
       <div class="hero">
         <div class="intro">
           <div class="status">
-            <span class="available">Open to remote work or relocation</span>
+            <span class="available"><span data-type>Open to remote work or relocation</span></span>
             <span class="location" itemprop="homeLocation">
               <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z" />
                 <circle cx="12" cy="10" r="2.6" />
               </svg>
-              Bali, Indonesia · UTC+8
+              <span data-type>Bali, Indonesia · UTC+8</span>
             </span>
             <span class="detail">Moscow working hours</span>
           </div>
-          <h1 itemprop="name" translate="no">Andrey <span>Kuranov</span></h1>
-          <p class="role"><span itemprop="jobTitle">Software Engineer</span> ·&nbsp;Cybersecurity</p>
-          <p class="intro-line">I build high-volume payment&nbsp;services with Node.js and TypeScript.</p>
+          <h1 itemprop="name" translate="no"><span data-type>Andrey</span> <span data-type>Kuranov</span></h1>
+          <p class="role"><span data-type itemprop="jobTitle">Software Engineer</span> ·&nbsp;<span data-type>Cybersecurity</span></p>
+          <p class="pitch" data-type hidden>I build payment systems with Node.js and TypeScript. I also study application security and reverse engineering.</p>
+          <p class="intro-line detail">I build high-volume payment&nbsp;services with Node.js and TypeScript.</p>
           <address aria-label="Contact and profiles">
             <a class="email" href="mailto:hi@parsifal.dev" itemprop="email">
               <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
                 <path d="m4 6.5 8 6 8-6" />
               </svg>
-              hi@parsifal.dev
+              <span data-type>hi@parsifal.dev</span>
             </a>
             <span class="profiles">
               <a href="https://github.com/Parsifal" itemprop="sameAs" aria-label="GitHub" title="GitHub">
@@ -130,19 +123,21 @@
           </address>
         </div>
         <div class="portrait" hidden>
+          <div class="field" aria-hidden="true"></div>
           <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="assets/portrait-dark.webp?v=85405f56d86f" />
+            <source media="(prefers-color-scheme: dark)" srcset="assets/portrait-dark.webp?v=74296a1f2a52" />
             <img
-              src="assets/portrait-light.webp?v=bc9111072b4a"
-              width="1104"
-              height="1104"
+              src="assets/portrait-light.webp?v=a8449889b2a7"
+              width="1152"
+              height="1152"
               fetchpriority="high"
-              alt="Andrey in profile wearing a cap and glasses, drawn in code"
+              alt="Andrey in profile, wearing a cap and glasses, drawn with lines of code"
             />
           </picture>
         </div>
       </div>
 
+      <!-- The sections below are part of the printable CV. -->
       <section id="skills">
         <h2>Skills</h2>
         <dl>

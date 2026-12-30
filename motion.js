@@ -1,59 +1,135 @@
 "use strict";
 
-const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
+const root = document.documentElement;
+const button = document.querySelector(".motion");
+const portrait = document.querySelector(".portrait");
+const image = portrait.querySelector("img");
+const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active), print");
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const symbols = "01{}[]()<>/+=;:constvarletxy";
+let paused = false;
 
-function revealAccents() {
-  const once = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      once.unobserve(entry.target);
-      if (!reduced.matches) entry.target.classList.add("seen");
+// Reveal each line in place. Neither the text nodes nor the size of a link ever change.
+function decodeOnce() {
+  if (!CSS.supports("background-clip", "text")) return;
+  const active = new Set();
+  const range = new Range();
+  let timer;
+
+  function shuffle() {
+    for (const strip of active) {
+      strip.element.dataset.code = strip.lines.map(length => {
+        let text = "";
+        for (let i = 0; i < length; i++) text += symbols[Math.floor(Math.random() * symbols.length)];
+        return text;
+      }).join("\n");
     }
-  });
-  for (const item of document.querySelectorAll("section[id], #skills dt, #experience article")) {
-    once.observe(item);
   }
+
+  function finish(strip) {
+    strip.parent.classList.remove("decoding");
+    strip.element.remove();
+    active.delete(strip);
+    if (!active.size) clearInterval(timer);
+  }
+
+  function reveal(entries) {
+    const entering = [];
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      once.unobserve(target);
+      if (paused || reduced.matches || document.hidden || target.closest(":focus")) continue;
+      range.selectNodeContents(target);
+      const style = getComputedStyle(target);
+      const step = parseFloat(style.fontSize) * .6 + (parseFloat(style.letterSpacing) || 0);
+      const lines = [...range.getClientRects()].map(rect => Math.round(rect.width / step));
+      const element = document.createElement("span");
+      element.className = "cipher";
+      element.setAttribute("aria-hidden", "true");
+      entering.push({ parent: target, element, lines });
+    }
+    if (!entering.length) return;
+    if (!active.size) timer = setInterval(shuffle, 90);
+    for (const strip of entering) {
+      active.add(strip);
+      strip.element.onanimationend = strip.element.onanimationcancel = () => finish(strip);
+      strip.parent.append(strip.element);
+      strip.parent.classList.add("decoding");
+    }
+    shuffle();
+  }
+
+  // Start immediately. If the script arrived late, leave already readable text alone.
+  const once = new IntersectionObserver(reveal);
+  const initial = [];
+  const [paint] = performance.getEntriesByName("first-contentful-paint");
+  const late = paint && performance.now() - paint.startTime > 150;
+  for (const target of document.querySelectorAll("[data-type]")) {
+    const rect = target.getBoundingClientRect();
+    if (rect.top >= innerHeight || rect.bottom <= 0) once.observe(target);
+    else if (!late) initial.push({ target, isIntersecting: true });
+  }
+  reveal(initial);
+
+  function stop() {
+    active.forEach(finish);
+  }
+  let width = innerWidth;
+  window.addEventListener("resize", () => {
+    if (innerWidth !== width) stop();
+    width = innerWidth;
+  });
+  document.addEventListener("focusin", stop);
+  document.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch" || event.target.closest("button, a")) stop();
+  });
+  document.addEventListener("visibilitychange", stop);
+  button.addEventListener("click", stop);
+  reduced.addEventListener("change", stop);
 }
 
-// Each finished WebP contains 92 columns of 12 × 22 px characters.
-// Sample one alpha value per cell, once per source, independent of viewport size.
-const dx = 12, dy = 22, hues = 12;
-function portraitCells(image) {
+// The WebPs share a 144 × 96 grid. Read one alpha sample per character, never per frame.
+const dx = 8, dy = 12, hues = 12;
+function portraitCells() {
   const sample = document.createElement("canvas");
-  const cols = Math.floor(image.naturalWidth / dx);
-  const rows = Math.floor(image.naturalHeight / dy);
-  sample.width = cols;
-  sample.height = rows;
+  sample.width = image.naturalWidth / dx;
+  sample.height = image.naturalHeight / dy;
   const ctx = sample.getContext("2d");
   if (!ctx) return [];
+  const { width, height } = sample;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(image, 0, 0, cols * dx, rows * dy, 0, 0, cols, rows);
+  ctx.drawImage(image, 0, 0, width, height);
   let pixels;
   try {
-    pixels = ctx.getImageData(0, 0, cols, rows).data;
+    pixels = ctx.getImageData(0, 0, width, height).data;
   } catch (error) {
     if (error.name === "SecurityError") return [];
     throw error;
   }
   const cells = [];
-  for (let i = 0; i < rows * cols; i++) {
-    const alpha = pixels[4 * i + 3];
-    if (alpha < 9) continue;
-    const col = i % cols, row = Math.floor(i / cols);
-    const phase = i * .618034 % 1;
-    cells.push({
-      x: col * dx, y: row * dy, power: Math.min(1, .2 + alpha / 60),
-      hue: Math.round(Math.min(1, Math.max(0, (col / cols - .25) / .53)) * (hues - 1)) * dy,
-      start: row * 44 + col * 3 + phase * 220 - 180,
-      seed: (i * 17 + row) % symbols.length, opacity: 0,
-    });
+  for (let row = 0; row < height; row++) {
+    let end = 0, period, offset;
+    for (let col = 0; col < width; col++) {
+      const alpha = pixels[(row * width + col) * 4 + 3];
+      if (alpha < 10) continue;
+      // Short, independent runs keep the silhouette still and avoid a synchronized reset.
+      if (col >= end) {
+        end = col + 3 + Math.floor(Math.random() * 6);
+        period = 3000 + Math.random() * 3800;
+        offset = Math.random() * period;
+      }
+      const hue = Math.min(1, Math.max(0, (col / width - .12) * 1.05 + row / height * .23));
+      cells.push({
+        x: col * dx, y: row * dy, power: Math.min(1, alpha / 65),
+        hue: Math.round(hue * (hues - 1)) * dy, seed: (col + 7 * row) % symbols.length,
+        period, offset: offset + (end - col) * 58, hit: -Infinity, opacity: 0,
+      });
+    }
   }
   return cells;
 }
 
-// Cache the highlights once. The animation copies tiles, never shapes text per frame.
-const symbols = "01{}[]()<>/+=;:constvarletxy";
-function glyphs(dark) {
+function glyphs() {
   const sheet = document.createElement("canvas");
   sheet.width = symbols.length * dx;
   sheet.height = dy * hues;
@@ -66,10 +142,10 @@ function glyphs(dark) {
     ink.addColorStop(1, right);
     return ink;
   }
-  ctx.fillStyle = dark ? gradient("#18415b", "#392763", "#502444") : gradient("#bdefff", "#dfd4ff", "#ffdaee");
+  ctx.fillStyle = dark.matches ? gradient("#18415b", "#392763", "#502444") : gradient("#bdefff", "#dfd4ff", "#ffdaee");
   ctx.fillRect(0, 0, sheet.width, sheet.height);
-  ctx.fillStyle = dark ? gradient("#bcffff", "#f3eaff", "#ffdbf1") : gradient("#004f75", "#38127f", "#88104d");
-  ctx.font = "bold 19px monospace";
+  ctx.fillStyle = dark.matches ? gradient("#bcffff", "#f3eaff", "#ffdbf1") : gradient("#004f75", "#38127f", "#88104d");
+  ctx.font = '800 13.33px "JetBrains Mono", monospace';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (let row = 0; row < hues; row++) {
@@ -78,112 +154,103 @@ function glyphs(dark) {
   return sheet;
 }
 
-function animatePortrait(image) {
+function animatePortrait() {
   const layer = document.createElement("canvas");
   layer.setAttribute("aria-hidden", "true");
   layer.hidden = true;
-  image.closest(".portrait").append(layer);
   const ctx = layer.getContext("2d");
   if (!ctx) return;
+  portrait.append(layer);
 
-  let cells, sheet, visible = false, frame = null, last = null, time = 0;
-  const duration = 3200;
-  const mouse = { remaining: 0, strength: 0 };
+  let cells, sheet, visible = false, frame = null;
+  let time = 0, last = null, pointer, pointerUntil = 0;
 
-  function paint() {
+  function tick(now) {
+    frame = requestAnimationFrame(tick);
+    // Gentle background updates need fewer frames than a live pointer trail.
+    if (last !== null && time >= pointerUntil && !pointer && now - last < 32) return;
+    time += last === null ? 0 : now - last;
+    last = now;
+    if (pointer) pointerUntil = time + 850;
     for (const cell of cells) {
-      const { x, y, start } = cell;
-      const age = time - start;
-      const wave = Math.max(0, 1 - Math.abs(age - 400) / 400);
-      const hover = mouse.strength && mouse.strength *
-        Math.max(0, 1 - Math.hypot(x - mouse.x, y - mouse.y) / 180);
-      const amount = Math.max(wave, hover);
-      if (!amount && !cell.opacity) continue;
-      const opacity = Math.round(32 * cell.power * amount * amount * (3 - 2 * amount));
-      const glyph = (cell.seed + Math.floor(age / 120) + symbols.length) % symbols.length;
-      if (opacity === cell.opacity && glyph === cell.glyph) continue;
+      const { x, y } = cell;
+      if (pointer) {
+        const distance = Math.hypot(x - pointer.x, y - pointer.y) / 185;
+        if (distance < 1 && time - cell.hit >= 700) {
+          cell.hit = time + distance * 135;
+          cell.intensity = 1 - distance * distance;
+        }
+      }
+      const age = (time + cell.offset) % cell.period;
+      const wave = age < 960 ? Math.sin(age * Math.PI / 960) * .78 : 0;
+      const trail = time - cell.hit;
+      if (trail >= 700 && !wave && !cell.opacity) continue;
+      const glow = trail >= 0 && trail < 700 ? cell.intensity * Math.min(trail / 80, (700 - trail) / 620) : 0;
+      const amount = Math.max(wave * cell.power, glow);
+      const opacity = Math.round(24 * amount * amount * (3 - 2 * amount));
+      const glyph = (cell.seed + Math.floor((glow > wave * cell.power ? trail : age) / 125)) % symbols.length;
+      if (opacity === cell.opacity && (!opacity || glyph === cell.glyph)) continue;
       cell.opacity = opacity;
       cell.glyph = glyph;
       ctx.clearRect(x, y, dx, dy);
       if (!opacity) continue;
-      ctx.globalAlpha = opacity / 32;
+      ctx.globalAlpha = opacity / 24;
       ctx.drawImage(sheet, glyph * dx, cell.hue, dx, dy, x, y, dx, dy);
     }
-  }
-
-  function tick(now) {
-    frame = null;
-    const dt = last === null ? 0 : now - last;
-    last = now;
-    time += dt;
-    if (mouse.remaining) {
-      const follow = 1 - Math.exp(-dt / 48);
-      mouse.x += (mouse.targetX - mouse.x) * follow;
-      mouse.y += (mouse.targetY - mouse.y) * follow;
-      mouse.remaining = Math.max(0, mouse.remaining - dt);
-      mouse.strength = Math.min(mouse.strength + (1 - mouse.strength) * follow, mouse.remaining / 420);
-    }
-    paint();
-    if (time < duration || mouse.remaining) {
-      if (layer.hidden) layer.hidden = false;
-      frame = requestAnimationFrame(tick);
-    } else {
-      layer.hidden = true;
-      last = null;
-    }
-  }
-
-  function start() {
-    if (frame !== null || !visible || document.hidden || reduced.matches || !image.complete || !image.naturalWidth) return;
-    if (time >= duration && !mouse.remaining) return;
-    if (!cells) {
-      layer.width = image.naturalWidth;
-      layer.height = image.naturalHeight;
-      cells = portraitCells(image);
-      sheet = glyphs(matchMedia("(prefers-color-scheme: dark)").matches);
-    }
-    if (cells.length && sheet) frame = requestAnimationFrame(tick);
+    pointer = null;
   }
 
   function sync() {
     if (frame !== null) cancelAnimationFrame(frame);
     frame = last = null;
-    layer.hidden = true;
-    mouse.remaining = mouse.strength = 0;
-    if (reduced.matches) time = duration;
-    start();
+    pointer = null;
+    layer.hidden = reduced.matches || !cells?.length || !sheet;
+    if (paused || reduced.matches || !visible || document.hidden || !image.complete || !image.naturalWidth) return;
+    if (!cells) {
+      layer.width = image.naturalWidth;
+      layer.height = image.naturalHeight;
+      cells = portraitCells();
+      sheet = glyphs();
+      layer.hidden = !cells.length || !sheet;
+    }
+    if (!layer.hidden) frame = requestAnimationFrame(tick);
   }
 
   let lastX, lastY;
-  image.addEventListener("pointermove", (event) => {
-    if (event.pointerType !== "mouse" || reduced.matches || !visible) return;
+  image.addEventListener("pointermove", event => {
+    if (event.pointerType !== "mouse" || frame === null) return;
     if (event.clientX === lastX && event.clientY === lastY) return;
     lastX = event.clientX;
     lastY = event.clientY;
     const rect = image.getBoundingClientRect();
-    mouse.targetX = (lastX - rect.left) * image.naturalWidth / rect.width;
-    mouse.targetY = (lastY - rect.top) * image.naturalHeight / rect.height;
-    if (!mouse.remaining) {
-      mouse.x = mouse.targetX;
-      mouse.y = mouse.targetY;
-    }
-    mouse.remaining = 620;
-    start();
+    pointer = {
+      x: (lastX - rect.left) * layer.width / rect.width,
+      y: (lastY - rect.top) * layer.height / rect.height,
+    };
   }, { passive: true });
-
   image.addEventListener("load", () => {
     cells = null;
     sync();
   });
   document.addEventListener("visibilitychange", sync);
+  button.addEventListener("click", sync);
   reduced.addEventListener("change", sync);
-  new IntersectionObserver((entries) => {
-    visible = entries[entries.length - 1].isIntersecting;
+  new IntersectionObserver(entries => {
+    visible = entries.at(-1).isIntersecting;
+    root.classList.toggle("running", visible);
     sync();
   }).observe(image);
 }
 
 if ("IntersectionObserver" in window) {
-  revealAccents();
-  animatePortrait(document.querySelector(".portrait img"));
+  button.hidden = reduced.matches;
+  reduced.addEventListener("change", () => { button.hidden = reduced.matches; });
+  button.addEventListener("click", () => {
+    paused = !paused;
+    root.classList.toggle("paused", paused);
+    button.title = paused ? "Resume animation" : "Pause animation";
+    button.setAttribute("aria-label", button.title);
+  });
+  decodeOnce();
+  animatePortrait();
 }
