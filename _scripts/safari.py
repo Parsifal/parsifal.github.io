@@ -72,6 +72,11 @@ with serve(".", Diagnostics) as url, webdriver.Safari(options=options) as browse
     wait = WebDriverWait(browser, 8, poll_frequency=.1)
     for visit in ("cold", "warm"):
         browser.get(url)
+        print(browser.execute_script("""
+            return ['(prefers-reduced-motion: reduce)', '(forced-colors: active)', 'print',
+                '(prefers-reduced-motion: no-preference)', '(prefers-reduced-motion: reduce), (forced-colors: active), print']
+                .map(q => [q, matchMedia(q).matches]);
+        """))
         try:
             opening = WebDriverWait(browser, 2, poll_frequency=.05)
             initial = opening.until(snapshot)
