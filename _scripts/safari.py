@@ -3,8 +3,7 @@
 from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 
-from selenium import webdriver
-from selenium.webdriver.support.ui import WebDriverWait
+import sys
 
 from check_layout import serve
 
@@ -41,7 +40,34 @@ class Diagnostics(SimpleHTTPRequestHandler):
             super().do_GET()
 
 
-with serve(".", Diagnostics) as url, webdriver.Safari() as browser:
+if "--webkit" in sys.argv:
+    from playwright.sync_api import sync_playwright
+
+    with serve(".", Diagnostics) as url, sync_playwright() as pw:
+        browser = pw.webkit.launch()
+        page = browser.new_page()
+        page.on("pageerror", lambda e: print("Page error:", e))
+        page.goto(url)
+        page.wait_for_timeout(1800)
+        print(page.evaluate("[window.eventsLog, document.documentElement.className]"))
+        page.wait_for_function("""() => {
+            const c = document.querySelector('canvas');
+            if (!c || c.hidden) return false;
+            const ctx = c.getContext("2d");
+            const data = ctx.getImageData(350, 340, 200, 200).data;
+            const sum = data.reduce((total, value) => total + value, 0);
+            if (!window.first) window.first = sum;
+            return sum && sum !== window.first;
+        }""", timeout=5000)
+        browser.close()
+    sys.exit(0)
+
+from selenium import webdriver
+from selenium.webdriver.support.ui import WebDriverWait
+
+options = webdriver.SafariOptions()
+options.page_load_strategy = "eager"
+with serve(".", Diagnostics) as url, webdriver.Safari(options=options) as browser:
     print("Safari", browser.capabilities["browserVersion"])
     wait = WebDriverWait(browser, 8, poll_frequency=.1)
     for visit in ("cold", "warm"):
