@@ -74,15 +74,15 @@
       check(section.getBoundingClientRect().height > 20, "Empty section");
     }
     if (width <= 880 && !frame.hasAttribute("sandbox")) {
-      const menu = find(".menu");
+      const menu = find(".menu summary");
       check(doc.getElementById(menu.getAttribute("aria-controls")) === find("nav"), "Wrong menu target");
-      const button = box(".menu");
+      const button = box(".menu summary");
       check(button.width >= 44 && button.height >= 44, "Small menu button");
       check(button.left >= box(".download").right + 8 && button.right <= box("header").right, "Menu spacing");
       menu.click();
       const panel = box("nav");
       check(panel.top >= button.bottom && Math.abs(panel.right - button.right) < 1, "Misaligned menu");
-      check(menu.getAttribute("aria-expanded") === "true" && panel.height, "Menu failed to open");
+      check(find(".menu").open && panel.height, "Menu failed to open");
       for (const link of navigation) {
         const r = link.getBoundingClientRect();
         check(r.width >= 44 && r.height >= 44 && r.left >= panel.left && r.right <= panel.right, "Menu target");
@@ -156,11 +156,14 @@
     check(poster.naturalWidth && poster.currentSrc.includes(dark ? "signal-dark" : "signal-light"), "Wrong poster");
     check(!doc.querySelector(".portrait button, .portrait video"), "Unexpected player controls");
     if (frame.hasAttribute("sandbox")) {
-      check(canvas.hidden && poster.offsetHeight && doc.querySelector("nav").offsetHeight, "Broken no-JS layout");
+      check(canvas.hidden && poster.offsetHeight && doc.querySelector("summary").offsetHeight, "Broken no-JS layout");
       return;
     }
     for (let i = 0; i < 40 && canvas.hidden; i++) await wait(25);
     check(!canvas.hidden, "Portrait never rendered");
+    const opacity = (el) => Number(win.getComputedStyle(el).opacity);
+    check(opacity(canvas) + opacity(poster) >= .98, "Portrait disappeared during handoff");
+    await Promise.all([canvas, poster].flatMap(el => el.getAnimations().map(a => a.finished)));
     check(win.getComputedStyle(poster).opacity === "0", "Static image obscures the glyphs");
     const rect = canvas.getBoundingClientRect();
     check(rect.top < win.innerHeight && rect.bottom > 0, "Portrait outside viewport");
@@ -203,6 +206,7 @@
         const still = pixels();
         move("mouse");
         step(3500);
+        step(3550);
         check(pixels().some((value, i) => value !== still[i]), "Missing pointer response");
         step(4200);
         check(!next && pixels().every((value, i) => value === still[i]), "Pointer response did not settle");

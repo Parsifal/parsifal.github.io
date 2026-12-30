@@ -5,9 +5,11 @@ Andrey Kuranov’s portfolio and [CV](andrey-kuranov.pdf) on GitHub Pages.
 Edit [index.html](index.html) once for both formats. [Screen styles](screen.css) hide the extra skills,
 work history and noncommercial project marked with `.detail`. [Shared styles](profile.css) also handle A4 printing.
 The [portrait renderer](portrait.js) samples the selected WebP and draws the profile using characters
-from its own source. The entrance lasts 3.2 seconds. After that, only mouse movement over the portrait
+from its own source. The picture stays visible until the first frame is ready, then fades into the
+3.2-second entrance. After that, only mouse movement over the portrait
 triggers an effect. Reduced motion and forced colors skip both effects. Without JavaScript or canvas
-readback, the picture stays visible and the page works with native links.
+readback, the picture stays visible. The mobile menu uses a native disclosure so it works before the
+script loads and when scripting is disabled.
 
 ## Development
 

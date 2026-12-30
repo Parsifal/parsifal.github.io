@@ -101,22 +101,22 @@ def sample(browser, root, width, current):
         if current:
             stopped(page)
             if width == 390:
-                menu = page.locator(".menu")
+                menu = page.locator(".menu summary")
                 menu.tap()
                 expect(page.locator("nav")).to_be_visible()
                 page.locator(".location").tap()
-                expect(menu).to_have_attribute("aria-expanded", "false")
+                expect(page.locator("nav")).to_be_hidden()
                 menu.tap()
                 page.set_viewport_size(dict(width=1024, height=768))
                 expect(menu).to_be_hidden()
-                expect(menu).to_have_attribute("aria-expanded", "false")
+                expect(page.locator(".menu")).to_have_js_property("open", False)
                 page.set_viewport_size(size)
                 expect(page.locator("nav")).to_be_hidden()
                 menu.tap()
                 page.locator("nav a").first.tap()
                 expect(page).to_have_url(url + "#skills")
                 expect(page.locator("nav a").first).to_have_attribute("aria-current", "location")
-                expect(menu).to_have_attribute("aria-expanded", "false")
+                expect(page.locator("nav")).to_be_hidden()
                 expect(page.locator(".portrait")).not_to_be_in_viewport()
                 page.set_viewport_size(dict(width=844, height=390))
                 page.set_viewport_size(dict(width=390, height=760))
@@ -153,16 +153,47 @@ def check_native_navigation(browser):
             if enabled:
                 page.route("**/portrait.js*", lambda route: route.abort())
             page.goto(url)
-            expect(page.locator(".menu")).to_be_hidden()
-            expect(page.locator("nav")).to_be_visible()
+            menu = page.locator(".menu summary")
+            expect(menu).to_be_visible()
             expect(page.locator("picture img")).to_be_visible()
             expect(page.locator("picture img")).to_have_css("opacity", "1")
             header = page.locator("header").bounding_box()
             status = page.locator(".status").bounding_box()
             assert header["y"] + header["height"] <= status["y"], "Navigation covers availability"
+            menu.click()
+            expect(page.locator("nav")).to_be_visible()
             page.get_by_role("link", name="Skills").click()
             expect(page).to_have_url(url + "#skills")
             page.close()
+
+
+def check_slow_load(browser):
+    """Delay the script and one unrelated font across the first paint."""
+    page = browser.new_page(viewport=dict(width=390, height=844))
+    scripts, italics = [], []
+    page.route("**/portrait.js*", lambda route: scripts.append(route))
+    page.route("**/mono-italic.woff2*", lambda route: italics.append(route))
+    boxes = """() => [...document.querySelectorAll('header, .portrait, h1, address, #skills')]
+        .map(el => el.getBoundingClientRect().toJSON())"""
+    with serve(".") as url:
+        page.goto(url, wait_until="commit")
+        expect(page.locator(".menu summary")).to_be_visible()
+        page.evaluate("""Promise.all([
+          document.querySelector("picture img").decode(),
+          document.fonts.load('800 16px "JetBrains Mono"'),
+          document.fonts.load('700 16px "DM Sans"'),
+          document.fonts.load('400 16px "DM Sans"')
+        ])""")
+        expect(page.locator("picture img")).to_have_css("opacity", "1")
+        before = page.evaluate(boxes)
+        scripts.pop().continue_()
+        expect(page.locator("canvas")).to_be_visible()
+        expect(page.locator("picture img")).to_have_css("opacity", "0")
+        assert page.evaluate(boxes) == before, "Starting the renderer moved the page"
+        italics.pop().continue_()
+        page.evaluate("document.fonts.ready")
+        assert page.evaluate(boxes) == before, "The italic font moved the page"
+    page.close()
 
 
 def check_fallback(browser):
@@ -183,14 +214,14 @@ def check_fallback(browser):
             expect(page.locator("html")).to_have_attribute("data-sampled", "true")
             expect(page.locator("canvas")).to_be_hidden()
             expect(page.locator("picture img")).to_have_css("opacity", "1")
-            menu = page.locator(".menu")
+            menu = page.locator(".menu summary")
             menu.press("Enter")
             expect(page.locator("nav")).to_be_visible()
             page.keyboard.press("Tab")
             expect(page.locator("nav a").first).to_be_focused()
             page.keyboard.press("Escape")
             expect(menu).to_be_focused()
-            expect(menu).to_have_attribute("aria-expanded", "false")
+            expect(page.locator("nav")).to_be_hidden()
     page.close()
     assert not errors, errors
 
@@ -231,6 +262,7 @@ if __name__ == "__main__":
         binary = os.getenv("CHROME") if engine.name == "chromium" else None
         browser = engine.launch(executable_path=binary or engine.executable_path)
         check_native_navigation(browser)
+        check_slow_load(browser)
         check_fallback(browser)
         for width in (390, 1440):
             review(browser, args, width)

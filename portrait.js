@@ -3,26 +3,23 @@
 function setupNavigation() {
   const header = document.querySelector("header");
   const menu = header.querySelector(".menu");
-  const isOpen = () => menu.getAttribute("aria-expanded") === "true";
-  const close = () => menu.setAttribute("aria-expanded", "false");
+  const close = () => { menu.open = false; };
 
-  menu.addEventListener("click", () => menu.setAttribute("aria-expanded", String(!isOpen())));
   document.addEventListener("click", (event) => {
-    if (isOpen() && !menu.contains(event.target)) close();
+    if (menu.open && !menu.contains(event.target)) close();
   });
   // Mobile WebKit may skip click on plain text outside the menu.
   function closeOutside(event) {
-    if (isOpen() && !header.contains(event.target)) close();
+    if (menu.open && !header.contains(event.target)) close();
   }
   document.addEventListener("pointerup", closeOutside);
   document.addEventListener("focusin", closeOutside);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && isOpen()) {
+    if (event.key === "Escape" && menu.open) {
       close();
-      menu.focus();
+      menu.querySelector("summary").focus();
     }
   });
-  document.documentElement.classList.add("js");
 
   const sections = Array.from(header.querySelectorAll("nav a"), (link) => ({
     link, section: document.querySelector(link.hash),
@@ -51,7 +48,7 @@ function setupNavigation() {
   document.addEventListener("scroll", markSection, { passive: true });
   window.addEventListener("hashchange", markSection);
   window.addEventListener("resize", () => {
-    if (isOpen() && !menu.getClientRects().length) close();
+    if (menu.open && !menu.getClientRects().length) close();
     markSection();
   });
   window.addEventListener("pageshow", markSection);
@@ -76,12 +73,17 @@ function observePage() {
   document.querySelectorAll("section[id], #experience article").forEach((item) => once.observe(item));
   // A local file has an opaque origin. Keep the picture when sampling is blocked.
   if ("ResizeObserver" in window && location.protocol !== "file:") {
-    // A canvas keeps the fallback typeface even after the web font arrives.
-    document.fonts.ready.then(() => startPortrait(document.querySelector(".portrait")));
+    // Only the upright mono face is used by the canvas. Don't wait for body or italic text.
+    const start = () => startPortrait(document.querySelector(".portrait"));
+    document.fonts.load('800 16px "JetBrains Mono"').then(start, start);
   }
 }
 
 const clamp = (n) => Math.min(1, Math.max(0, n));
+function smooth(n) {
+  const t = clamp(n);
+  return t * t * (3 - 2 * t);
+}
 
 function surface(width, height) {
   const canvas = document.createElement("canvas");
@@ -205,20 +207,26 @@ function paintCells(ctx, { cells, sheet, dx, dy, radius }, time, mouse) {
     if ((settled && cell.settled) || (age < -200 && !proximity && cell.dim)) continue;
     cell.dim = age < -200 && !proximity;
     cell.settled = settled;
-    const pulse = Math.max(0, 1 - Math.abs(age - 300) / 500);
+    const pulse = smooth(1 - Math.abs(age - 300) / 500);
     const highlight = Math.max(pulse, proximity * mouse.strength);
-    const amount = power * (.28 + .72 * clamp(age / 420)) + highlight * .5;
-    const char = highlight > .25 ? code[(cell.index + Math.floor(time / 90)) % code.length] : cell.char;
-    const hue = amount > 1.13 ? sheet.levels * dy : cell.hue;
+    const amount = power * (.65 + .35 * smooth(age / 420)) + highlight * .5;
+    // Stagger glyph changes instead of switching the entire band on one frame.
+    const char = highlight > .25 ? code[(cell.index + Math.floor(age / 110) + code.length) % code.length] : cell.char;
+    const tint = Math.round(clamp((amount - 1) * 2) * 8) / 8;
     // During the sweep many adjacent frames resolve to the same tile.
-    const alpha = Math.round(clamp(amount) * 32) / 32;
-    if (cell.alpha === alpha && cell.glyph === char && cell.tint === hue) continue;
+    const alpha = Math.round(clamp(amount) * 24) / 24;
+    if (cell.alpha === alpha && cell.glyph === char && cell.tint === tint) continue;
     cell.alpha = alpha;
     cell.glyph = char;
-    cell.tint = hue;
+    cell.tint = tint;
+    const offset = sheet.offsets.get(char);
     ctx.clearRect(x, y, dx, dy);
     ctx.globalAlpha = alpha;
-    ctx.drawImage(sheet.canvas, sheet.offsets.get(char), hue, dx, dy, x, y, dx, dy);
+    ctx.drawImage(sheet.canvas, offset, cell.hue, dx, dy, x, y, dx, dy);
+    if (tint) {
+      ctx.globalAlpha = tint;
+      ctx.drawImage(sheet.canvas, offset, sheet.levels * dy, dx, dy, x, y, dx, dy);
+    }
   }
 }
 
@@ -230,7 +238,7 @@ function startPortrait(root) {
   if (!ctx) return;
 
   const duration = 3200;
-  const mouse = { x: 0, y: 0, strength: 0 };
+  const mouse = { x: 0, y: 0, strength: 0, remaining: 0 };
   let elapsed = reduce.matches ? duration : 0;
   let visible = false, frame = null, last = null, draw;
 
@@ -255,20 +263,27 @@ function startPortrait(root) {
     const dt = last === null ? 0 : now - last;
     last = now;
     elapsed = Math.min(duration, elapsed + dt);
-    mouse.strength = Math.max(0, mouse.strength - dt / 560);
+    if (mouse.remaining) {
+      // Follow the latest sample with the same response on 60 and 120 Hz screens.
+      const follow = 1 - Math.exp(-dt / 48);
+      mouse.x += (mouse.targetX - mouse.x) * follow;
+      mouse.y += (mouse.targetY - mouse.y) * follow;
+      mouse.remaining = Math.max(0, mouse.remaining - dt);
+      mouse.strength = Math.min(mouse.strength + (1 - mouse.strength) * follow, smooth(mouse.remaining / 560));
+    }
     draw(elapsed, mouse);
-    canvas.hidden = false;
-    if (elapsed < duration || mouse.strength) frame = requestAnimationFrame(tick);
+    if (canvas.hidden) canvas.hidden = false;
+    if (elapsed < duration || mouse.remaining) frame = requestAnimationFrame(tick);
     else last = null;
   }
 
   function sync() {
     if (frame !== null) cancelAnimationFrame(frame);
     frame = last = null;
-    mouse.strength = 0;
+    mouse.strength = mouse.remaining = 0;
     if (reduce.matches) elapsed = duration;
     if (!visible || document.hidden) return;
-    if (elapsed === duration) tick(performance.now());
+    if (elapsed === duration && draw) draw(elapsed, mouse);
     else frame = requestAnimationFrame(tick);
   }
 
@@ -287,9 +302,13 @@ function startPortrait(root) {
     lastY = event.clientY;
     if (!draw || !visible || !picture.contains(event.target)) return;
     const rect = canvas.getBoundingClientRect();
-    mouse.x = (event.clientX - rect.left) * canvas.width / rect.width;
-    mouse.y = (event.clientY - rect.top) * canvas.height / rect.height;
-    mouse.strength = 1;
+    mouse.targetX = (event.clientX - rect.left) * canvas.width / rect.width;
+    mouse.targetY = (event.clientY - rect.top) * canvas.height / rect.height;
+    if (!mouse.remaining) {
+      mouse.x = mouse.targetX;
+      mouse.y = mouse.targetY;
+    }
+    mouse.remaining = 560;
     if (frame === null) frame = requestAnimationFrame(tick);
   }, { passive: true, capture: true });
   canvas.addEventListener("contextlost", () => {
