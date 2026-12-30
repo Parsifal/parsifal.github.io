@@ -5,10 +5,16 @@ Andrey Kuranov’s portfolio and [CV](andrey-kuranov.pdf) on GitHub Pages.
 Edit [index.html](index.html) once for both formats. [Screen styles](screen.css) hide the extra skills,
 work history and noncommercial project marked with `.detail`. [Print styles](profile.css) handle A4 printing.
 
-The browser selects one pre-rendered code portrait for the active theme. The WebPs preserve the
-finished glyphs from the original renderer, with a repeating [code texture](assets/code.svg) behind
-them. The portrait works without scripts or web fonts. Preloaded screen fonts are optional so late
-downloads cannot reflow text that is already on screen. Printing uses its own font rules.
+The browser shows the finished code portrait for the active theme, with a repeating
+[code texture](assets/code.svg) behind it. [Motion](motion.js) draws a single wave of changing
+characters and mouse highlights on a separate transparent layer. It leaves the base image in
+place, stops drawing when idle and pauses off screen. The overlay follows the WebPs’ 12 × 22 px
+glyph grid. If canvas access is blocked, the picture stays visible. Section rules, skill icons
+and timeline markers animate once as they come into view. Reduced motion and forced colors
+disable these effects.
+
+Preloaded screen fonts are optional so late downloads cannot reflow text that is already on
+screen. Printing uses its own font rules.
 
 The mobile menu opens natively. [Navigation](navigation.js) tracks the active section and closes
 the menu on link selection, outside interaction, Escape and desktop resize.
@@ -30,7 +36,7 @@ The comparison checks the text and the address under each clickable contact labe
 changes, the PR preview compares the PDFs linked by both revisions, even across a rename.
 If a failed HTML update also prevents restoring the previous CV, `make pdf` reports the path to its backup.
 Use `make layout PREVIEW_DIR=previews` for screenshots. The PR workflow also checks that the
-first view stays stable after the fonts and navigation script arrive and after scrolling back.
-It keeps previews and a PDF for seven days.
+layout stays stable while the portrait animates, exercises mouse and scroll effects and compares
+the settled view with the return from Experience. It keeps previews and a PDF for seven days.
 
 [MIT](LICENSE) · [JetBrains Mono license](assets/OFL.txt)

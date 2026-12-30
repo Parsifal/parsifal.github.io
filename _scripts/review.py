@@ -62,11 +62,20 @@ def check_tall_navigation(page, url):
     assert page.evaluate("scrollY") == bottom > 0, "Expected links to share a scroll position"
 
 
+def has_highlights(layer):
+    return layer.evaluate("""canvas => canvas.getContext('2d')
+        .getImageData(0, 0, canvas.width, canvas.height).data.some(value => value > 0)""")
+
+
 def sample(browser, root, width, current):
     size = dict(width=width, height=844 if width == 390 else 900)
     page = browser.new_page(viewport=size, color_scheme="dark", has_touch=width == 390)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script("""
+        window.accents = [];
+        document.addEventListener("animationstart", e => accents.push(e.animationName));
+    """)
     requests = []
     page.on("request", lambda req: requests.append(req.url) if ".webp" in req.url else None)
     frames = []
@@ -78,33 +87,59 @@ def sample(browser, root, width, current):
         def capture():
             frames.append(b64encode(page.screenshot()).decode())
 
+        image = page.locator(".portrait img")
+        layer = page.locator(".portrait canvas")
+        bounds = image.bounding_box()
         capture()
         if current:
-            image = page.locator(".portrait img")
             expect(image).to_have_css("opacity", "1")
             assert requests == [image.evaluate("img => img.currentSrc")], requests
             assert "portrait-dark.webp" in requests[0]
-            assert not page.locator("canvas").count()
-            assert not page.evaluate("document.querySelector('.portrait').getAnimations({subtree:true}).length")
+            expect(layer).to_be_visible()
+            assert layer.bounding_box() == bounds, "Character grid is misaligned"
 
         page.wait_for_timeout(max(0, 1000 - 1000 * (monotonic() - start)))
         capture()
         if current:
-            assert frames[0] == frames[1], "First screen changed after loading"
+            assert image.bounding_box() == bounds
+            expect(image).to_have_css("opacity", "1")
+            assert has_highlights(layer), "Missing character sweep"
+            expect(layer).to_be_hidden()
+        capture()
+        if current:
+            assert frames[1] != frames[2], "The sweep did not change any pixels"
+            assert image.bounding_box() == bounds
+            if width == 1440:
+                image.hover()
+                expect(layer).to_be_visible()
+                page.wait_for_timeout(120)
+                assert has_highlights(layer), "Mouse did not light the portrait"
+                expect(layer).to_be_hidden()
+                page.mouse.move(5, 5)
+            else:
+                image.tap()
+                expect(layer).to_be_hidden()
+
         page.evaluate("document.querySelector('#experience').scrollIntoView({behavior:'instant'})")
         page.wait_for_timeout(300)
         capture()
+        if current:
+            assert {"grow", "settle"} <= set(page.evaluate("accents")), "Missing scroll accents"
         page.evaluate("scrollTo({top:0,behavior:'instant'})")
-        page.wait_for_timeout(300)
+        page.wait_for_timeout(700)
         capture()
         if current:
-            assert frames[0] == frames[-1], "First screen changed after scrolling back"
-            page.emulate_media(color_scheme="light", reduced_motion="reduce")
+            assert frames[2] == frames[-1], "Portrait replayed after scrolling back"
+            page.emulate_media(color_scheme="light")
             page.wait_for_function("""() => {
                 const img = document.querySelector('.portrait img');
                 return img.currentSrc.includes('portrait-light.webp') && img.complete && img.naturalWidth;
             }""")
+            expect(layer).to_be_hidden()
+            page.emulate_media(reduced_motion="reduce")
             expect(page.locator("html")).to_have_css("scroll-behavior", "auto")
+            image.hover()
+            expect(layer).to_be_hidden()
             if width == 390:
                 check_mobile_navigation(page, url, size)
             else:
@@ -121,7 +156,7 @@ def check_native_navigation(browser):
             page = browser.new_page(viewport=dict(width=844, height=390), java_script_enabled=enabled,
                                     reduced_motion="reduce")
             if enabled:
-                page.route("**/navigation.js*", lambda route: route.abort())
+                page.route("**/*.js*", lambda route: route.abort())
             page.goto(url)
             menu = page.locator(".menu summary")
             expect(menu).to_be_visible()
@@ -142,7 +177,7 @@ def check_first_paint(browser, width):
     size = dict(width=width, height=844 if width == 390 else 900)
     page = browser.new_page(viewport=size)
     pending = []
-    page.route("**/navigation.js*", lambda route: pending.append(route))
+    page.route("**/*.js*", lambda route: pending.append(route))
     page.route("**/*.woff2*", lambda route: pending.append(route))
     boxes = """() => [...document.querySelectorAll('header, .portrait img, h1, .role, address, #skills')]
         .map(el => el.getBoundingClientRect().toJSON())"""
@@ -167,6 +202,32 @@ def check_first_paint(browser, width):
     page.close()
 
 
+def check_motion_preferences(browser):
+    page = browser.new_page(viewport=dict(width=390, height=844))
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    with serve(".") as url:
+        page.goto(url)
+        layer = page.locator(".portrait canvas")
+        expect(layer).to_be_visible()
+        page.emulate_media(reduced_motion="reduce")
+        expect(layer).to_be_hidden()
+        page.emulate_media(reduced_motion="no-preference")
+        expect(layer).to_be_hidden()
+        page.add_init_script("""
+            CanvasRenderingContext2D.prototype.getImageData = () => {
+                document.documentElement.dataset.blocked = 'true';
+                throw new DOMException('Blocked', 'SecurityError');
+            };
+        """)
+        page.reload()
+        expect(page.locator("html")).to_have_attribute("data-blocked", "true")
+        expect(page.locator(".portrait img")).to_have_css("opacity", "1")
+        expect(layer).to_be_hidden()
+        assert not errors, errors
+    page.close()
+
+
 def review(browser, args, width):
     check_first_paint(browser, width)
     rows = []
@@ -176,7 +237,7 @@ def review(browser, args, width):
     if args.output:
         args.output.mkdir(parents=True, exist_ok=True)
         cell = 240 if width == 390 else 400
-        labels = ["Loaded", "1 second", "Experience", "Return"]
+        labels = ["Loaded", "Sweep", "Settled", "Experience", "Return"]
         page = browser.new_page(viewport=dict(width=cell * len(labels) + 88, height=500))
         html = f"""<style>body {{background:#22232b;color:white;font:16px system-ui;}}
             section {{display:grid;grid-template-columns:72px repeat({len(labels)},{cell}px);align-items:center}}
@@ -204,6 +265,7 @@ if __name__ == "__main__":
         binary = os.getenv("CHROME") if engine.name == "chromium" else None
         browser = engine.launch(executable_path=binary or engine.executable_path)
         check_native_navigation(browser)
+        check_motion_preferences(browser)
         for width in (390, 1440):
             review(browser, args, width)
         browser.close()
