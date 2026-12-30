@@ -3,86 +3,123 @@
 const root = document.documentElement;
 const portrait = document.querySelector(".portrait");
 const image = portrait.querySelector("img");
+const field = document.querySelector(".field");
 const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active), print");
 const dark = matchMedia("(prefers-color-scheme: dark)");
-const symbols = "01{}[]()<>/+=;:constvarletxy";
+const symbols = "01{}[]()<>/+=;:abcdefxyz";
 
-// Reveal each line in place. Neither the text nodes nor the size of a link ever change.
-function decodeOnce() {
-  if (reduced.matches || !CSS.supports("background-clip", "text")) return;
-  const active = new Set();
-  const range = new Range();
-  let timer;
-
-  function shuffle() {
-    for (const strip of active) {
-      strip.element.dataset.code = strip.lines.map(length => {
-        let text = "";
-        for (let i = 0; i < length; i++) text += symbols[Math.floor(Math.random() * symbols.length)];
-        return text;
-      }).join("\n");
-    }
-  }
-
-  function finish(strip) {
-    strip.parent.classList.remove("decoding");
-    strip.element.remove();
-    active.delete(strip);
-    if (!active.size) clearInterval(timer);
-  }
-
-  function reveal(entries) {
-    const entering = [];
-    for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting) continue;
-      once.unobserve(target);
-      if (reduced.matches || document.hidden || target.closest(":focus")) continue;
-      range.selectNodeContents(target);
-      const style = getComputedStyle(target);
-      const step = parseFloat(style.fontSize) * .6 + (parseFloat(style.letterSpacing) || 0);
-      const lines = [...range.getClientRects()].map(rect => Math.round(rect.width / step));
-      const element = document.createElement("span");
-      element.className = "cipher";
-      element.setAttribute("aria-hidden", "true");
-      entering.push({ parent: target, element, lines });
-    }
-    if (!entering.length) return;
-    if (!active.size) timer = setInterval(shuffle, 90);
-    for (const strip of entering) {
-      active.add(strip);
-      strip.element.onanimationend = strip.element.onanimationcancel = () => finish(strip);
-      strip.parent.append(strip.element);
-      strip.parent.classList.add("decoding");
-    }
-    shuffle();
-  }
-
-  // Start immediately. If the script arrived late, leave already readable text alone.
-  const once = new IntersectionObserver(reveal);
-  const initial = [];
-  const [paint] = performance.getEntriesByName("first-contentful-paint");
-  const late = paint && performance.now() - paint.startTime > 150;
+// Read actual letter boxes once. Wrapping, selection and accessible text stay native.
+function measureLetters() {
+  const face = image.getBoundingClientRect();
+  const originX = face.left + face.width * .36;
+  const originY = face.top + face.height * .37;
+  const letters = [];
   for (const target of document.querySelectorAll("[data-type]")) {
-    const rect = target.getBoundingClientRect();
-    if (rect.top >= innerHeight || rect.bottom <= 0) once.observe(target);
-    else if (!late) initial.push({ target, isIntersecting: true });
+    const box = target.getBoundingClientRect();
+    const text = target.firstChild;
+    if (!box.width || text?.nodeType !== Node.TEXT_NODE) continue;
+    const size = parseFloat(getComputedStyle(target).fontSize);
+    for (const { index, 0: char } of text.data.matchAll(/\S/gu)) {
+      const range = new Range();
+      range.setStart(text, index);
+      range.setEnd(text, index + char.length);
+      const rect = range.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const distance = Math.hypot(x - originX, y - originY);
+      const glyph = document.createElement("span");
+      glyph.className = "cipher";
+      glyph.setAttribute("aria-hidden", "true");
+      glyph.style.left = (x - box.left) + "px";
+      glyph.style.top = (y - box.top) + "px";
+      glyph.style.scale = Math.min(1, rect.width / (size * .55)) + " 1";
+      letters.push({ target, range, glyph, distance });
+    }
   }
-  reveal(initial);
+  return letters;
+}
 
-  function stop() {
-    active.forEach(finish);
+function assemble() {
+  const letters = measureLetters();
+  if (!letters.length) return;
+  const furthest = Math.max(...letters.map(letter => letter.distance));
+  const pending = new Highlight();
+  const events = new AbortController();
+  const options = { signal: events.signal };
+  let frame;
+  function finish() {
+    cancelAnimationFrame(frame);
+    events.abort();
+    CSS.highlights.delete("pending");
+    for (const { glyph } of letters) glyph.remove();
+    root.classList.add("assembled");
   }
-  let width = innerWidth;
-  window.addEventListener("resize", () => {
-    if (innerWidth !== width) stop();
-    width = innerWidth;
-  });
-  document.addEventListener("focusin", stop);
-  document.addEventListener("pointerdown", event => {
-    if (event.pointerType !== "touch" || event.target.closest("a")) stop();
-  });
-  document.addEventListener("visibilitychange", stop);
-  reduced.addEventListener("change", stop);
+
+  // A little variation breaks up the wave. Once resolved, a letter never scrambles again.
+  for (const letter of letters) {
+    const { range, glyph, target, distance } = letter;
+    letter.lock = 160 + 1050 * distance / furthest + Math.random() * 210;
+    letter.shuffle = 0;
+    glyph.style.animationDelay = (letter.lock - 320) + "ms";
+    pending.add(range);
+    target.append(glyph);
+  }
+  CSS.highlights.set("pending", pending);
+  const start = performance.now();
+  function draw(now) {
+    const elapsed = now - start;
+    for (const letter of letters) {
+      const { range, glyph } = letter;
+      if (elapsed >= letter.lock) {
+        if (pending.delete(range)) glyph.remove();
+      } else if (elapsed >= letter.shuffle) {
+        glyph.dataset.code = symbols[Math.floor(Math.random() * symbols.length)];
+        letter.shuffle = elapsed + 65 + Math.random() * 35;
+      }
+    }
+    if (pending.size) frame = requestAnimationFrame(draw);
+    else finish();
+  }
+  const width = innerWidth;
+  window.addEventListener("resize", () => { if (innerWidth !== width) finish(); }, options);
+  document.addEventListener("focusin", finish, options);
+  document.addEventListener("pointerdown", finish, options);
+  document.addEventListener("visibilitychange", finish, options);
+  reduced.addEventListener("change", finish, options);
+  draw(start);
+}
+
+// The bounded CSS opening also works if the script fails. Never cover text already revealed.
+function begin() {
+  const name = document.querySelector("h1 [data-type]");
+  if (!reduced.matches && !document.hidden && CSS.highlights &&
+      getComputedStyle(name).getPropertyValue("--primed").trim() === "yes") {
+    assemble();
+  }
+  root.classList.add("ready");
+}
+
+function followMouse() {
+  let frame = null;
+  let x = 0, y = 0;
+  function move() {
+    frame = null;
+    field.style.translate = x + "px " + y + "px";
+  }
+  function reset() {
+    cancelAnimationFrame(frame);
+    frame = null;
+    field.style.removeProperty("translate");
+  }
+  window.addEventListener("pointermove", event => {
+    if (reduced.matches || event.pointerType !== "mouse") return;
+    x = 14 * (1 - 2 * event.clientX / innerWidth);
+    y = 10 * (1 - 2 * event.clientY / innerHeight);
+    if (frame === null) frame = requestAnimationFrame(move);
+  }, { passive: true });
+  root.addEventListener("pointerleave", reset);
+  window.addEventListener("blur", reset);
+  reduced.addEventListener("change", reset);
 }
 
 // The WebPs share a 144 × 96 grid. Read one alpha sample per character, never per frame.
@@ -180,6 +217,7 @@ function animatePortrait() {
 
   let cells, sheet, visible = false, frame = null;
   let time = 0, last = null, ambientFrame = -Infinity;
+  let pulse = !reduced.matches;
   let pointer, previous, moved = -Infinity;
 
   function tick(now) {
@@ -199,6 +237,16 @@ function animatePortrait() {
       previous = tip;
       moved = time;
       pointer = null;
+    }
+
+    // Light the profile once, starting at the glasses and travelling toward its edges.
+    if (pulse) {
+      for (const cell of cells) {
+        const radius = Math.hypot(cell.x - layer.width * .36, cell.y - layer.height * .37);
+        const strength = Math.max(0, 1 - Math.abs(radius - time * 1.8) / 180);
+        cell.energy = Math.max(cell.energy, strength * cell.power * .46);
+      }
+      pulse = time < 610;
     }
 
     // Only the trail needs the display's full refresh rate.
@@ -252,6 +300,7 @@ function animatePortrait() {
   });
   image.addEventListener("pointerleave", () => { pointer = previous = null; });
   image.addEventListener("load", () => {
+    if (cells) pulse = false;
     cells = null;
     sync();
   });
@@ -264,6 +313,9 @@ function animatePortrait() {
 }
 
 if ("IntersectionObserver" in window) {
-  decodeOnce();
   animatePortrait();
+  followMouse();
+  // Do not hold the card hostage to a missing image or a slow font.
+  const assets = Promise.all([document.fonts.ready, image.decode().catch(() => {})]);
+  Promise.race([assets, new Promise(resolve => setTimeout(resolve, 450))]).then(begin);
 }

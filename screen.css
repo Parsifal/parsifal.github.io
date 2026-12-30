@@ -222,13 +222,13 @@ address::before {
 .portrait canvas { pointer-events: none; }
 .field {
   --tile: 13.177083rem;
-  overflow: hidden;
+  position: fixed;
+  inset: -1rem;
   z-index: -1;
-  position: absolute;
-  inset: 0 -10% 0 -36%;
-  opacity: .15;
   pointer-events: none;
-  mask-image: radial-gradient(ellipse closest-side at 58% 50%, black 20%, transparent 100%);
+  overflow: hidden;
+  mask-image: radial-gradient(ellipse 43% 62% at 70% 48%, #000 15%, #0003 92%, #0001);
+  opacity: .15;
 }
 
 .field::before {
@@ -250,7 +250,9 @@ address::before {
   }
   .download:active, .email:active, .profiles a:active { transform: scale(.97); }
   @keyframes drift { to { transform: translateY(calc(-1 * var(--tile))); } }
-  .running .field::before { animation: drift 36s linear infinite; }
+  .field { transition: translate .65s cubic-bezier(.2,.65,.3,1); }
+  .field::before { animation: drift 36s linear infinite paused; }
+  .running .field::before { animation-play-state: running; }
 }
 @media (forced-colors: active) {
   .email { background: Canvas; border-color: ButtonText; }
@@ -279,8 +281,8 @@ address::before {
   .identity { grid-area: 2 / 1; padding: 0; }
   .portrait { grid-area: 1 / 1; margin-inline: -1rem; }
   .portrait picture, .portrait canvas { width: min(100cqw, 100cqh); }
-  .portrait::before, .field { inset: 0; }
-  .field { mask-image: radial-gradient(ellipse 62% 52%, black, transparent); }
+  .portrait::before { inset: 0; }
+  .field { mask-image: radial-gradient(ellipse 64% 43% at 50% 31%, #000 15%, #0002); }
   .pitch { max-width: 100%; font-size: clamp(1rem, 3vw, 1.15rem); margin-top: .9rem; line-height: 1.46; }
   .location { font-size: clamp(.72rem, 2vw, .85rem); }
   h1 { font-size: min(10.9vw, 4.3rem); line-height: 1.1; margin-block: .25em .18em; }
@@ -337,7 +339,7 @@ address::before {
 @media (width > 35rem) and (min-aspect-ratio: 6/5) and (max-width: 55rem) {
   main { grid-template-columns: 57% 43%; }
   .portrait { margin-right: -.5rem; }
-  .portrait::before, .field { right: -6%; }
+  .portrait::before { right: -6%; }
   .location { font-size: .66rem; }
   .role { font-size: 2.4vw; }
   h1 { font-size: 6.9vw; }
@@ -345,34 +347,63 @@ address::before {
   address { gap: .25rem; }
 }
 
-/* The real text sets the line breaks, link targets and accessible names throughout. */
+/* The first paint already contains code. If JS never arrives, CSS returns to
+   the complete, selectable HTML on its own. Both states use the same boxes. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   [data-type] { position: relative; }
-  @keyframes read { from { background-position: 100% 0; } to { background-position: 0 0; } }
-  @keyframes erase { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
-  .decoding, .cipher {
-    animation: var(--effect) var(--speed, .76s) cubic-bezier(.24,.62,.36,1) both;
+  @media (scripting: enabled) {
+    @keyframes prime {
+      0%, 100% { color: transparent; --primed: yes; }
+    }
+    @keyframes seed {
+      0%, 100% { opacity: .64; }
+    }
+    html:not(.ready):not(:focus-within) [data-type] { animation: prime 1.8s; }
+    html:not(.ready):not(:focus-within) [data-type]::before {
+      content: attr(data-type) / "";
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      color: var(--accent);
+      font-family: var(--mono);
+      pointer-events: none;
+      user-select: none;
+      opacity: 0;
+      animation: seed 1.8s;
+    }
   }
-  h1, .role { --speed: 1.12s; }
-  .decoding {
-    --effect: read;
-    background: linear-gradient(to right, currentColor 50%, transparent 50%) 0 0 / 200% 100% no-repeat;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+
+  ::highlight(pending) { color: transparent; }
+  @keyframes wave {
+    0% { color: var(--violet); opacity: .56; }
+    40% { color: var(--aqua); opacity: .92; }
+    72% { color: var(--violet); opacity: 1; }
+    100% { color: var(--rose); opacity: .94; }
   }
   .cipher {
-    --effect: erase;
     position: absolute;
-    inset: 0;
-    white-space: pre;
-    overflow: hidden;
+    transform: translate(-50%, -50%);
     font-family: var(--mono);
-    color: var(--accent);
-    -webkit-text-fill-color: currentColor;
-    opacity: .76;
-    user-select: none;
+    line-height: 1;
     pointer-events: none;
+    user-select: none;
+    animation: wave .32s ease-in-out both;
   }
   .cipher::before { content: attr(data-code); }
-  .download .cipher { color: var(--paper); }
+  .download [data-type]::before, .download .cipher::before { color: var(--paper); }
+
+  @keyframes terminal {
+    from { transform: scaleY(.19); }
+    to { transform: scaleY(1); }
+  }
+  @keyframes blink {
+    0%, 45%, 100% { opacity: 1; }
+    55%, 90% { opacity: .08; }
+  }
+  .assembled h1 > span:last-child::after {
+    height: .72em;
+    border-radius: .02em;
+    transform-origin: bottom;
+    animation: terminal .23s ease-out both, blink 1.18s .3s infinite;
+  }
 }
