@@ -1,94 +1,62 @@
-"""Check actual portrait pixels on a cold and warm visit in macOS Safari."""
+"""Measure both the opening and continuing portrait animation in macOS Safari."""
 
 from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 
-import sys
+from selenium import webdriver
+from selenium.webdriver.support.ui import WebDriverWait
 
 from check_layout import serve
 
 
-def snapshot(driver):
-    return driver.execute_script("""
-        const canvas = document.querySelector('.portrait canvas');
-        if (!canvas || canvas.hidden || !canvas.offsetWidth) return null;
-        const pixels = canvas.getContext('2d').getImageData(320, 320, 300, 240).data;
+# Sample the glasses inside the page so a slow WebDriver round trip can't miss the opening.
+PROBE = """
+window.framesSeen = {opening: [], idle: []};
+requestAnimationFrame(function probe(now) {
+    const canvas = document.querySelector('.portrait canvas');
+    const done = document.documentElement.classList.contains('assembled');
+    const samples = done ? framesSeen.idle : framesSeen.opening;
+    if (samples.length < 2 && canvas && !canvas.hidden && canvas.offsetWidth) {
+        const pixels = canvas.getContext('2d').getImageData(320, 320, 240, 200).data;
         let sum = 0;
         for (let i = 3; i < pixels.length; i += 4) sum += pixels[i];
-        return sum;
-    """)
+        if (sum && sum !== samples[0]) samples.push(sum);
+    }
+    if (framesSeen.idle.length < 2 && now < 6000) requestAnimationFrame(probe);
+});
+"""
 
 
-class Diagnostics(SimpleHTTPRequestHandler):
+class MotionTest(SimpleHTTPRequestHandler):
+    # SafariDriver lacks a motion preference override. On reduced-motion VMs only,
+    # invert that single media feature in the local test response.
+    reduced = False
+
     def do_GET(self):
-        if self.path.startswith("/motion.js"):
-            data = ("""
-            window.eventsLog = [];
-            window.onerror = (m, s, l) => eventsLog.push([m,l]);
-            window.onunhandledrejection = e => eventsLog.push(String(e.reason));
-            """ + Path("motion.js").read_text()
-                .replace("function sync() {", "function sync() { eventsLog.push(['sync',document.hidden,reduced.matches,decodedSource,image.currentSrc]);")
-                .replace("cells = portraitCells(time);","cells = portraitCells(time); eventsLog.push(['cells',cells.length]);")
-                .replace("function tick(now) {","function tick(now) { if (!time) eventsLog.push(['tick',now]);")
-                .replace("decoding = null;", "eventsLog.push(['decode',image.complete,image.naturalWidth,image.currentSrc]); decoding = null;")
-            ).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/javascript")
-            self.end_headers()
-            self.wfile.write(data)
-        else:
-            super().do_GET()
+        path = self.path.split("?")[0]
+        if path not in ("/motion.js", "/screen.css"):
+            return super().do_GET()
+        data = Path(path[1:]).read_text()
+        if self.reduced:
+            if path == "/motion.js":
+                data = data.replace("prefers-reduced-motion: reduce", "prefers-reduced-motion: no-preference")
+            else:
+                data = data.replace("prefers-reduced-motion: no-preference", "prefers-reduced-motion: reduce")
+        if path == "/motion.js":
+            data += "\n" + PROBE
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(path))
+        self.end_headers()
+        self.wfile.write(data.encode())
 
 
-if "--webkit" in sys.argv:
-    from playwright.sync_api import sync_playwright
-
-    with serve(".", Diagnostics) as url, sync_playwright() as pw:
-        browser = pw.webkit.launch()
-        page = browser.new_page()
-        page.on("pageerror", lambda e: print("Page error:", e))
-        page.goto(url)
-        page.wait_for_timeout(1800)
-        print(page.evaluate("[window.eventsLog, document.documentElement.className]"))
-        page.wait_for_function("""() => {
-            const c = document.querySelector('canvas');
-            if (!c || c.hidden) return false;
-            const ctx = c.getContext("2d");
-            const data = ctx.getImageData(350, 340, 200, 200).data;
-            const sum = data.reduce((total, value) => total + value, 0);
-            if (!window.first) window.first = sum;
-            return sum && sum !== window.first;
-        }""", timeout=5000)
-        browser.close()
-    sys.exit(0)
-
-from selenium import webdriver
-from selenium.webdriver.support.ui import WebDriverWait
-
-options = webdriver.SafariOptions()
-options.page_load_strategy = "eager"
-with serve(".", Diagnostics) as url, webdriver.Safari(options=options) as browser:
-    print("Safari", browser.capabilities["browserVersion"])
-    wait = WebDriverWait(browser, 8, poll_frequency=.1)
+with webdriver.Safari() as browser, serve(".", MotionTest) as url:
+    browser.get(url + "robots.txt")
+    MotionTest.reduced = browser.execute_script("return matchMedia('(prefers-reduced-motion: reduce)').matches")
+    print("Safari", browser.capabilities["browserVersion"], "runner reduced motion", MotionTest.reduced)
     for visit in ("cold", "warm"):
         browser.get(url)
-        print(browser.execute_script("""
-            return ['(prefers-reduced-motion: reduce)', '(forced-colors: active)', 'print',
-                '(prefers-reduced-motion: no-preference)', '(prefers-reduced-motion: reduce), (forced-colors: active), print']
-                .map(q => [q, matchMedia(q).matches]);
-        """))
-        try:
-            opening = WebDriverWait(browser, 2, poll_frequency=.05)
-            initial = opening.until(snapshot)
-            opening.until(lambda driver: snapshot(driver) not in (None, 0, initial))
-            assert not browser.execute_script("return document.documentElement.classList.contains('assembled')")
-        finally:
-            print(browser.execute_script("""
-                const img = document.querySelector(".portrait img"), c = document.querySelector("canvas");
-                return [window.eventsLog, document.documentElement.className, document.hidden, img.currentSrc,
-                  img.getBoundingClientRect().toJSON(), c?.hidden, c?.width, c?.offsetWidth, performance.now()];
-            """))
-        wait.until(lambda driver: driver.execute_script("return document.documentElement.classList.contains('assembled')"))
-        after = wait.until(snapshot)
-        wait.until(lambda driver: snapshot(driver) not in (None, 0, after))
-        print("Safari", visit, "PASS", initial, after)
+        WebDriverWait(browser, 8).until(lambda d: d.execute_script("return window.framesSeen?.idle.length === 2"))
+        frames = browser.execute_script("return window.framesSeen")
+        assert len(frames["opening"]) == 2, frames
+        print("Safari", visit, "PASS", frames)
