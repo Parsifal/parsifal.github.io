@@ -9,7 +9,8 @@ employment, education and availability. Edit the shared name, role and contacts 
 The browser chooses one code portrait for the system theme. The two WebPs have the same
 144 × 96 character grid with 8 × 12 px cells. [Motion](motion.js) uses precomputed cell
 intensities from [both portraits](assets/portrait-grid.js) so Safari never has to read pixels
-back from a canvas. Each group of characters animates independently. Moving the mouse leaves a short,
+back from a canvas. The grid loads independently so a late response cannot delay the
+text reveal or the background. Each group of characters animates independently. Moving the mouse leaves a short,
 fading trail of code. The [background code](assets/code.svg) drifts and follows the mouse
 across the page. The gradient dot becomes a blinking cursor after the opening.
 
@@ -47,8 +48,10 @@ changes, the PR preview compares the PDFs linked by both revisions, even across 
 If a failed HTML update also prevents restoring the previous CV, `make pdf` reports the path to its backup.
 Use `make layout PREVIEW_DIR=previews` for screenshots. The PR workflow checks layout stability during
 loading and text animation, continuous portrait updates, pointer reversals, keyboard downloads, rotation
-and the static fallback. On macOS, SafariDriver verifies that the portrait draws during the name
-reveal and compares screenshots of the face after it finishes. On runners with reduced motion
+and the static fallback. Chromium and Safari check that at least 100 cells near the
+glasses light up together within the first 500 ms of portrait animation. SafariDriver also checks
+for two distinct frames during the name reveal, compares screenshots of the face afterwards and
+verifies that the repeat visit reuses cached versioned assets. On runners with reduced motion
 enabled, the test server inverts that preference for the test page only. The workflow keeps before and after screenshots and a PDF proof for seven days.
 
 [MIT](LICENSE) · [JetBrains Mono license](assets/OFL.txt) · [DM Sans license](assets/OFL-dm-sans.txt)

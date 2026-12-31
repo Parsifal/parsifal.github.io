@@ -214,7 +214,6 @@ function illuminate(cells, from, to) {
 }
 
 function animatePortrait() {
-  if (typeof portraitGrids === "undefined") return;
   const layer = document.createElement("canvas");
   layer.setAttribute("aria-hidden", "true");
   let ctx;
@@ -289,7 +288,7 @@ function animatePortrait() {
     frame = last = pointer = previous = null;
     const running = visible && !reduced.matches && !document.hidden;
     root.classList.toggle("running", running);
-    layer.hidden = !running || !image.complete || !image.naturalWidth;
+    layer.hidden = !running || !image.complete || !image.naturalWidth || typeof portraitGrids === "undefined";
     if (layer.hidden) return;
     if (source !== image.currentSrc) {
       layer.width = image.naturalWidth;
@@ -323,6 +322,10 @@ function animatePortrait() {
   image.addEventListener("load", () => {
     if (frame === null || source !== image.currentSrc) sync();
   });
+  // Only the portrait needs the grid. The text and background can start without it.
+  if (typeof portraitGrids === "undefined") {
+    document.getElementById("portrait-grid").addEventListener("load", sync, { once: true });
+  }
   document.addEventListener("visibilitychange", sync);
   window.addEventListener("pageshow", event => { if (event.persisted) sync(); });
   reduced.addEventListener("change", sync);

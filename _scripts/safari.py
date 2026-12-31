@@ -13,26 +13,20 @@ from check_layout import serve
 
 
 # Sample inside the page. A WebDriver round trip can outlast the whole reveal.
-PROBE = """
-window.opening = [];
-requestAnimationFrame(function checkOpening() {
-    const canvas = document.querySelector('.portrait canvas');
-    if (canvas && !canvas.hidden && document.querySelector('h1 .cipher')) {
-        const pixels = canvas.getContext('2d').getImageData(320, 320, 240, 200).data;
-        let alpha = 0;
-        for (let i = 3; i < pixels.length; i += 4) alpha += pixels[i];
-        if (alpha && alpha !== opening[0]) opening.push(alpha);
-    }
-    if (opening.length < 2 && !document.documentElement.classList.contains('assembled'))
-        requestAnimationFrame(checkOpening);
-});
-"""
+PROBE = Path(__file__).with_name("portrait_probe.js").read_text()
 
 
 class MotionTest(SimpleHTTPRequestHandler):
     # SafariDriver has no motion preference override. On reduced-motion VMs only,
     # invert that single media feature in the local test response.
     reduced = False
+    requests = []
+
+    def end_headers(self):
+        if "?v=" in self.path:
+            self.send_header("Cache-Control", "public, max-age=3600")
+            self.requests.append(self.path)
+        super().end_headers()
 
     def do_GET(self):
         path = self.path.split("?")[0]
@@ -72,17 +66,23 @@ with webdriver.Safari() as browser, serve(".", MotionTest) as url:
     MotionTest.reduced = browser.execute_script("return matchMedia('(prefers-reduced-motion: reduce)').matches")
     print("Safari", browser.capabilities["browserVersion"], "runner reduced motion", MotionTest.reduced)
     for visit in ("cold", "warm"):
+        MotionTest.requests.clear()
         browser.get(url)
+        if visit == "warm":
+            assert not MotionTest.requests, f"Versioned assets fetched again: {MotionTest.requests}"
         WebDriverWait(browser, 8).until(
             lambda d: d.execute_script("return document.documentElement.classList.contains('assembled')")
         )
-        frames = browser.execute_script("return window.opening")
+        opening = browser.execute_script("return window.opening")
+        frames = opening["frames"]
         sleep(1)
         before = portrait(browser, visit + "-before")
         sleep(0.6)
         diff = ImageChops.difference(before, portrait(browser, visit + "-after")).convert("L")
         # In the frozen portrait the faint background shifted luminance by at most 17.
         changed = sum(diff.histogram()[30:])
+        assert opening["peak"] >= 100, f"{visit}: no opening wave ({opening})"
         assert len(frames) == 2, f"{visit}: portrait stayed still during the name reveal ({frames})"
         assert changed > 50, f"{visit}: no visible idle motion ({changed} changed pixels)"
-        print("Safari", visit, "PASS", "opening alpha sums", frames, changed, "changed pixels after reveal")
+        print("Safari", visit, "PASS", opening, changed, "changed pixels after reveal")
+        browser.get(url + "robots.txt")

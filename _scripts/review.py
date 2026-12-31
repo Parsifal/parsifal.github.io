@@ -53,11 +53,13 @@ def check_first_paint(browser, url, size, output):
 
 
 def check_cold_portrait(browser, url):
-    """Exercise both arrival orders in fresh contexts with the HTTP cache disabled."""
-    for theme, resource in [("light", "portrait-light.webp"), ("dark", "mono-screen.woff2")]:
+    """Hold one asset at a time while the rest of the page starts."""
+    for theme, resource in [("light", "portrait-light.webp"), ("dark", "mono-screen.woff2"),
+                            ("light", "portrait-grid.js")]:
         page = browser.new_page(color_scheme=theme)
         pending = []
         page.route(f"**/{resource}*", lambda route: pending.append(route))
+        page.add_init_script(path=Path(__file__).with_name("portrait_probe.js"))
         page.add_init_script("""
             window.grids = 0;
             // Deliver the late load notification after the canvas has been sized.
@@ -67,43 +69,37 @@ def check_cold_portrait(browser, url):
                         document.querySelector(".portrait img").dispatchEvent(new Event("load"));
                 }
             }).observe(document, {subtree: true, attributes: true, attributeFilter: ["width"]});
-            const lit = new Set();
             let sheet;
             const draw = CanvasRenderingContext2D.prototype.drawImage;
             CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
-                if (this.canvas.isConnected) {
-                    if (source !== sheet) {
-                        sheet = source;
-                        const font = sheet.getContext('2d').font;
-                        this.canvas.dataset.font = font.includes('JetBrains') ? 'web' : 'system';
-                    }
-                    // The opening lights up the glasses together, beyond the sparse idle motion.
-                    const x = args[4], y = args[5];
-                    if (lit.size < 100 && Math.abs(x - 416) < 80 && Math.abs(y - 426) < 72 && this.globalAlpha >= .2) {
-                        lit.add(x + ',' + y);
-                        if (lit.size === 100) this.canvas.dataset.pulse = 'visible';
-                    }
+                if (this.canvas.isConnected && source !== sheet) {
+                    sheet = source;
+                    const font = sheet.getContext('2d').font;
+                    this.canvas.dataset.font = font.includes('JetBrains') ? 'web' : 'system';
                 }
                 return draw.call(this, source, ...args);
             };
         """)
-        page.goto(url, wait_until="domcontentloaded")
+        page.goto(url, wait_until="domcontentloaded", timeout=5000)
         layer = page.locator(".portrait canvas")
-        if theme == "light":
-            # Let the card finish while the portrait is still in flight.
+        if resource != "mono-screen.woff2":
+            # The name must actually decode before we release the missing asset.
+            expect(page.locator("h1 .cipher").first).to_be_attached()
             expect(page.locator(".assembled")).to_have_count(1)
             expect(layer).to_be_hidden()
         else:
-            expect(layer).to_have_attribute("data-pulse", "visible", timeout=2000)
+            page.wait_for_function("window.opening.peak >= 100", timeout=2000)
             expect(layer).to_have_attribute("data-font", "system")
         assert pending
         for route in pending:
             route.continue_()
         page.wait_for_load_state("load")
         expect(layer).to_be_visible()
-        expect(layer).to_have_attribute("data-pulse", "visible", timeout=2000)
+        page.wait_for_function("window.opening.peak >= 100", timeout=2000)
         expect(layer).to_have_attribute("data-font", "web")
         assert page.evaluate("grids") == 1, "Late load restarted the portrait"
+        if resource == "portrait-grid.js":
+            expect(page.locator(".cipher")).to_have_count(0)
         page.close()
 
 
