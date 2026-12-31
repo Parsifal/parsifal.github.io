@@ -133,31 +133,19 @@ function followMouse() {
   reduced.addEventListener("change", reset);
 }
 
-// The WebPs share a 144 × 96 grid. Read one alpha sample per character, never per frame.
+// The precomputed 144 × 96 grids avoid reading WebP pixels back from a canvas in Safari.
 const dx = 8, dy = 12, hues = 12;
 const code = "const {x,y} = cell; ctx.clearRect(x,y,dx,dy); const age = time - cell.start; ";
 function portraitCells(time) {
-  const sample = document.createElement("canvas");
-  sample.width = image.naturalWidth / dx;
-  sample.height = image.naturalHeight / dy;
-  const ctx = sample.getContext("2d");
-  if (!ctx) return [];
-  const { width, height } = sample;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(image, 0, 0, width, height);
-  let pixels;
-  try {
-    pixels = ctx.getImageData(0, 0, width, height).data;
-  } catch (error) {
-    if (error.name === "SecurityError") return [];
-    throw error;
-  }
+  const grid = dark.matches ? portraitGrids.dark : portraitGrids.light;
+  const width = image.naturalWidth / dx;
+  const height = grid.length;
   const cells = [];
   for (let row = 0; row < height; row++) {
     let end = 0, period, offset;
-    for (let col = 0; col < width; col++) {
-      const alpha = pixels[(row * width + col) * 4 + 3];
-      if (alpha < 10) continue;
+    for (let col = 0; col < grid[row].length; col++) {
+      const power = parseInt(grid[row][col], 16) / 15;
+      if (!power) continue;
       // Short, independent runs keep the silhouette still and avoid a synchronized reset.
       if (col >= end) {
         end = col + 3 + Math.floor(Math.random() * 6);
@@ -166,7 +154,7 @@ function portraitCells(time) {
       }
       const hue = Math.min(1, Math.max(0, (col / width - .12) * 1.05 + row / height * .23));
       cells.push({
-        x: col * dx, y: row * dy, power: Math.min(1, alpha / 65),
+        x: col * dx, y: row * dy, power,
         hue: Math.round(hue * (hues - 1)) * dy, seed: col + 17 * row,
         period, start: time - (offset + (end - col) * 58) % period,
         energy: 0, glow: 0, opacity: 0, glyph: 0,
@@ -176,12 +164,18 @@ function portraitCells(time) {
   return cells;
 }
 
+// Safari can accept draw calls but leave its default canvas backing store blank.
+// Use the same readback-friendly context for the glyph source and visible layer.
+function portraitContext(canvas) {
+  return canvas.getContext("2d", { willReadFrequently: true });
+}
+
 const portraitFont = '800 13.33px "JetBrains Mono", monospace';
 function glyphs(font) {
   const sheet = document.createElement("canvas");
   sheet.width = code.length * dx;
   sheet.height = dy * hues;
-  const ctx = sheet.getContext("2d");
+  const ctx = portraitContext(sheet);
   if (!ctx) return;
   function gradient(left, middle, right) {
     const ink = ctx.createLinearGradient(0, 0, 0, sheet.height);
@@ -222,8 +216,7 @@ function illuminate(cells, from, to) {
 function animatePortrait() {
   const layer = document.createElement("canvas");
   layer.setAttribute("aria-hidden", "true");
-  const ctx = layer.getContext("2d");
-  if (!ctx) return;
+  let ctx;
   layer.hidden = true;
   portrait.append(layer);
 
@@ -295,12 +288,17 @@ function animatePortrait() {
     frame = last = pointer = previous = null;
     const running = visible && !reduced.matches && !document.hidden;
     root.classList.toggle("running", running);
-    layer.hidden = !running || !image.complete || !image.naturalWidth;
+    layer.hidden = !running || !image.complete || !image.naturalWidth || typeof portraitGrids === "undefined";
     if (layer.hidden) return;
     if (source !== image.currentSrc) {
-      source = image.currentSrc;
       layer.width = image.naturalWidth;
       layer.height = image.naturalHeight;
+      ctx = portraitContext(layer);
+      if (!ctx) {
+        layer.hidden = true;
+        return;
+      }
+      source = image.currentSrc;
       cells = portraitCells(time);
       // Canvas snapshots the glyphs. Never bake a still-loading web font into the sheet.
       const loaded = document.fonts.check(portraitFont);
@@ -324,7 +322,12 @@ function animatePortrait() {
   image.addEventListener("load", () => {
     if (frame === null || source !== image.currentSrc) sync();
   });
+  // Only the portrait needs the grid. The text and background can start without it.
+  if (typeof portraitGrids === "undefined") {
+    document.getElementById("portrait-grid").addEventListener("load", sync, { once: true });
+  }
   document.addEventListener("visibilitychange", sync);
+  window.addEventListener("pageshow", event => { if (event.persisted) sync(); });
   reduced.addEventListener("change", sync);
   new IntersectionObserver(entries => {
     visible = entries.at(-1).isIntersecting;
