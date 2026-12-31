@@ -60,7 +60,7 @@ jobs:
 
   safari:
     if: github.event_name == 'pull_request'
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,3 +72,11 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/safari"
           "$RUNNER_TEMP/safari/bin/pip" install selenium==4.34.2 pillow==13.0.0
           "$RUNNER_TEMP/safari/bin/python" -B _scripts/safari.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: safari-preview
+          retention-days: 7
+          path: |
+            cold-*.png
+            warm-*.png

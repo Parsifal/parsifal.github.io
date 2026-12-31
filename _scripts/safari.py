@@ -16,6 +16,8 @@ from check_layout import serve
 PROBE = """
 (() => {
     const draw = CanvasRenderingContext2D.prototype.drawImage;
+    window.idleDraws = 0;
+    window.addEventListener('error', e => {window.drawError = e.message + ' at ' + e.lineno;});
     const opening = new Set();
     window.openingFrames = 0;
     CanvasRenderingContext2D.prototype.drawImage = function(...args) {
@@ -23,7 +25,10 @@ PROBE = """
         if (this.canvas.isConnected && !this.canvas.hidden && document.querySelector("h1 .cipher")) {
             opening.add(document.timeline.currentTime);
             window.openingFrames = opening.size;
-            if (opening.size === 2) CanvasRenderingContext2D.prototype.drawImage = draw;
+            if (opening.size === 2) CanvasRenderingContext2D.prototype.drawImage = function(...args) {
+                ++window.idleDraws;
+                return draw.apply(this, args);
+            };
         }
         return result;
     };
@@ -54,7 +59,7 @@ class MotionTest(SimpleHTTPRequestHandler):
         self.wfile.write(data.encode())
 
 
-def portrait(browser):
+def portrait(browser, name):
     # Compare what Safari actually presents, without calling canvas.getImageData().
     box = browser.execute_script("""
         const canvas = document.querySelector('.portrait canvas');
@@ -63,6 +68,8 @@ def portrait(browser):
                 (r.x + .65*r.width)/innerWidth, (r.y + .65*r.height)/innerHeight];
     """)
     screen = Image.open(BytesIO(browser.get_screenshot_as_png())).convert("RGB")
+    print(name, box, screen.size, screen.getextrema(), browser.execute_script("return [window.idleDraws, window.drawError, document.hidden, performance.now()]"))
+    screen.save(name + ".png")
     region = screen.crop([round(f * n) for f, n in zip(box, screen.size * 2)])
     assert min(region.size) > 50, "Portrait missing"
     return region
@@ -78,9 +85,10 @@ with webdriver.Safari() as browser, serve(".", MotionTest) as url:
         frames = browser.execute_script("return window.openingFrames")
         assert frames == 2, f"{visit}: only {frames} portrait frames during text reveal"
         sleep(1)
-        before = portrait(browser)
+        before = portrait(browser, visit+"-before")
         sleep(.6)
-        diff = ImageChops.difference(before, portrait(browser)).convert("L")
+        diff = ImageChops.difference(before, portrait(browser, visit+"-after")).convert("L")
+        print(diff.getextrema(), diff.getbbox())
         changed = sum(diff.histogram()[30:])
         assert changed > 50, f"{visit}: no visible idle motion ({changed} changed pixels)"
         print("Safari", visit, "PASS", frames, "opening frames,", changed, "changed pixels after reveal")
