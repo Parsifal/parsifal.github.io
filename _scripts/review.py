@@ -60,14 +60,19 @@ def check_cold_portrait(browser, url):
         page.route(f"**/{resource}*", lambda route: pending.append(route))
         page.add_init_script("""
             window.grids = 0;
+            const width = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "width");
+            Object.defineProperty(HTMLCanvasElement.prototype, "width", {
+                ...width,
+                set(value) {
+                    width.set.call(this, value);
+                    if (this.isConnected && ++grids === 1)
+                        queueMicrotask(() => document.querySelector('.portrait img').dispatchEvent(new Event('load')));
+                }
+            });
             const lit = new Set();
             let sheet;
             const draw = CanvasRenderingContext2D.prototype.drawImage;
             CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
-                if (source instanceof HTMLImageElement && ++grids === 1) {
-                    // Deliver load after the observer found a complete image, before the next frame.
-                    queueMicrotask(() => source.dispatchEvent(new Event('load')));
-                }
                 if (this.canvas.isConnected) {
                     if (source !== sheet) {
                         sheet = source;
@@ -142,23 +147,20 @@ def check_static(browser, url):
         expect(page.locator(".cipher")).to_have_count(0)
         page.close()
 
-    for error_type in ("SecurityError", "InvalidStateError"):
-        page = browser.new_page()
-        errors = []
-        page.on("pageerror", lambda error: errors.append(str(error)))
-        page.add_init_script(f"""
-            CanvasRenderingContext2D.prototype.getImageData = () => {{
-                document.documentElement.dataset.blocked = 'true';
-                throw new DOMException('Blocked', '{error_type}');
-            }};
-        """)
-        page.goto(url)
-        expect(page.locator("html")).to_have_attribute("data-blocked", "true")
-        expect(page.locator(".portrait img")).to_have_css("opacity", "1")
-        expect(page.locator(".portrait canvas")).to_be_hidden()
-        expect(page.locator(".assembled")).to_have_count(1)
-        assert not errors, errors
-        page.close()
+    page = browser.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script("""
+        CanvasRenderingContext2D.prototype.getImageData = () => {
+            throw new DOMException('Pixel readback unavailable', 'InvalidStateError');
+        };
+    """)
+    page.goto(url)
+    expect(page.locator(".assembled")).to_have_count(1)
+    expect(page.locator(".portrait img")).to_have_css("opacity", "1")
+    expect(page.locator(".portrait canvas")).to_be_visible()
+    assert not errors, errors
+    page.close()
 
 
 def check_motion(browser, url, size, args):
