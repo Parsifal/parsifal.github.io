@@ -15,15 +15,9 @@ from check_layout import serve
 # Sample inside the page. A WebDriver round trip can outlast the whole reveal.
 PROBE = """
 window.opening = [];
-window.diag = {ticks: 0, visible: 0, text: 0, samples: 0};
-window.addEventListener('error', e => {diag.error = e.message;});
 requestAnimationFrame(function checkOpening() {
     const canvas = document.querySelector('.portrait canvas');
-    diag.ticks++;
-    if (canvas && !canvas.hidden) diag.visible++;
-    if (document.querySelector('h1 .cipher')) diag.text++;
     if (canvas && !canvas.hidden && document.querySelector('h1 .cipher')) {
-        diag.samples++;
         const pixels = canvas.getContext('2d').getImageData(320, 320, 240, 200).data;
         let alpha = 0;
         for (let i = 3; i < pixels.length; i += 4) alpha += pixels[i];
@@ -83,17 +77,12 @@ with webdriver.Safari() as browser, serve(".", MotionTest) as url:
             lambda d: d.execute_script("return document.documentElement.classList.contains('assembled')")
         )
         frames = browser.execute_script("return window.opening")
-        print(visit, frames, browser.execute_script("""
-            const c = document.querySelector('canvas');
-            return [window.diag, c.hidden, c.width, document.documentElement.className, performance.now()];
-        """))
         sleep(1)
         before = portrait(browser, visit + "-before")
         sleep(0.6)
         diff = ImageChops.difference(before, portrait(browser, visit + "-after")).convert("L")
         # In the frozen portrait the faint background shifted luminance by at most 17.
         changed = sum(diff.histogram()[30:])
-        print("changed",changed)
         assert len(frames) == 2, f"{visit}: portrait stayed still during the name reveal ({frames})"
         assert changed > 50, f"{visit}: no visible idle motion ({changed} changed pixels)"
         print("Safari", visit, "PASS", "opening alpha sums", frames, changed, "changed pixels after reveal")

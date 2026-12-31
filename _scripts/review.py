@@ -60,15 +60,13 @@ def check_cold_portrait(browser, url):
         page.route(f"**/{resource}*", lambda route: pending.append(route))
         page.add_init_script("""
             window.grids = 0;
-            const width = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "width");
-            Object.defineProperty(HTMLCanvasElement.prototype, "width", {
-                ...width,
-                set(value) {
-                    width.set.call(this, value);
-                    if (this.isConnected && ++grids === 1)
-                        queueMicrotask(() => document.querySelector('.portrait img').dispatchEvent(new Event('load')));
+            // Deliver the late load notification after the canvas has been sized.
+            new MutationObserver(records => {
+                for (const record of records) {
+                    if (record.target.matches(".portrait canvas") && ++grids === 1)
+                        document.querySelector(".portrait img").dispatchEvent(new Event("load"));
                 }
-            });
+            }).observe(document, {subtree: true, attributes: true, attributeFilter: ["width"]});
             const lit = new Set();
             let sheet;
             const draw = CanvasRenderingContext2D.prototype.drawImage;

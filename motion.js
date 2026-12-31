@@ -164,13 +164,13 @@ function portraitCells(time) {
   return cells;
 }
 
-const portraitFont = '800 13.33px "JetBrains Mono", monospace';
 // Safari can accept draw calls but leave its default canvas backing store blank.
 // Use the same readback-friendly context for the glyph source and visible layer.
 function portraitContext(canvas) {
   return canvas.getContext("2d", { willReadFrequently: true });
 }
 
+const portraitFont = '800 13.33px "JetBrains Mono", monospace';
 function glyphs(font) {
   const sheet = document.createElement("canvas");
   sheet.width = code.length * dx;
@@ -292,7 +292,6 @@ function animatePortrait() {
     layer.hidden = !running || !image.complete || !image.naturalWidth;
     if (layer.hidden) return;
     if (source !== image.currentSrc) {
-      source = image.currentSrc;
       layer.width = image.naturalWidth;
       layer.height = image.naturalHeight;
       ctx = portraitContext(layer);
@@ -300,6 +299,7 @@ function animatePortrait() {
         layer.hidden = true;
         return;
       }
+      source = image.currentSrc;
       cells = portraitCells(time);
       // Canvas snapshots the glyphs. Never bake a still-loading web font into the sheet.
       const loaded = document.fonts.check(portraitFont);
