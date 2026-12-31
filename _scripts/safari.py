@@ -11,9 +11,11 @@ from check_layout import serve
 
 # Sample the glasses inside the page so a slow WebDriver round trip can't miss the opening.
 PROBE = """
-window.framesSeen = {opening: [], idle: []};
+window.framesSeen = {opening: [], idle: [], count: 0};
+const probeStart = performance.now();
 requestAnimationFrame(function probe(now) {
     const canvas = document.querySelector('.portrait canvas');
+    framesSeen.count++;
     const done = document.documentElement.classList.contains('assembled');
     const samples = done ? framesSeen.idle : framesSeen.opening;
     if (samples.length < 2 && canvas && !canvas.hidden && canvas.offsetWidth) {
@@ -22,7 +24,7 @@ requestAnimationFrame(function probe(now) {
         for (let i = 3; i < pixels.length; i += 4) sum += pixels[i];
         if (sum && sum !== samples[0]) samples.push(sum);
     }
-    if (framesSeen.idle.length < 2 && now < 6000) requestAnimationFrame(probe);
+    if (framesSeen.idle.length < 2 && now - probeStart < 6000) requestAnimationFrame(probe);
 });
 """
 
@@ -43,7 +45,13 @@ class MotionTest(SimpleHTTPRequestHandler):
             else:
                 data = data.replace("prefers-reduced-motion: no-preference", "prefers-reduced-motion: reduce")
         if path == "/motion.js":
-            data += "\n" + PROBE
+            data = """window.eventsSeen = [];
+            window.addEventListener("error", e => eventsSeen.push([e.message,e.lineno]));
+            window.addEventListener("unhandledrejection", e => eventsSeen.push(String(e.reason)));
+            """ + data + "\n" + PROBE
+            data = data.replace("cells = portraitCells(time);", "cells = portraitCells(time); eventsSeen.push(['grid',cells.length]);")
+            data = data.replace("decoding = null;", "eventsSeen.push(['decode',image.complete,image.naturalWidth,image.currentSrc]); decoding = null;")
+            data = data.replace("const running = visible", "eventsSeen.push(['sync',visible,reduced.matches,document.hidden,decodedSource]); const running = visible")
         self.send_response(200)
         self.send_header("Content-Type", self.guess_type(path))
         self.end_headers()
@@ -56,7 +64,15 @@ with webdriver.Safari() as browser, serve(".", MotionTest) as url:
     print("Safari", browser.capabilities["browserVersion"], "runner reduced motion", MotionTest.reduced)
     for visit in ("cold", "warm"):
         browser.get(url)
-        WebDriverWait(browser, 8).until(lambda d: d.execute_script("return window.framesSeen?.idle.length === 2"))
+        try:
+            WebDriverWait(browser, 8).until(lambda d: d.execute_script("return window.framesSeen?.idle.length === 2"))
+        finally:
+            print(browser.execute_script("""
+                const c = document.querySelector('.portrait canvas');
+                return [window.framesSeen, window.eventsSeen, document.documentElement.className,
+                    c?.hidden, c?.width, c?.offsetWidth, matchMedia('print').matches,
+                    matchMedia('(forced-colors: active)').matches, matchMedia('(prefers-reduced-motion: reduce)').matches];
+            """))
         frames = browser.execute_script("return window.framesSeen")
         assert len(frames["opening"]) == 2, frames
         print("Safari", visit, "PASS", frames)
