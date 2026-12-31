@@ -22,7 +22,7 @@ PROBE = """
     window.openingFrames = 0;
     CanvasRenderingContext2D.prototype.drawImage = function(...args) {
         const result = draw.apply(this, args);
-        if (this.canvas.isConnected && !this.canvas.hidden && document.querySelector("h1 .cipher")) {
+        if (this.canvas.isConnected && !this.canvas.hidden && !opening.has(document.timeline.currentTime) && document.querySelector("h1 .cipher")) {
             opening.add(document.timeline.currentTime);
             window.openingFrames = opening.size;
             if (opening.size === 2) CanvasRenderingContext2D.prototype.drawImage = function(...args) {
@@ -84,29 +84,6 @@ with webdriver.Safari() as browser, serve(".", MotionTest) as url:
         WebDriverWait(browser, 8).until(lambda d: d.execute_script("return document.documentElement.classList.contains('assembled')"))
         frames = browser.execute_script("return window.openingFrames")
         assert frames == 2, f"{visit}: only {frames} portrait frames during text reveal"
-        browser.execute_script("""
-            const layer = document.querySelector('.portrait canvas');
-            const ctx = layer.getContext("2d");
-            ctx.globalAlpha=1;
-            ctx.fillStyle = "#ff0000";
-            ctx.fillRect(0,0,120,120);
-            for(let i=0;i<6;i++){
-                const c = document.createElement("canvas");
-                c.width = c.height = i<3?96:1152;
-                c.style.cssText='position:fixed;bottom:0;left:'+(i*90)+'px;width:80px;height:80px;background:#888;z-index:9999;';
-                document.body.append(c);
-                const x = c.getContext("2d", [{},{willReadFrequently:true},{alpha:false}][i%3]);
-                x.fillStyle="#00ff00";
-                x.fillRect(0,0,c.width,c.height);
-                x.drawImage(document.querySelector(".portrait img"),0,0,c.width,c.height);
-                const temp=document.createElement('canvas');
-                const t=temp.getContext('2d');
-                t.fillStyle='blue';
-                t.fillRect(0,0,300,150);
-                x.drawImage(temp,0,0,c.width/2,c.height/2);
-                try {x.getImageData(0,0,1,1);} catch(e){c.style.border="4px solid red"}
-            }
-        """)
         sleep(1)
         before = portrait(browser, visit+"-before")
         sleep(.6)
