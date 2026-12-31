@@ -12,27 +12,20 @@ from selenium.webdriver.support.ui import WebDriverWait
 from check_layout import serve
 
 
-# Record actual paints during the text reveal, even if WebDriver returns after it.
+# Sample inside the page. A WebDriver round trip can outlast the whole reveal.
 PROBE = """
-(() => {
-    const draw = CanvasRenderingContext2D.prototype.drawImage;
-    window.idleDraws = 0;
-    window.addEventListener('error', e => {window.drawError = e.message + ' at ' + e.lineno;});
-    const opening = new Set();
-    window.openingFrames = 0;
-    CanvasRenderingContext2D.prototype.drawImage = function(...args) {
-        const result = draw.apply(this, args);
-        if (this.canvas.isConnected && !this.canvas.hidden && !opening.has(document.timeline.currentTime) && document.querySelector("h1 .cipher")) {
-            opening.add(document.timeline.currentTime);
-            window.openingFrames = opening.size;
-            if (opening.size === 2) CanvasRenderingContext2D.prototype.drawImage = function(...args) {
-                ++window.idleDraws;
-                return draw.apply(this, args);
-            };
-        }
-        return result;
-    };
-})();
+window.opening = [];
+requestAnimationFrame(function checkOpening() {
+    const canvas = document.querySelector('.portrait canvas');
+    if (canvas && !canvas.hidden && document.querySelector('h1 .cipher')) {
+        const pixels = canvas.getContext('2d').getImageData(320, 320, 240, 200).data;
+        let alpha = 0;
+        for (let i = 3; i < pixels.length; i += 4) alpha += pixels[i];
+        if (alpha && alpha !== opening[0]) opening.push(alpha);
+    }
+    if (opening.length < 2 && !document.documentElement.classList.contains('assembled'))
+        requestAnimationFrame(checkOpening);
+});
 """
 
 
@@ -52,7 +45,7 @@ class MotionTest(SimpleHTTPRequestHandler):
             else:
                 data = data.replace("prefers-reduced-motion: no-preference", "prefers-reduced-motion: reduce")
         if path == "/motion.js":
-            data = PROBE + data
+            data += "\n" + PROBE
         self.send_response(200)
         self.send_header("Content-Type", self.guess_type(path))
         self.end_headers()
@@ -60,7 +53,7 @@ class MotionTest(SimpleHTTPRequestHandler):
 
 
 def portrait(browser, name):
-    # Compare what Safari actually presents, without calling canvas.getImageData().
+    # Crop to the face so the blinking text cursor cannot influence the result.
     box = browser.execute_script("""
         const canvas = document.querySelector('.portrait canvas');
         const r = canvas.getBoundingClientRect();
@@ -68,7 +61,6 @@ def portrait(browser, name):
                 (r.x + .65*r.width)/innerWidth, (r.y + .65*r.height)/innerHeight];
     """)
     screen = Image.open(BytesIO(browser.get_screenshot_as_png())).convert("RGB")
-    print(name, box, screen.size, screen.getextrema(), browser.execute_script("return [window.idleDraws, window.drawError, document.hidden, performance.now()]"))
     screen.save(name + ".png")
     region = screen.crop([round(f * n) for f, n in zip(box, screen.size * 2)])
     assert min(region.size) > 50, "Portrait missing"
@@ -81,14 +73,16 @@ with webdriver.Safari() as browser, serve(".", MotionTest) as url:
     print("Safari", browser.capabilities["browserVersion"], "runner reduced motion", MotionTest.reduced)
     for visit in ("cold", "warm"):
         browser.get(url)
-        WebDriverWait(browser, 8).until(lambda d: d.execute_script("return document.documentElement.classList.contains('assembled')"))
-        frames = browser.execute_script("return window.openingFrames")
-        assert frames == 2, f"{visit}: only {frames} portrait frames during text reveal"
+        WebDriverWait(browser, 8).until(
+            lambda d: d.execute_script("return document.documentElement.classList.contains('assembled')")
+        )
+        frames = browser.execute_script("return window.opening")
+        assert len(frames) == 2, f"{visit}: portrait stayed still during the name reveal ({frames})"
         sleep(1)
-        before = portrait(browser, visit+"-before")
-        sleep(.6)
-        diff = ImageChops.difference(before, portrait(browser, visit+"-after")).convert("L")
-        print(diff.getextrema(), diff.getbbox())
+        before = portrait(browser, visit + "-before")
+        sleep(0.6)
+        diff = ImageChops.difference(before, portrait(browser, visit + "-after")).convert("L")
+        # In the frozen portrait the faint background shifted luminance by at most 17.
         changed = sum(diff.histogram()[30:])
         assert changed > 50, f"{visit}: no visible idle motion ({changed} changed pixels)"
-        print("Safari", visit, "PASS", frames, "opening frames,", changed, "changed pixels after reveal")
+        print("Safari", visit, "PASS", "opening alpha sums", frames, changed, "changed pixels after reveal")

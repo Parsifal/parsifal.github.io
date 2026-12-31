@@ -46,4 +46,10 @@ Use `make layout PREVIEW_DIR=previews` for screenshots. The PR workflow checks l
 loading and text animation, continuous portrait updates, pointer reversals, keyboard downloads, rotation
 and the static fallback. It keeps before and after screenshots and a PDF proof for seven days.
 
+On macOS, SafariDriver checks a fresh visit and a repeat visit. It compares two portrait frames
+during the name reveal, then compares screenshots of the face after the text settles. On a Mac
+with Reduce Motion enabled, only the local test responses invert that media feature. The public
+site always follows the visitor’s preference. To run the check locally, enable Safari remote
+automation and use `python3 -B _scripts/safari.py` with Selenium and Pillow installed.
+
 [MIT](LICENSE) · [JetBrains Mono license](assets/OFL.txt) · [DM Sans license](assets/OFL-dm-sans.txt)

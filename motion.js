@@ -331,7 +331,7 @@ function animatePortrait() {
     if (frame === null || source !== image.currentSrc) sync();
   });
   document.addEventListener("visibilitychange", sync);
-  window.addEventListener("pageshow", sync);
+  window.addEventListener("pageshow", event => { if (event.persisted) sync(); });
   reduced.addEventListener("change", sync);
   new IntersectionObserver(entries => {
     visible = entries.at(-1).isIntersecting;

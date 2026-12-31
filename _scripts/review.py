@@ -142,21 +142,23 @@ def check_static(browser, url):
         expect(page.locator(".cipher")).to_have_count(0)
         page.close()
 
-    page = browser.new_page()
-    errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
-    page.add_init_script("""
-        CanvasRenderingContext2D.prototype.getImageData = () => {
-            document.documentElement.dataset.blocked = 'true';
-            throw new DOMException('Blocked', 'SecurityError');
-        };
-    """)
-    page.goto(url)
-    expect(page.locator("html")).to_have_attribute("data-blocked", "true")
-    expect(page.locator(".portrait img")).to_have_css("opacity", "1")
-    expect(page.locator(".portrait canvas")).to_be_hidden()
-    assert not errors, errors
-    page.close()
+    for error_type in ("SecurityError", "InvalidStateError"):
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script(f"""
+            CanvasRenderingContext2D.prototype.getImageData = () => {{
+                document.documentElement.dataset.blocked = 'true';
+                throw new DOMException('Blocked', '{error_type}');
+            }};
+        """)
+        page.goto(url)
+        expect(page.locator("html")).to_have_attribute("data-blocked", "true")
+        expect(page.locator(".portrait img")).to_have_css("opacity", "1")
+        expect(page.locator(".portrait canvas")).to_be_hidden()
+        expect(page.locator(".assembled")).to_have_count(1)
+        assert not errors, errors
+        page.close()
 
 
 def check_motion(browser, url, size, args):
