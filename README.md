@@ -7,8 +7,9 @@ show the short introduction and portrait. [Print styles](profile.css) include th
 employment, education and availability. Edit the shared name, role and contacts in one place.
 
 The browser chooses one code portrait for the system theme. The two WebPs have the same
-144 × 96 character grid with 8 × 12 px cells. [Motion](motion.js) reads the grid once per image
-and animates independent groups of characters above it. Moving the mouse leaves a short,
+144 × 96 character grid with 8 × 12 px cells. [Motion](motion.js) uses precomputed cell
+intensities from [both portraits](assets/portrait-grid.js) so Safari never has to read pixels
+back from a canvas. Each group of characters animates independently. Moving the mouse leaves a short,
 fading trail of code. The [background code](assets/code.svg) drifts and follows the mouse
 across the page. The gradient dot becomes a blinking cursor after the opening.
 
@@ -32,6 +33,8 @@ Use Python 3.10+ and Make. Printing and layout checks use Chrome or Chromium (`C
 PDF checks need `pdfinfo`, `pdftotext` and `pdftohtml` from Poppler.
 
 - `make serve` previews the site at [localhost](http://127.0.0.1:8000/).
+- After replacing either portrait, run `python3 -B _scripts/portrait_grid.py` with Pillow installed.
+  Each hex digit stores one cell's intensity. Trailing transparent cells are omitted.
 - `make assets` refreshes versioned asset URLs.
 - `make pdf` validates and updates the résumé. Commit the PDF and HTML together after changing printable text or print styles.
 - `make check` validates contacts, skills, assets, links and sitemap.
@@ -44,6 +47,8 @@ changes, the PR preview compares the PDFs linked by both revisions, even across 
 If a failed HTML update also prevents restoring the previous CV, `make pdf` reports the path to its backup.
 Use `make layout PREVIEW_DIR=previews` for screenshots. The PR workflow checks layout stability during
 loading and text animation, continuous portrait updates, pointer reversals, keyboard downloads, rotation
-and the static fallback. It keeps before and after screenshots and a PDF proof for seven days.
+and the static fallback. On macOS, SafariDriver verifies that the portrait draws during the name
+reveal and compares screenshots of the face after it finishes. On runners with reduced motion
+enabled, the test server inverts that preference for the test page only. The workflow keeps before and after screenshots and a PDF proof for seven days.
 
 [MIT](LICENSE) · [JetBrains Mono license](assets/OFL.txt) · [DM Sans license](assets/OFL-dm-sans.txt)

@@ -60,14 +60,19 @@ def check_cold_portrait(browser, url):
         page.route(f"**/{resource}*", lambda route: pending.append(route))
         page.add_init_script("""
             window.grids = 0;
+            const width = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "width");
+            Object.defineProperty(HTMLCanvasElement.prototype, "width", {
+                ...width,
+                set(value) {
+                    width.set.call(this, value);
+                    if (this.isConnected && ++grids === 1)
+                        queueMicrotask(() => document.querySelector('.portrait img').dispatchEvent(new Event('load')));
+                }
+            });
             const lit = new Set();
             let sheet;
             const draw = CanvasRenderingContext2D.prototype.drawImage;
             CanvasRenderingContext2D.prototype.drawImage = function(source, ...args) {
-                if (source instanceof HTMLImageElement && ++grids === 1) {
-                    // Deliver load after the observer found a complete image, before the next frame.
-                    queueMicrotask(() => source.dispatchEvent(new Event('load')));
-                }
                 if (this.canvas.isConnected) {
                     if (source !== sheet) {
                         sheet = source;
@@ -127,23 +132,6 @@ def check_late_script(browser, url):
     page.close()
 
 
-def check_empty_first_frame(browser, url):
-    """A WebP can have dimensions before its first canvas copy has pixels."""
-    page = browser.new_page()
-    page.add_init_script("""
-        const read = CanvasRenderingContext2D.prototype.getImageData;
-        window.samples = 0;
-        CanvasRenderingContext2D.prototype.getImageData = function(...args) {
-            if (++samples === 1) return this.createImageData(args[2], args[3]);
-            return read.apply(this, args);
-        };
-    """)
-    page.goto(url)
-    expect(page.locator(".portrait canvas")).to_be_visible()
-    assert page.evaluate("samples") == 2
-    page.close()
-
-
 def check_static(browser, url):
     for enabled in (False, True):
         page = browser.new_page(viewport=dict(width=844, height=390), java_script_enabled=enabled, color_scheme="light")
@@ -164,14 +152,13 @@ def check_static(browser, url):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.add_init_script("""
         CanvasRenderingContext2D.prototype.getImageData = () => {
-            document.documentElement.dataset.blocked = 'true';
-            throw new DOMException('Blocked', 'SecurityError');
+            throw new DOMException('Pixel readback unavailable', 'InvalidStateError');
         };
     """)
     page.goto(url)
-    expect(page.locator("html")).to_have_attribute("data-blocked", "true")
+    expect(page.locator(".assembled")).to_have_count(1)
     expect(page.locator(".portrait img")).to_have_css("opacity", "1")
-    expect(page.locator(".portrait canvas")).to_be_hidden()
+    expect(page.locator(".portrait canvas")).to_be_visible()
     assert not errors, errors
     page.close()
 
@@ -328,7 +315,6 @@ if __name__ == "__main__":
         browser = engine.launch(executable_path=binary or engine.executable_path)
         check_static(browser, url)
         check_cold_portrait(browser, url)
-        check_empty_first_frame(browser, url)
         check_late_script(browser, url)
         for width, height in [(390, 844), (1440, 900)]:
             size = dict(width=width, height=height)
