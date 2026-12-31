@@ -88,14 +88,14 @@ def check_cold_portrait(browser, url):
             expect(page.locator(".assembled")).to_have_count(1)
             expect(layer).to_be_hidden()
         else:
-            page.wait_for_function("window.opening.peak >= 100", timeout=2000)
+            expect(layer).to_have_attribute("data-pulse", "visible", timeout=2000)
             expect(layer).to_have_attribute("data-font", "system")
         assert pending
         for route in pending:
             route.continue_()
         page.wait_for_load_state("load")
         expect(layer).to_be_visible()
-        page.wait_for_function("window.opening.peak >= 100", timeout=2000)
+        expect(layer).to_have_attribute("data-pulse", "visible", timeout=2000)
         expect(layer).to_have_attribute("data-font", "web")
         assert page.evaluate("grids") == 1, "Late load restarted the portrait"
         if resource == "portrait-grid.js":
