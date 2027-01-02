@@ -27,6 +27,9 @@ def check_first_paint(browser, url, size, output):
     page.wait_for_timeout(400)
     assert scripts and fonts
     before = page.evaluate(BOUNDS)
+    if size["width"] == 390:
+        assert page.evaluate("""() => document.querySelector(".profiles").getBoundingClientRect().top <
+            document.querySelector(".email").getBoundingClientRect().bottom"""), "Fallback fonts wrap contacts"
     # The very first screen must already show symbols before the deferred JS arrives.
     name = page.locator("h1 > span").first
     expect(name).to_have_css("color", "rgba(0, 0, 0, 0)")

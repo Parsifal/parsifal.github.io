@@ -299,12 +299,15 @@ address::before {
   .location { grid-area: 4 / 1; justify-self: start; padding-bottom: 1.2rem; }
   .profiles svg { width: 20px; height: 20px; }
 }
+/* Leave room for wider system fonts before DM Sans is available. */
+@media (max-width: 25rem) {
+  .email { padding-inline: .6rem; font-size: .85rem; }
+}
 @media (max-width: 24rem) {
   body { width: calc(100% - 2rem); }
   header { gap: .3rem; padding-top: .65rem; }
   .brand { font-size: .81rem; }
   .download { font-size: .76rem; padding-inline: .75rem; }
-  .email { padding-inline: .6rem; font-size: .85rem; }
   .pitch { font-size: 1rem; margin-top: .6rem; }
   address { margin-top: 1rem; padding-block: .8rem; }
   .location { padding-bottom: .85rem; }
