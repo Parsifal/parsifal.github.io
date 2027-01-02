@@ -147,7 +147,10 @@ function workerModel(module, samples) {
 }
 
 function newCanvas() {
-  const next = canvas.cloneNode(false);
+  // Cloning a canvas can copy a backing store. Switch context types on a fresh element.
+  const next = document.createElement('canvas');
+  next.id = canvas.id;
+  next.setAttribute('aria-label', canvas.getAttribute('aria-label'));
   canvas.replaceWith(next);
   canvas = next;
   rect = null;

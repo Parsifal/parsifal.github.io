@@ -104,11 +104,29 @@ with webdriver.Safari() as browser, serve(".", MotionTest) as url:
         print("Safari", visit, "PASS", opening, changed, "changed pixels after reveal")
         if visit == "warm":
             probe = Path(__file__).with_name("flight_probe.js").read_text()
+            browser.execute_script("""
+                window.flightErrors = [];
+                for (const level of ['error', 'warn']) {
+                    const log = console[level];
+                    console[level] = (...args) => {
+                        window.flightErrors.push(args.map(e => String(e) + ' ' + (e?.stack || '')).join(' '));
+                        log.apply(console, args);
+                    };
+                }
+                window.addEventListener('error', e => window.flightErrors.push(e.message));
+            """)
             browser.find_element("id", "enter").click()
             wait = WebDriverWait(browser, 30)
-            wait.until(lambda d: d.execute_script(
-                "return +document.querySelector('#world').style.getPropertyValue('--hud') === 1"
-            ))
+            try:
+                wait.until(lambda d: d.execute_script(
+                    "return +document.querySelector('#world').style.getPropertyValue('--hud') === 1"
+                ))
+            except Exception:
+                browser.save_screenshot("warm-flight-error.png")
+                print("Safari flight did not start", browser.execute_script(
+                    "return [document.querySelector('#world').open,document.querySelector('#enter').innerText,flightErrors]"
+                ))
+                raise
             report = browser.execute_script(f"return ({probe})();")
             renderer = browser.execute_async_script("""
                 const done = arguments[0];

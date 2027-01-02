@@ -2,10 +2,7 @@
 // Render a sparser subset with the same coordinates and glyph atlas.
 
 export function software(canvas, model, font, touch) {
-  const ctx = canvas.getContext('2d', {
-    alpha: false,
-    willReadFrequently: true
-  });
+  let ctx;
   const {
     sin,
     cos,
@@ -41,6 +38,9 @@ export function software(canvas, model, font, touch) {
   let sky;
   return {
     resize(w, h) {
+      // As with the portrait layer, size the canvas before requesting a context on WebKit.
+      ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) throw Error('Canvas 2D unavailable');
       sky = ctx.createRadialGradient(w * .5, h * .47, 0, w * .5, h * .47, hypot(w, h) * .65);
       sky.addColorStop(0, '#191739');
       sky.addColorStop(.5, '#080922');
