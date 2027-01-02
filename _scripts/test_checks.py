@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 
 from check_layout import Handler, wait_for_result
 from check_pdf import check_link_labels, check_print_update, typography, check_text, read_pdf, save_pdf
-from check_site import PAGE, Portfolio, local_path, versioned_css
+from check_site import ORIGIN, PAGE, Portfolio, local_path, versioned_css
 
 
 class Checks(unittest.TestCase):
@@ -65,6 +65,14 @@ class Checks(unittest.TestCase):
         self.assertIn('src="assets/mark.svg?v=', updated)
         self.assertIn('<p>"motion.js"</p>', updated)
         self.assertIn('alt="assets/mark.svg"', updated)
+        self.assertEqual(Portfolio(updated).versioned_html(), updated)
+
+    def test_sharing_card_keeps_absolute_url(self):
+        url = ORIGIN + "assets/card.jpg?v="
+        html = f'<meta property="og:image" content="{url}old">'
+        updated = Portfolio(html).versioned_html()
+        self.assertIn(url, updated)
+        self.assertNotIn("?v=old", updated)
         self.assertEqual(Portfolio(updated).versioned_html(), updated)
 
     def test_portrait_and_font_versions(self):
