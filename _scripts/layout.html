@@ -82,7 +82,7 @@
     check(frame.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches === reduced,
       "Unexpected motion preference");
     if (reduced || frame.hasAttribute("sandbox")) {
-      check(!find(".cipher, canvas:not([hidden])"), "Motion should be disabled");
+      check(!find(".decoding, canvas:not([hidden])"), "Motion should be disabled");
     }
 
     if (width === 320 || width === 609) {

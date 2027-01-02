@@ -11,12 +11,13 @@ The browser chooses one code portrait for the system theme. The two WebPs have t
 intensities from [both portraits](assets/portrait-grid.js) so Safari never has to read pixels
 back from a canvas. The grid loads independently so a late response cannot delay the
 text reveal or the background. Each group of characters animates independently. Moving the mouse leaves a short,
-fading trail of code. The [background code](assets/code.svg) drifts and follows the mouse
+fading trail of code. A tap lights one spot. Idle updates slow after the opening.
+The [background code](assets/code.svg) drifts and follows the mouse
 across the page. The gradient dot becomes a blinking cursor after the opening.
 
-Real text stays in the HTML throughout. The first frame uses the short code strings in
-`data-type`. JavaScript measures the rendered letters and clears temporary highlights
-in a wave from the portrait. CSS restores the text if the script fails to load.
+Only the name decodes, from left to right. Each word has one fixed-width overlay
+from `data-type`. The actual heading stays in the HTML and sets the layout throughout.
+CSS restores it if the script fails. Links and other text are readable from first paint.
 Keyboard focus, a click or a width change finishes the opening immediately.
 
 Motion stops off screen and in hidden tabs. Reduced motion and forced colors keep the page still.
@@ -31,7 +32,7 @@ Extend this set if future copy uses other characters.
 ## Development
 
 Use Python 3.10+ and Make. Printing and layout checks use Chrome or Chromium (`CHROME=/path/to/chrome`).
-PDF checks need `pdfinfo`, `pdftotext` and `pdftohtml` from Poppler.
+PDF checks need `pdfinfo`, `pdftotext`, `pdftohtml` and `pdftoppm` from Poppler.
 
 - `make serve` previews the site at [localhost](http://127.0.0.1:8000/).
 - After replacing either portrait, run `python3 -B _scripts/portrait_grid.py` with Pillow installed.
@@ -43,8 +44,11 @@ PDF checks need `pdfinfo`, `pdftotext` and `pdftohtml` from Poppler.
 - `python3 -B _scripts/test_checks.py` runs the regression tests.
 
 For a separate proof, run `make pdf PDF=proof.pdf` and compare it with `python3 -B _scripts/check_pdf.py proof.pdf`.
-The comparison checks the text and the address under each clickable contact label. When `profile.css`
-changes, the PR preview compares the PDFs linked by both revisions, even across a rename.
+The comparison checks words, contact labels and destinations, font families, sizes, colors
+and vertical positions. It ignores PDF metadata, font subset prefixes and text run boundaries.
+When `profile.css` changes, the PR also compares the download with a fresh Chrome print
+at 96 dpi. A comment-only edit can pass without replacing the résumé. A visual change
+requires a matching download.
 If a failed HTML update also prevents restoring the previous CV, `make pdf` reports the path to its backup.
 Use `make layout PREVIEW_DIR=previews` for screenshots. The PR workflow checks layout stability during
 loading and text animation, continuous portrait updates, pointer reversals, keyboard downloads, rotation

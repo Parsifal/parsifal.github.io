@@ -5,10 +5,11 @@ from pathlib import Path
 from queue import Empty
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
+from xml.etree import ElementTree
 
 from check_layout import Handler, wait_for_result
-from check_pdf import check_link_labels, check_print_update, check_text, read_pdf, save_pdf
-from check_site import PAGE, Portfolio, versioned_css
+from check_pdf import check_link_labels, check_print_update, typography, check_text, read_pdf, save_pdf
+from check_site import PAGE, Portfolio, local_path, versioned_css
 
 
 class Checks(unittest.TestCase):
@@ -45,7 +46,7 @@ class Checks(unittest.TestCase):
             Portfolio('<body><a href="mailto:hi@parsifal.dev/">hi@parsifal.dev</a></body>')
 
     def test_duplicate_after_skill_note(self):
-        html = PAGE.read_text(encoding="utf-8").replace("Fastify", "Fastify (Node.js, backend), Fastify")
+        html = PAGE.read_text(encoding="utf-8").replace("<dd>", "<dd>Example (a, b), Example, ", 1)
         with self.assertRaisesRegex(SystemExit, "Duplicate skill"):
             Portfolio(html).check()
 
@@ -85,7 +86,7 @@ class Checks(unittest.TestCase):
         </section></body>""")
         for text in ["First 2024 Second 2025 English B2 Indonesian A1",
                      "First 2025 Second 2024 English A1 Indonesian B2"]:
-            with self.subTest(text=text), patch("check_pdf.read_pdf", return_value=text.split()):
+            with self.subTest(text=text), patch("check_pdf.read_pdf", return_value=(text.split(), [])):
                 with self.assertRaisesRegex(SystemExit, "Section text"):
                     check_text(page, "stale.pdf")
 
@@ -95,30 +96,42 @@ class Checks(unittest.TestCase):
           <text><a href="https://www.linkedin.com/in/parsifal-dev"><b>linkedin.com/in/parsifal-dev</b></a></text>
           <text><a href="https://github.com/Parsifal">github.com/Parsifal</a></text>
         </page></pdf2xml>"""
-        check_link_labels(xml, contacts, "reordered.pdf")
+        check_link_labels(ElementTree.fromstring(xml), contacts, "reordered.pdf")
         swapped = xml.replace(contacts[0], "TEMP").replace(contacts[1], contacts[0]).replace("TEMP", contacts[1])
         with self.assertRaisesRegex(SystemExit, "Incorrect contact labels"):
-            check_link_labels(swapped, contacts, "swapped.pdf")
+            check_link_labels(ElementTree.fromstring(swapped), contacts, "swapped.pdf")
 
-    def test_print_style_change_requires_new_download(self):
-        page = Portfolio(PAGE.read_text(encoding="utf-8"))
-        page.check()
-        with TemporaryDirectory() as directory:
+    def test_print_typography(self):
+        xml = """<page><fontspec id="0" family="AAAA+Mono" size="14" color="#6034df"/>
+            <text top="51" font="0">CV</text></page>"""
+        def styles(source):
+            return typography(ElementTree.fromstring(source))
+        split = xml.replace("CV", 'C</text><text top="51" font="0">V')
+        self.assertEqual(styles(xml), styles(split.replace("AAAA", "BBBB")))
+        self.assertNotEqual(styles(xml), styles(xml.replace("#6034df", "#7044cf")))
+        self.assertNotEqual(styles(xml), styles(xml.replace("51", "52")))
+
+    def test_print_style_edit_checks_fresh_render(self):
+        with TemporaryDirectory() as directory, patch("check_pdf.print_pdf") as render:
             before = Path(directory)
             css = before / "profile.css"
-            for path in (page.download, Path("archive/previous.pdf")):
-                previous = before / path
-                previous.parent.mkdir(parents=True, exist_ok=True)
-                previous.write_bytes(page.download.read_bytes())
-                (before / PAGE).write_text(page.html.replace(page.download_url, f"{path.as_posix()}?v=old"),
-                                           encoding="utf-8")
-                css.write_bytes(Path("profile.css").read_bytes())
-                check_print_update(before)
-                css.write_text("h1 { color: red }")
-                with self.assertRaisesRegex(SystemExit, "Print styles changed"):
-                    check_print_update(before)
-                previous.write_bytes(b"previous")
-                check_print_update(before)
+            css.write_bytes(Path("profile.css").read_bytes())
+            check_print_update(before, "chrome")
+            render.assert_not_called()
+            css.write_text("/* different source, possibly the same layout */")
+            with patch("check_pdf.raster", side_effect=[b"same", b"same", b"new", b"old"]):
+                check_print_update(before, "chrome")
+                with self.assertRaisesRegex(SystemExit, "Print styles differ"):
+                    check_print_update(before, "chrome")
+            self.assertEqual(render.call_count, 2)
+
+    def test_asset_stays_in_project(self):
+        self.assertEqual(local_path("assets/mark.svg?v=1"), Path("assets/mark.svg"))
+        with TemporaryDirectory(dir=".") as directory:
+            link = Path(directory) / "linked"
+            link.symlink_to(Path.cwd().parent, target_is_directory=True)
+            with self.assertRaisesRegex(SystemExit, "outside project"):
+                local_path(str(link.absolute().relative_to(Path.cwd())))
 
     def test_html_replace_failure_rolls_back_download(self):
         page = Portfolio(PAGE.read_text(encoding="utf-8"))
