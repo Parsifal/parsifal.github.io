@@ -7,6 +7,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from check_layout import serve
+from check_pdf import check_print_update
 
 
 BOUNDS = """() => [...document.querySelectorAll('header, .download, .portrait img, h1, .role, .pitch, address')]
@@ -42,10 +43,18 @@ def check_first_paint(browser, url, size, output):
         page.screenshot(path=output / f"first-paint-{size['width']}.png")
     # Endpoints alone miss a line that jumps when only one label finishes.
     page.evaluate("""() => {
-        const labels = [...document.querySelectorAll('[data-type], picture, address')];
+        const labels = [...document.querySelectorAll('h1 span, .role, .pitch, picture, address')];
+        for (const word of document.querySelectorAll('h1 span')) {
+            for (let i = 0; i < word.textContent.length; i++) {
+                const range = new Range();
+                range.setStart(word.firstChild, i);
+                range.setEnd(word.firstChild, i + 1);
+                labels.push(range);
+            }
+        }
         const positions = () => labels.flatMap(el => {
             const r = el.getBoundingClientRect();
-            return [r.top, r.bottom];
+            return [r.left, r.top, r.right, r.bottom];
         });
         const start = positions();
         window.maxShift = 0;
@@ -59,12 +68,12 @@ def check_first_paint(browser, url, size, output):
         route.continue_()
     page.wait_for_load_state("load")
     page.evaluate("document.fonts.ready")
-    expect(page.locator("h1 .cipher").first).to_be_attached()
+    expect(page.locator(".decoding").first).to_be_attached()
     expect(page.locator(".assembled")).to_have_count(1)
-    expect(page.locator(".cipher")).to_have_count(0)
+    expect(page.locator(".decoding")).to_have_count(0)
     expect(name).to_have_css("color", "rgb(20, 19, 33)")
     shift = page.evaluate("window.maxShift")
-    assert shift < 0.5, f"Transient vertical shift of {shift}px at {size}"
+    assert shift < 0.5, f"Transient shift of {shift}px at {size}"
     assert page.evaluate(BOUNDS) == before, f"Late resources moved content at {size}"
     expect(image).to_have_css("opacity", "1")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -103,7 +112,7 @@ def check_cold_portrait(browser, url):
         layer = page.locator(".portrait canvas")
         if resource != "mono-screen.woff2":
             # The name must actually decode before we release the missing asset.
-            expect(page.locator("h1 .cipher").first).to_be_attached()
+            expect(page.locator(".decoding").first).to_be_attached()
             expect(page.locator(".assembled")).to_have_count(1)
             expect(layer).to_be_hidden()
         else:
@@ -118,7 +127,7 @@ def check_cold_portrait(browser, url):
         expect(layer).to_have_attribute("data-font", "web")
         assert page.evaluate("grids") == 1, "Late load restarted the portrait"
         if resource == "portrait-grid.js":
-            expect(page.locator(".cipher")).to_have_count(0)
+            expect(page.locator(".decoding")).to_have_count(0)
         page.close()
 
 
@@ -134,14 +143,13 @@ def check_late_script(browser, url):
     page.locator(".download").focus()
     page.locator(".download").blur()
     assert name.evaluate("el => getComputedStyle(el).color") == "rgb(20, 19, 33)"
-    page.evaluate("""document.addEventListener('animationstart', e => {
-        if (e.animationName === 'wave') window.replayed = true;
-    })""")
+    page.evaluate("""new MutationObserver(() => window.replayed = true)
+        .observe(document.querySelector('h1'), {subtree: true, attributes: true, attributeFilter: ['data-type']})""")
     assert pending
     for route in pending:
         route.continue_()
     expect(page.locator(".assembled")).to_have_count(1)
-    assert not page.evaluate("window.replayed") and not page.locator(".cipher").count()
+    assert not page.evaluate("window.replayed") and not page.locator(".decoding").count()
     page.close()
 
 
@@ -157,7 +165,7 @@ def check_static(browser, url):
         expect(page.locator(".email")).to_be_visible()
         expect(page.get_by_role("link", name="Download CV")).to_be_visible()
         expect(page.locator("h1 > span").first).to_have_css("color", "rgb(20, 19, 33)")
-        expect(page.locator(".cipher")).to_have_count(0)
+        expect(page.locator(".decoding")).to_have_count(0)
         page.close()
 
     page = browser.new_page()
@@ -194,13 +202,11 @@ def check_motion(browser, url, size, args):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("request", lambda req: requests.append(req.url))
     page.add_init_script("""
-        window.revealed = new Set();
-        window.duplicates = false;
-        document.addEventListener("animationstart", e => {
-            if (e.animationName !== "wave") return;
-            if (revealed.has(e.target)) window.duplicates = true;
-            revealed.add(e.target);
-        });
+        window.names = [];
+        new MutationObserver(() => {
+            const words = [...document.querySelectorAll("h1 [data-type]")];
+            names.push(words.map(w => w.dataset.type).join(""));
+        }).observe(document, {subtree: true, attributes: true, attributeFilter: ["data-type"]});
         window.draws = 0;
         window.trail = [];
         const draw = CanvasRenderingContext2D.prototype.drawImage;
@@ -226,19 +232,23 @@ def check_motion(browser, url, size, args):
     before = page.evaluate(BOUNDS)
     expect(layer).to_be_visible()
     assert layer.bounding_box() == image.bounding_box(), "Character grid is misaligned"
-    expect(page.locator("h1 .cipher").first).to_be_attached()
+    expect(page.locator(".decoding").first).to_be_attached()
     heading = page.get_by_role("heading", name="Andrey Kuranov")
     expect(heading).to_be_visible()
-    initial = page.locator("h1 .cipher").count()
-    assert initial == 13, "The name should start entirely in code"
     capture("symbols")
-    page.wait_for_function("() => document.querySelectorAll('h1 .cipher').length < 13")
-    assert page.locator(".cipher").count(), "All letters appeared together"
+    page.wait_for_function("() => names.some(name => name.startsWith('And'))")
     capture("decoding")
     expect(page.locator(".assembled")).to_have_count(1)
-    expect(page.locator(".cipher")).to_have_count(0)
-    assert page.evaluate(r"""!CSS.highlights.has("pending") && revealed.size ===
-        [...document.querySelectorAll("[data-type]")].reduce((n, el) => n + el.textContent.trim().split(/\s+/).join('').length, 0)""")
+    name = heading.text_content().replace(" ", "")
+    frames = page.evaluate("names")
+    assert frames[-1] == name and any(f.startswith("And") and f != name for f in frames)
+    previous = 0
+    for frame in frames:
+        assert len(frame) == len(name)
+        prefix = len(os.path.commonprefix([frame, name]))
+        assert prefix >= previous and not any(c.isalpha() for c in frame[prefix:]), frame
+        previous = prefix
+    count = len(frames)
     assert page.evaluate("""getComputedStyle(document.querySelector("h1 > span:last-child"), "::after")
         .animationName.includes("blink")""")
     assert page.evaluate(BOUNDS) == before, "Text animation moved the card"
@@ -247,9 +257,19 @@ def check_motion(browser, url, size, args):
     page.evaluate("window.trail.length = 0")
     # A one-off entrance sweep must fail this check, even with the background still moving.
     page.wait_for_timeout(2400)
-    draws = page.evaluate("window.draws")
-    assert draws > 0
-    page.wait_for_function("n => window.draws > n", arg=draws, timeout=1500)
+    # Count display frames with canvas work, independent of how many cells light up.
+    paints = page.evaluate("""() => new Promise(resolve => {
+        let last = draws, paints = 0;
+        requestAnimationFrame(function start(t0) {
+            requestAnimationFrame(function sample(t) {
+                if (draws !== last) paints++;
+                last = draws;
+                if (t - t0 < 1000) requestAnimationFrame(sample);
+                else resolve(paints * 1000 / (t - t0));
+            });
+        });
+    })""")
+    assert 0 < paints <= 18, f"Idle portrait painted {paints:.1f} frames/s"
     if mobile:
         assert not page.evaluate("window.trail.length")
         image.tap()
@@ -299,7 +319,7 @@ def check_motion(browser, url, size, args):
     page.emulate_media(reduced_motion="no-preference")
     expect(layer).to_be_visible()
     page.wait_for_function("n => window.draws > n", arg=draws, timeout=1500)
-    assert not page.evaluate("window.duplicates") and not page.locator(".cipher").count(), "Text replayed"
+    assert page.evaluate("names.length") == count and not page.locator(".decoding").count(), "Text replayed"
     assert page.evaluate(BOUNDS) == before
     page.locator(".skip").focus()
     expect(page.locator(".skip")).to_be_in_viewport()
@@ -320,6 +340,8 @@ if __name__ == "__main__":
     parser.add_argument("--before", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.before:
+        check_print_update(args.before)
     if args.output:
         args.output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw, serve(".") as url:

@@ -15,9 +15,9 @@ fading trail of code. A tap lights one spot. Idle updates slow after the opening
 The [background code](assets/code.svg) drifts and follows the mouse
 across the page. The gradient dot becomes a blinking cursor after the opening.
 
-Real text stays in the HTML throughout. The first frame uses the short code strings in
-`data-type`. JavaScript measures the rendered letters and clears temporary highlights
-in a wave from the portrait. CSS restores the text if the script fails to load.
+Only the name decodes, from left to right. Each word has one fixed-width overlay
+from `data-type`. The actual heading stays in the HTML and sets the layout throughout.
+CSS restores it if the script fails. Links and other text are readable from first paint.
 Keyboard focus, a click or a width change finishes the opening immediately.
 
 Motion stops off screen and in hidden tabs. Reduced motion and forced colors keep the page still.
@@ -44,9 +44,10 @@ PDF checks need `pdfinfo`, `pdftotext`, `pdftohtml` and `pdftoppm` from Poppler.
 - `python3 -B _scripts/test_checks.py` runs the regression tests.
 
 For a separate proof, run `make pdf PDF=proof.pdf` and compare it with `python3 -B _scripts/check_pdf.py proof.pdf`.
-The comparison checks text, contact destinations and the rendered page. At 96 dpi, up to
-200 pixels may differ by more than 24 levels in any RGB channel. Inspect the proof before
-regenerating the download if the browser version changes.
+The comparison checks words, contact labels and destinations, font families, sizes, colors
+and vertical positions. It ignores PDF metadata, font subset prefixes and text run boundaries.
+When `profile.css` changes, the PR also compares the old and new downloads as rendered
+pages at 96 dpi. A date-only change cannot satisfy that check.
 If a failed HTML update also prevents restoring the previous CV, `make pdf` reports the path to its backup.
 Use `make layout PREVIEW_DIR=previews` for screenshots. The PR workflow checks layout stability during
 loading and text animation, continuous portrait updates, pointer reversals, keyboard downloads, rotation

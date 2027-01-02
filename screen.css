@@ -350,62 +350,29 @@ address::before {
   address { gap: .25rem; }
 }
 
-/* The first paint already contains code. If JS never arrives, CSS returns to
-   the complete, selectable HTML on its own. Both states use the same boxes. */
+/* The name alone decodes. Its real letters always set the line height and width. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  [data-type] { position: relative; }
-  /* Clip only the overlay. Changing overflow on inline blocks can move their baseline. */
-  .codes {
-    position: absolute;
-    inset: 0;
-    overflow: clip;
-    overflow-clip-margin: .12em;
-    pointer-events: none;
-    user-select: none;
-  }
   @media (scripting: enabled) {
     @keyframes prime {
       0%, 100% { color: transparent; --primed: yes; }
     }
     @keyframes seed {
-      0%, 100% { opacity: .56; }
+      0%, 100% { opacity: 1; }
     }
     html:focus-within { --opening: 0s; }
-    html:not(.ready) [data-type] { animation: prime var(--opening, 1.8s); }
-    html:not(.ready) :is(.brand img, svg), html:not(.ready) [data-type]::before {
-      animation: seed var(--opening, 1.8s);
-    }
-    html:not(.ready) [data-type]::before {
+    h1 > span { position: relative; font-variant-ligatures: none; }
+    html:not(.assembled) h1 > span { animation: prime var(--opening, 1.8s); }
+    html:not(.assembled) h1 > span::before {
       content: attr(data-type) / "";
       position: absolute;
       inset: 0;
-      overflow: hidden;
-      color: var(--seed-color, var(--accent));
-      font-family: var(--mono);
+      color: var(--ink);
+      opacity: 0;
+      animation: seed var(--opening, 1.8s);
       pointer-events: none;
       user-select: none;
-      opacity: 0;
     }
-    .download { --seed-color: var(--paper); }
   }
-
-  ::highlight(pending) { color: transparent; }
-  @keyframes wave {
-    0% { color: var(--violet); opacity: .56; }
-    40% { color: var(--aqua); opacity: .92; }
-    72% { color: var(--violet); opacity: 1; }
-    100% { color: var(--rose); opacity: .94; }
-  }
-  .cipher {
-    position: absolute;
-    transform: translate(-50%, -50%) scaleX(var(--fit));
-    font-family: var(--mono);
-    letter-spacing: normal;
-    line-height: 1;
-    animation: wave .32s ease-in-out both;
-  }
-  .cipher::before { content: attr(data-code); }
-  .download .cipher::before { color: var(--paper); }
 
   @keyframes terminal {
     from { transform: scaleY(1); }

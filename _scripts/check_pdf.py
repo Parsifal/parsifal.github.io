@@ -10,12 +10,20 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from xml.etree import ElementTree
 
-from check_site import PAGE, Portfolio, contact_label, require
+from check_site import PAGE, Portfolio, contact_label, local_path, require
+
+
+def typography(xml):
+    # Different Chrome versions split the same heading into different text runs.
+    fonts = {f.get("id"): (f.get("family").split("+")[-1], f.get("size"), f.get("color"))
+             for f in xml.iter("fontspec")}
+    return [(char, line.get("top"), fonts[line.get("font")]) for line in xml.iter("text")
+            for char in "".join(line.itertext()) if not char.isspace()]
 
 
 def check_link_labels(xml, contacts, path):
     # Poppler associates text with the clickable rectangles, regardless of annotation order.
-    links = ElementTree.fromstring(xml).iter("a")
+    links = xml.iter("a")
     actual = Counter((a.get("href"), "".join(a.itertext()).strip()) for a in links)
     expected = Counter((url, contact_label(url)) for url in contacts)
     require(actual == expected, f"Incorrect contact labels or destinations in {path}: {actual - expected}")
@@ -33,12 +41,13 @@ def read_pdf(path, contacts):
     require(re.search(r"^Pages:\s+1$", info, re.M) and "(A4)" in info, f"Expected one A4 page: {path}")
     links = re.findall(r"Annotation\s+(\S+)", read("pdfinfo", "-url", path))
     require(Counter(links) == Counter(contacts), f"Contact links differ in {path}: {links}")
-    check_link_labels(read("pdftohtml", "-xml", "-i", "-stdout", path), contacts, path)
-    return read("pdftotext", "-layout", path, "-").split()
+    xml = ElementTree.fromstring(read("pdftohtml", "-xml", "-i", "-stdout", path))
+    check_link_labels(xml, contacts, path)
+    return read("pdftotext", "-layout", path, "-").split(), typography(xml)
 
 
 def check_text(page, path):
-    words = read_pdf(path, page.contacts)
+    words, styles = read_pdf(path, page.contacts)
     # The header changes order in print. The résumé sections must keep their sequence.
     source = Counter("".join(page.words).casefold().split())
     printed = Counter(map(str.casefold, words))
@@ -46,13 +55,14 @@ def check_text(page, path):
     sections = "".join(page.words[page.sections_start :]).casefold().split()
     require(sections and list(map(str.casefold, words[-len(sections) :])) == sections,
             "Section text or order differs in print.")
-    return words
+    return words, styles
 
 
 def compare_pdf(page, proof):
-    words = check_text(page, proof)
-    require(words == read_pdf(page.download, page.contacts), "Download differs from the fresh print. Run make pdf.")
-    check_appearance(raster(page.download), raster(proof))
+    words, styles = check_text(page, proof)
+    download, printed = read_pdf(page.download, page.contacts)
+    require(words == download, "Download differs from the fresh print. Run make pdf.")
+    require(styles == printed, "PDF typography or line positions differ. Run make pdf.")
 
 
 def raster(path):
@@ -60,14 +70,20 @@ def raster(path):
     return subprocess.check_output(["pdftoppm", "-singlefile", "-r", "96", path])
 
 
-def check_appearance(download, proof):
-    # Poppler emits raw RGB PPM. Ignore faint antialiasing noise and a few stray pixels.
-    first, second = download.split(b"\n", 3), proof.split(b"\n", 3)
-    require(first[:3] == second[:3] and len(first[3]) == len(second[3]), "PDF page dimensions differ")
-    if first[3] == second[3]:
+def check_print_update(before):
+    """A color or spacing change can leave every word in the proof unchanged."""
+    css = Path("profile.css")
+    if (before / css).is_file() and (before / css).read_bytes() == css.read_bytes():
         return
-    changed = {i // 3 for i, (a, b) in enumerate(zip(first[3], second[3])) if abs(a - b) > 24}
-    require(len(changed) <= 200, f"PDF appearance differs at {len(changed)} pixels. Run make pdf.")
+    # The download may have moved or been renamed in the same change.
+    old = Portfolio((before / PAGE).read_text(encoding="utf-8"))
+    if not old.download_url:
+        return
+    previous = before / local_path(old.download_url)
+    page = Portfolio(PAGE.read_text(encoding="utf-8"))
+    page.check()
+    require(raster(previous) != raster(page.download),
+            "Print styles changed without a visible résumé update. Run make pdf and commit the PDF and HTML.")
 
 
 def save_pdf(page, candidate, output):

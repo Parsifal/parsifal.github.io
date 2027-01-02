@@ -6,54 +6,22 @@ const image = portrait.querySelector("img");
 const field = document.querySelector(".field");
 const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active), print");
 const dark = matchMedia("(prefers-color-scheme: dark)");
-const symbols = "01{}[]()<>/+=;:abcdefxyz";
-
-// Read actual letter boxes once. Wrapping, selection and accessible text stay native.
-function measureLetters(distanceFromFace, overlays) {
-  const letters = [];
-  for (const target of document.querySelectorAll("[data-type]")) {
-    const box = target.getBoundingClientRect();
-    const text = target.firstChild;
-    if (!box.width || text?.nodeType !== Node.TEXT_NODE) continue;
-    const overlay = document.createElement("span");
-    overlay.className = "codes";
-    overlay.setAttribute("aria-hidden", "true");
-    overlays.set(target, overlay);
-    const size = parseFloat(getComputedStyle(target).fontSize);
-    for (const { index, 0: char } of text.data.matchAll(/\S/gu)) {
-      const range = new Range();
-      range.setStart(text, index);
-      range.setEnd(text, index + char.length);
-      const rect = range.getBoundingClientRect();
-      const x = rect.left + rect.width / 2;
-      const y = rect.top + rect.height / 2;
-      const distance = distanceFromFace(x, y);
-      const glyph = document.createElement("span");
-      glyph.className = "cipher";
-      glyph.style.left = (x - box.left) + "px";
-      glyph.style.top = (y - box.top) + "px";
-      glyph.style.setProperty("--fit", Math.min(1, rect.width / (size * .6)));
-      overlay.append(glyph);
-      letters.push({ range, glyph, distance });
-    }
-  }
-  return letters;
-}
-
-async function assemble() {
+// One fixed-width slot per letter. The real heading stays selectable throughout.
+function assemble() {
+  const words = [...document.querySelectorAll("h1 [data-type]")];
   const events = new AbortController();
   const options = { signal: events.signal };
-  const icons = [];
-  const overlays = new Map();
-  let frame, letters = [];
+  let frame;
   function finish() {
     cancelAnimationFrame(frame);
     events.abort();
-    CSS.highlights?.delete("pending");
-    for (const overlay of overlays.values()) overlay.remove();
-    for (const effect of icons) effect.cancel();
-    root.classList.add("ready", "assembled");
+    root.classList.remove("decoding");
+    root.classList.add("assembled");
   }
+
+  // Never replay the reveal once the CSS fallback has shown the name.
+  if (reduced.matches || document.hidden || !words.length ||
+      getComputedStyle(words[0]).getPropertyValue("--primed").trim() !== "yes") return finish();
   const width = innerWidth;
   window.addEventListener("resize", () => { if (innerWidth !== width) finish(); }, options);
   document.addEventListener("focusin", finish, options);
@@ -61,58 +29,28 @@ async function assemble() {
   document.addEventListener("visibilitychange", finish, options);
   reduced.addEventListener("change", finish, options);
 
-  if (reduced.matches || document.hidden || !CSS.highlights) return finish();
-  const assets = Promise.all([document.fonts.ready, image.decode().catch(() => {})]);
-  await Promise.race([assets, new Promise(resolve => setTimeout(resolve, 450))]);
-  if (events.signal.aborted) return;
-
-  // A late script must never cover text already revealed by the CSS fallback.
-  const name = document.querySelector("h1 [data-type]");
-  if (getComputedStyle(name).getPropertyValue("--primed").trim() !== "yes") return finish();
-  const face = image.getBoundingClientRect();
-  const originX = face.left + face.width * .36;
-  const originY = face.top + face.height * .37;
-  const distanceFromFace = (x, y) => Math.hypot(x - originX, y - originY);
-  letters = measureLetters(distanceFromFace, overlays);
-  if (!letters.length) return finish();
-  const furthest = Math.max(...letters.map(letter => letter.distance));
-  const arrival = distance => 160 + 1050 * distance / furthest;
-  for (const icon of document.querySelectorAll(".brand img, svg")) {
-    const box = icon.getBoundingClientRect();
-    const distance = distanceFromFace(box.left + box.width / 2, box.top + box.height / 2);
-    icons.push(icon.animate({ opacity: [.56, 1] }, {
-      duration: 320, delay: arrival(distance) - 260, easing: "ease-out", fill: "backwards",
-    }));
-  }
-
-  // A little variation breaks up the wave. Once resolved, a letter never scrambles again.
-  const pending = new Highlight();
-  for (const letter of letters) {
-    const { range, glyph, distance } = letter;
-    letter.lock = arrival(distance) + Math.random() * 210;
-    letter.shuffle = 0;
-    glyph.style.animationDelay = (letter.lock - 320) + "ms";
-    pending.add(range);
-  }
-  for (const [target, overlay] of overlays) target.prepend(overlay);
-  CSS.highlights.set("pending", pending);
-  root.classList.add("ready");
+  const symbols = "01{}[]<>/+=#";
   const start = performance.now();
+  let last = -1;
+  root.classList.add("decoding");
   function draw(now) {
-    const elapsed = now - start;
-    for (const letter of letters) {
-      const { range, glyph } = letter;
-      if (elapsed >= letter.lock) {
-        if (pending.delete(range)) glyph.remove();
-      } else if (elapsed >= letter.shuffle) {
-        glyph.dataset.code = symbols[Math.floor(Math.random() * symbols.length)];
-        letter.shuffle = elapsed + 65 + Math.random() * 35;
+    const step = Math.floor((now - start) / 72);
+    if (step > last) {
+      last = step;
+      // Two beats of code, then read the name in order across both lines.
+      let remaining = Math.max(0, step - 1);
+      for (const word of words) {
+        const text = word.textContent;
+        const locked = Math.min(remaining, text.length);
+        remaining -= locked;
+        word.dataset.type = text.slice(0, locked) + text.slice(locked).replace(/./g,
+          () => symbols[Math.floor(Math.random() * symbols.length)]);
       }
+      if (words.every(word => word.dataset.type === word.textContent)) return finish();
     }
-    if (pending.size) frame = requestAnimationFrame(draw);
-    else finish();
+    frame = requestAnimationFrame(draw);
   }
-  draw(start);
+  frame = requestAnimationFrame(draw);
 }
 
 function followMouse() {
@@ -234,9 +172,9 @@ function animatePortrait() {
     frame = requestAnimationFrame(tick);
     const delta = last === null ? 0 : Math.min(80, now - last);
     // Keep the opening sweep and pointer response at their original cadence.
-    const active = pointer || time - moved <= 600;
-    const interval = active || time < 1500 ? 32 : 64;
-    if (last !== null && delta < interval && !active) return;
+    const tracking = Boolean(pointer) || time - moved <= 600;
+    const interval = tracking || time < 1500 ? 32 : 64;
+    if (!tracking && last !== null && delta < interval) return;
     time += delta;
     last = now;
 
@@ -279,7 +217,9 @@ function animatePortrait() {
       }
       const amount = ambient + (1 - ambient) * Math.min(1, cell.glow * 1.42);
       const opacity = Math.round(20 * amount * amount * (3 - 2 * amount));
-      const glyph = (cell.seed + Math.floor((time + cell.y * 2) / 145)) % code.length;
+      // Hold each fragment still as it lights up. Only the brush scrambles it.
+      const phase = cell.energy ? Math.floor(time / 145) : Math.floor(cell.start / 1000);
+      const glyph = (cell.seed + phase + code.length) % code.length;
       if (opacity === cell.opacity && (!opacity || glyph === cell.glyph)) continue;
       cell.opacity = opacity;
       cell.glyph = glyph;
