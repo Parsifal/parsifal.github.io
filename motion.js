@@ -6,6 +6,7 @@ const image = portrait.querySelector("img");
 const field = document.querySelector(".field");
 const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active), print");
 const dark = matchMedia("(prefers-color-scheme: dark)");
+
 // One fixed-width slot per letter. The real heading stays selectable throughout.
 function assemble() {
   const words = [...document.querySelectorAll("h1 [data-type]")];
@@ -19,9 +20,7 @@ function assemble() {
     root.classList.add("assembled");
   }
 
-  // Never replay the reveal once the CSS fallback has shown the name.
-  if (reduced.matches || document.hidden || !words.length ||
-      getComputedStyle(words[0]).getPropertyValue("--primed").trim() !== "yes") return finish();
+  if (reduced.matches || document.hidden || !words.length) return finish();
   const width = innerWidth;
   window.addEventListener("resize", () => { if (innerWidth !== width) finish(); }, options);
   document.addEventListener("focusin", finish, options);
@@ -30,10 +29,14 @@ function assemble() {
   reduced.addEventListener("change", finish, options);
 
   const symbols = "01{}[]<>/+=#";
-  const start = performance.now();
-  let last = -1;
-  root.classList.add("decoding");
+  let start, last = -1;
   function draw(now) {
+    if (start === undefined) {
+      // Sample after the first paint. Safari can run deferred JS before CSS animations start.
+      if (getComputedStyle(words[0]).getPropertyValue("--primed").trim() !== "yes") return finish();
+      root.classList.add("decoding");
+      start = now;
+    }
     const step = Math.floor((now - start) / 72);
     if (step > last) {
       last = step;
@@ -50,7 +53,7 @@ function assemble() {
     }
     frame = requestAnimationFrame(draw);
   }
-  frame = requestAnimationFrame(draw);
+  frame = requestAnimationFrame(() => { frame = requestAnimationFrame(draw); });
 }
 
 function followMouse() {
