@@ -205,17 +205,19 @@ function glyphs(font) {
   return sheet;
 }
 
+const brushRadius = 174;
 // Sweep a soft brush over the whole segment between frames, including quick reversals.
-function illuminate(cells, from, to) {
+function illuminate(cells, from, to, ring = null) {
   const vx = to.x - from.x, vy = to.y - from.y;
   const length2 = vx * vx + vy * vy;
-  const radius = 174;
   for (const cell of cells) {
     const x = cell.x + dx / 2 - from.x, y = cell.y + dy / 2 - from.y;
     const t = length2 ? Math.min(1, Math.max(0, (x * vx + y * vy) / length2)) : 0;
     const distance2 = (x - vx * t) ** 2 + (y - vy * t) ** 2;
-    if (distance2 >= radius * radius) continue;
-    const strength = 1 - distance2 / (radius * radius);
+    if (distance2 >= brushRadius * brushRadius) continue;
+    const strength = ring !== null
+      ? Math.max(0, 1 - Math.abs(Math.sqrt(distance2) - ring) / 68) * (1 - (ring / brushRadius) ** 4)
+      : 1 - distance2 / (brushRadius * brushRadius);
     cell.energy = Math.max(cell.energy, strength * strength);
   }
 }
@@ -230,7 +232,7 @@ function animatePortrait() {
   let source, cells, sheet, visible = false, frame = null;
   let time = 0, last = null, ambientFrame = -Infinity;
   let pulse = !reduced.matches;
-  let pointer, previous, moved = -Infinity;
+  let pointer, previous, tap, moved = -Infinity;
 
   function tick(now) {
     frame = requestAnimationFrame(tick);
@@ -245,10 +247,18 @@ function animatePortrait() {
         x: (pointer.clientX - rect.left) * layer.width / rect.width,
         y: (pointer.clientY - rect.top) * layer.height / rect.height,
       };
-      illuminate(cells, previous && time - moved < 100 ? previous : tip, tip);
-      previous = tip;
+      tap = pointer.pointerType === "touch" ? tip : null;
+      if (!tap) illuminate(cells, previous && time - moved < 100 ? previous : tip, tip);
+      previous = tap ? null : tip;
       moved = time;
       pointer = null;
+    }
+
+    // Expand after release so the finger never covers the whole response.
+    if (tap) {
+      const radius = (time - moved) * .6;
+      if (radius < brushRadius) illuminate(cells, tap, tap, radius);
+      else tap = null;
     }
 
     // Light the profile once, starting at the glasses and travelling toward its edges.
@@ -278,7 +288,8 @@ function animatePortrait() {
       }
       const amount = ambient + (1 - ambient) * Math.min(1, cell.glow * 1.42);
       const opacity = Math.round(20 * amount * amount * (3 - 2 * amount));
-      const glyph = (cell.seed + Math.floor((time + cell.y * 2) / 145)) % code.length;
+      // Stagger adjacent columns by 16 ms instead of flipping a row at once.
+      const glyph = (cell.seed + Math.floor((time + (layer.width - cell.x + cell.y) * 2) / 145)) % code.length;
       if (opacity === cell.opacity && (!opacity || glyph === cell.glyph)) continue;
       cell.opacity = opacity;
       cell.glyph = glyph;
@@ -292,7 +303,7 @@ function animatePortrait() {
 
   function sync() {
     if (frame !== null) cancelAnimationFrame(frame);
-    frame = last = pointer = previous = null;
+    frame = last = pointer = previous = tap = null;
     const running = visible && !reduced.matches && !document.hidden;
     root.classList.toggle("running", running);
     layer.hidden = !running || !image.complete || !image.naturalWidth || typeof portraitGrids === "undefined";
@@ -324,10 +335,7 @@ function animatePortrait() {
     if (frame !== null && event.pointerType === "mouse") pointer = event;
   });
   image.addEventListener("pointerup", event => {
-    if (frame !== null && event.pointerType === "touch" && event.isPrimary) {
-      previous = null;
-      pointer = event;
-    }
+    if (frame !== null && event.pointerType === "touch" && event.isPrimary) pointer = event;
   });
   image.addEventListener("pointerleave", event => {
     // Touch leaves immediately after release, before the next animation frame.

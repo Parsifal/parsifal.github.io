@@ -272,7 +272,8 @@ def check_motion(browser, url, size, args):
     if mobile:
         assert not page.evaluate("window.trail.length")
         image.tap()
-        page.wait_for_function("() => trail.length > 0", timeout=1500)
+        page.wait_for_function("() => trail.some(x => Math.abs(x - .5) > .075)", timeout=1500)
+        capture("tap")
         assert page.evaluate("trail.every(x => Math.abs(x - .5) < .17)"), "Tap painted a stroke"
         page.set_viewport_size(dict(width=844, height=390))
         assert layer.bounding_box() == image.bounding_box()
