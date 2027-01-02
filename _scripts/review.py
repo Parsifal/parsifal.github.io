@@ -7,7 +7,6 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from check_layout import serve
-from check_pdf import check_print_update
 
 
 BOUNDS = """() => [...document.querySelectorAll('header, .download, .portrait img, h1, .role, .pitch, address')]
@@ -38,6 +37,21 @@ def check_first_paint(browser, url, size, output):
         route.continue_()
     if output:
         page.screenshot(path=output / f"first-paint-{size['width']}.png")
+    # Endpoints alone miss a line that jumps when only one label finishes.
+    page.evaluate("""() => {
+        const labels = [...document.querySelectorAll('[data-type], picture, address')];
+        const positions = () => labels.flatMap(el => {
+            const r = el.getBoundingClientRect();
+            return [r.top, r.bottom];
+        });
+        const start = positions();
+        window.maxShift = 0;
+        function sample() {
+            positions().forEach((v, i) => maxShift = Math.max(maxShift, Math.abs(v - start[i])));
+            if (!document.documentElement.classList.contains("assembled")) requestAnimationFrame(sample);
+        }
+        sample();
+    }""")
     for route in scripts:
         route.continue_()
     page.wait_for_load_state("load")
@@ -46,6 +60,8 @@ def check_first_paint(browser, url, size, output):
     expect(page.locator(".assembled")).to_have_count(1)
     expect(page.locator(".cipher")).to_have_count(0)
     expect(name).to_have_css("color", "rgb(20, 19, 33)")
+    shift = page.evaluate("window.maxShift")
+    assert shift < 0.5, f"Transient vertical shift of {shift}px at {size}"
     assert page.evaluate(BOUNDS) == before, f"Late resources moved content at {size}"
     expect(image).to_have_css("opacity", "1")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -232,11 +248,13 @@ def check_motion(browser, url, size, args):
     assert draws > 0
     page.wait_for_function("n => window.draws > n", arg=draws, timeout=1500)
     if mobile:
+        assert not page.evaluate("window.trail.length")
         image.tap()
+        page.wait_for_function("() => trail.length > 0", timeout=1500)
+        assert page.evaluate("trail.every(x => Math.abs(x - .5) < .17)"), "Tap painted a stroke"
         page.set_viewport_size(dict(width=844, height=390))
         assert layer.bounding_box() == image.bounding_box()
         page.set_viewport_size(size)
-        assert not page.evaluate("window.trail.length"), "Tap triggered a mouse trail"
     else:
         # Check both ends of a stroke and an immediate reversal across the face.
         assert not page.evaluate("window.trail.length"), "Idle motion too bright"
@@ -299,8 +317,6 @@ if __name__ == "__main__":
     parser.add_argument("--before", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if args.before:
-        check_print_update(args.before)
     if args.output:
         args.output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw, serve(".") as url:

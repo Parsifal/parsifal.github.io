@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from xml.etree import ElementTree
 
-from check_site import PAGE, Portfolio, contact_label, local_path, require
+from check_site import PAGE, Portfolio, contact_label, require
 
 
 def check_link_labels(xml, contacts, path):
@@ -52,22 +52,22 @@ def check_text(page, path):
 def compare_pdf(page, proof):
     words = check_text(page, proof)
     require(words == read_pdf(page.download, page.contacts), "Download differs from the fresh print. Run make pdf.")
+    check_appearance(raster(page.download), raster(proof))
 
 
-def check_print_update(before):
-    """A color or spacing change can leave every word in the proof unchanged."""
-    css = Path("profile.css")
-    if (before / css).is_file() and (before / css).read_bytes() == css.read_bytes():
+def raster(path):
+    require(shutil.which("pdftoppm"), "Install poppler-utils for PDF rendering.")
+    return subprocess.check_output(["pdftoppm", "-singlefile", "-r", "96", path])
+
+
+def check_appearance(download, proof):
+    # Poppler emits raw RGB PPM. Ignore faint antialiasing noise and a few stray pixels.
+    first, second = download.split(b"\n", 3), proof.split(b"\n", 3)
+    require(first[:3] == second[:3] and len(first[3]) == len(second[3]), "PDF page dimensions differ")
+    if first[3] == second[3]:
         return
-    # The download may have moved or been renamed in the same change.
-    old = Portfolio((before / PAGE).read_text(encoding="utf-8"))
-    if not old.download_url:
-        return
-    previous = before / local_path(old.download_url)
-    page = Portfolio(PAGE.read_text(encoding="utf-8"))
-    page.check()
-    require(previous.read_bytes() != page.download.read_bytes(),
-            "Print styles changed without a new résumé. Run make pdf and commit the PDF and HTML.")
+    changed = {i // 3 for i, (a, b) in enumerate(zip(first[3], second[3])) if abs(a - b) > 24}
+    require(len(changed) <= 200, f"PDF appearance differs at {len(changed)} pixels. Run make pdf.")
 
 
 def save_pdf(page, candidate, output):

@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from check_layout import Handler, wait_for_result
-from check_pdf import check_link_labels, check_print_update, check_text, read_pdf, save_pdf
+from check_pdf import check_appearance, check_link_labels, check_text, read_pdf, save_pdf
 from check_site import PAGE, Portfolio, versioned_css
 
 
@@ -45,7 +45,7 @@ class Checks(unittest.TestCase):
             Portfolio('<body><a href="mailto:hi@parsifal.dev/">hi@parsifal.dev</a></body>')
 
     def test_duplicate_after_skill_note(self):
-        html = PAGE.read_text(encoding="utf-8").replace("Fastify", "Fastify (Node.js, backend), Fastify")
+        html = PAGE.read_text(encoding="utf-8").replace("<dd>", "<dd>Example (a, b), Example, ", 1)
         with self.assertRaisesRegex(SystemExit, "Duplicate skill"):
             Portfolio(html).check()
 
@@ -100,25 +100,16 @@ class Checks(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "Incorrect contact labels"):
             check_link_labels(swapped, contacts, "swapped.pdf")
 
-    def test_print_style_change_requires_new_download(self):
-        page = Portfolio(PAGE.read_text(encoding="utf-8"))
-        page.check()
-        with TemporaryDirectory() as directory:
-            before = Path(directory)
-            css = before / "profile.css"
-            for path in (page.download, Path("archive/previous.pdf")):
-                previous = before / path
-                previous.parent.mkdir(parents=True, exist_ok=True)
-                previous.write_bytes(page.download.read_bytes())
-                (before / PAGE).write_text(page.html.replace(page.download_url, f"{path.as_posix()}?v=old"),
-                                           encoding="utf-8")
-                css.write_bytes(Path("profile.css").read_bytes())
-                check_print_update(before)
-                css.write_text("h1 { color: red }")
-                with self.assertRaisesRegex(SystemExit, "Print styles changed"):
-                    check_print_update(before)
-                previous.write_bytes(b"previous")
-                check_print_update(before)
+    def test_print_color_change(self):
+        header = b"P6\n30 20\n255\n"
+        white = header + b"\xff" * 1800
+        check_appearance(white, header + b"\xf8" * 1800)
+        with self.assertRaisesRegex(SystemExit, "appearance differs"):
+            check_appearance(white, header + b"\xff\x80\xff" * 600)
+
+    def test_print_dimensions(self):
+        with self.assertRaisesRegex(SystemExit, "dimensions"):
+            check_appearance(b"P6\n1 2\n255\nabcdef", b"P6\n2 1\n255\nabcdef")
 
     def test_html_replace_failure_rolls_back_download(self):
         page = Portfolio(PAGE.read_text(encoding="utf-8"))

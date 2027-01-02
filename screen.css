@@ -351,8 +351,15 @@ address::before {
    the complete, selectable HTML on its own. Both states use the same boxes. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   [data-type] { position: relative; }
-  /* Keep transient letters inside the label when text zoom changes its line breaks. */
-  [data-type]:has(.cipher) { overflow: clip; overflow-clip-margin: .12em; }
+  /* Clip only the overlay. Changing overflow on inline blocks can move their baseline. */
+  .codes {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    overflow-clip-margin: .12em;
+    pointer-events: none;
+    user-select: none;
+  }
   @media (scripting: enabled) {
     @keyframes prime {
       0%, 100% { color: transparent; --primed: yes; }
@@ -392,24 +399,22 @@ address::before {
     font-family: var(--mono);
     letter-spacing: normal;
     line-height: 1;
-    pointer-events: none;
-    user-select: none;
     animation: wave .32s ease-in-out both;
   }
   .cipher::before { content: attr(data-code); }
   .download .cipher::before { color: var(--paper); }
 
   @keyframes terminal {
-    from { transform: scaleY(.19); }
-    to { transform: scaleY(1); }
+    from { transform: scaleY(1); }
+    to { transform: scaleY(5.14); }
   }
   @keyframes blink {
     0%, 45%, 100% { opacity: 1; }
     55%, 90% { opacity: .08; }
   }
   .assembled h1 > span:last-child::after {
-    height: .72em;
-    border-radius: .02em;
+    /* Grow the dot without changing the line box. */
+    border-radius: .02em / .004em;
     transform-origin: bottom;
     animation: terminal .23s ease-out both, blink 1.18s .3s infinite;
   }

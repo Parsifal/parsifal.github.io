@@ -9,12 +9,16 @@ const dark = matchMedia("(prefers-color-scheme: dark)");
 const symbols = "01{}[]()<>/+=;:abcdefxyz";
 
 // Read actual letter boxes once. Wrapping, selection and accessible text stay native.
-function measureLetters(distanceFromFace) {
+function measureLetters(distanceFromFace, overlays) {
   const letters = [];
   for (const target of document.querySelectorAll("[data-type]")) {
     const box = target.getBoundingClientRect();
     const text = target.firstChild;
     if (!box.width || text?.nodeType !== Node.TEXT_NODE) continue;
+    const overlay = document.createElement("span");
+    overlay.className = "codes";
+    overlay.setAttribute("aria-hidden", "true");
+    overlays.set(target, overlay);
     const size = parseFloat(getComputedStyle(target).fontSize);
     for (const { index, 0: char } of text.data.matchAll(/\S/gu)) {
       const range = new Range();
@@ -26,11 +30,11 @@ function measureLetters(distanceFromFace) {
       const distance = distanceFromFace(x, y);
       const glyph = document.createElement("span");
       glyph.className = "cipher";
-      glyph.setAttribute("aria-hidden", "true");
       glyph.style.left = (x - box.left) + "px";
       glyph.style.top = (y - box.top) + "px";
       glyph.style.setProperty("--fit", Math.min(1, rect.width / (size * .6)));
-      letters.push({ target, range, glyph, distance });
+      overlay.append(glyph);
+      letters.push({ range, glyph, distance });
     }
   }
   return letters;
@@ -40,12 +44,13 @@ async function assemble() {
   const events = new AbortController();
   const options = { signal: events.signal };
   const icons = [];
+  const overlays = new Map();
   let frame, letters = [];
   function finish() {
     cancelAnimationFrame(frame);
     events.abort();
     CSS.highlights?.delete("pending");
-    for (const { glyph } of letters) glyph.remove();
+    for (const overlay of overlays.values()) overlay.remove();
     for (const effect of icons) effect.cancel();
     root.classList.add("ready", "assembled");
   }
@@ -68,7 +73,7 @@ async function assemble() {
   const originX = face.left + face.width * .36;
   const originY = face.top + face.height * .37;
   const distanceFromFace = (x, y) => Math.hypot(x - originX, y - originY);
-  letters = measureLetters(distanceFromFace);
+  letters = measureLetters(distanceFromFace, overlays);
   if (!letters.length) return finish();
   const furthest = Math.max(...letters.map(letter => letter.distance));
   const arrival = distance => 160 + 1050 * distance / furthest;
@@ -83,13 +88,13 @@ async function assemble() {
   // A little variation breaks up the wave. Once resolved, a letter never scrambles again.
   const pending = new Highlight();
   for (const letter of letters) {
-    const { range, glyph, target, distance } = letter;
+    const { range, glyph, distance } = letter;
     letter.lock = arrival(distance) + Math.random() * 210;
     letter.shuffle = 0;
     glyph.style.animationDelay = (letter.lock - 320) + "ms";
     pending.add(range);
-    target.append(glyph);
   }
+  for (const [target, overlay] of overlays) target.prepend(overlay);
   CSS.highlights.set("pending", pending);
   root.classList.add("ready");
   const start = performance.now();
@@ -228,7 +233,10 @@ function animatePortrait() {
   function tick(now) {
     frame = requestAnimationFrame(tick);
     const delta = last === null ? 0 : Math.min(80, now - last);
-    if (last !== null && delta < 32 && !pointer && time - moved > 600) return;
+    // Keep the opening sweep and pointer response at their original cadence.
+    const active = pointer || time - moved <= 600;
+    const interval = active || time < 1500 ? 32 : 64;
+    if (last !== null && delta < interval && !active) return;
     time += delta;
     last = now;
 
@@ -255,7 +263,7 @@ function animatePortrait() {
     }
 
     // Only the trail needs the display's full refresh rate.
-    const ambientDue = time - ambientFrame >= 32;
+    const ambientDue = time - ambientFrame >= interval;
     if (ambientDue) ambientFrame = time;
     const rise = 1 - Math.exp(-delta / 32);
     const decay = Math.exp(-delta / 145);
@@ -315,6 +323,13 @@ function animatePortrait() {
 
   image.addEventListener("pointermove", event => {
     if (frame !== null && event.pointerType === "mouse") pointer = event;
+  });
+  // Native clicks exclude scroll gestures. Start each tap with a fresh brush.
+  image.addEventListener("click", event => {
+    if (frame !== null && event.pointerType === "touch") {
+      previous = null;
+      pointer = event;
+    }
   });
   image.addEventListener("pointerleave", () => { pointer = previous = null; });
   // The observer can see a complete image before its load event is delivered.
