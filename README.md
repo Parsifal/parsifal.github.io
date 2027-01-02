@@ -11,7 +11,8 @@ The browser chooses one code portrait for the system theme. The two WebPs have t
 intensities from [both portraits](assets/portrait-grid.js) so Safari never has to read pixels
 back from a canvas. The grid loads independently so a late response cannot delay the
 text reveal or the background. Each group of characters animates independently. Moving the mouse leaves a short,
-fading trail of code. A tap lights one spot. Idle updates slow after the opening. The [background code](assets/code.svg) drifts and follows the mouse
+fading trail of code. A tap lights one spot. Idle updates slow after the opening.
+The [background code](assets/code.svg) drifts and follows the mouse
 across the page. The gradient dot becomes a blinking cursor after the opening.
 
 Real text stays in the HTML throughout. The first frame uses the short code strings in
@@ -31,7 +32,7 @@ Extend this set if future copy uses other characters.
 ## Development
 
 Use Python 3.10+ and Make. Printing and layout checks use Chrome or Chromium (`CHROME=/path/to/chrome`).
-PDF checks need `pdfinfo`, `pdftotext` `pdftohtml` and `pdftoppm` from Poppler.
+PDF checks need `pdfinfo`, `pdftotext`, `pdftohtml` and `pdftoppm` from Poppler.
 
 - `make serve` previews the site at [localhost](http://127.0.0.1:8000/).
 - After replacing either portrait, run `python3 -B _scripts/portrait_grid.py` with Pillow installed.
