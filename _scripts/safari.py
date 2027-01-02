@@ -61,6 +61,23 @@ def portrait(browser, name):
     return region
 
 
+def flight_visible(browser):
+    # Safari may present the WebGL surface after the controls have painted.
+    screen = Image.open(BytesIO(browser.get_screenshot_as_png())).convert("RGB")
+    screen.save("warm-flight.png")
+    w, h = screen.size
+    gray = screen.convert("L")
+    # The card underneath is light. Check all edges, then require bright particles
+    # in the middle so a solid dark background cannot pass on its own.
+    edges = [(0, 0, w, 3), (0, h - 3, w, h), (0, 0, 3, h), (w - 3, 0, w, h)]
+    for box in edges:
+        strip = gray.crop(box)
+        if sum(strip.histogram()[:90]) < strip.width * strip.height * .8:
+            return False
+    center = gray.crop((w // 4, h // 4, w * 3 // 4, h * 3 // 4))
+    return sum(center.histogram()[125:]) > 100
+
+
 with webdriver.Safari() as browser, serve(".", MotionTest) as url:
     browser.get(url + "robots.txt")
     MotionTest.reduced = browser.execute_script("return matchMedia('(prefers-reduced-motion: reduce)').matches")
@@ -85,4 +102,46 @@ with webdriver.Safari() as browser, serve(".", MotionTest) as url:
         assert len(frames) == 2, f"{visit}: portrait stayed still during the name reveal ({frames})"
         assert changed > 50, f"{visit}: no visible idle motion ({changed} changed pixels)"
         print("Safari", visit, "PASS", opening, changed, "changed pixels after reveal")
+        if visit == "warm":
+            probe = Path(__file__).with_name("flight_probe.js").read_text()
+            browser.execute_script("""
+                window.flightErrors = [];
+                for (const level of ['error', 'warn']) {
+                    const log = console[level];
+                    console[level] = (...args) => {
+                        window.flightErrors.push(args.map(e => String(e) + ' ' + (e?.stack || '')).join(' '));
+                        log.apply(console, args);
+                    };
+                }
+                window.addEventListener('error', e => window.flightErrors.push(e.message));
+            """)
+            browser.find_element("id", "enter").click()
+            wait = WebDriverWait(browser, 30)
+            try:
+                wait.until(lambda d: d.execute_script(
+                    "return +document.querySelector('#world').style.getPropertyValue('--hud') === 1"
+                ))
+            except Exception:
+                browser.save_screenshot("warm-flight-error.png")
+                print("Safari flight did not start", browser.execute_script(
+                    "return [document.querySelector('#world').open,document.querySelector('#enter').innerText,flightErrors]"
+                ))
+                raise
+            report = browser.execute_script(f"return ({probe})();")
+            renderer = browser.execute_async_script("""
+                const done = arguments[0];
+                const gl = document.querySelector('#space').getContext('webgl2');
+                if (!gl) return done(['Canvas 2D']);
+                requestAnimationFrame(() => {
+                    const rgba = new Uint8Array(4);
+                    gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+                    done(['WebGL 2', gl.drawingBufferWidth, gl.drawingBufferHeight, gl.getError(), [...rgba]]);
+                });
+            """)
+            print("Safari renderer", renderer, report)
+            wait.until(flight_visible, "Flight did not paint edge to edge")
+            assert report and all(report[k] for k in ("fits", "aspect", "controls")), report
+            print("Safari flight PASS", report)
+            browser.find_element("id", "leave").click()
+            wait.until(lambda d: d.execute_script("return !document.querySelector('#world').open"))
         browser.get(url + "robots.txt")

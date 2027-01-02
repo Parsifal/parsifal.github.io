@@ -299,7 +299,7 @@ function animatePortrait() {
   function sync() {
     if (frame !== null) cancelAnimationFrame(frame);
     frame = last = pointer = previous = tap = null;
-    const running = visible && !reduced.matches && !document.hidden;
+    const running = visible && !reduced.matches && !document.hidden && !root.classList.contains("flying");
     root.classList.toggle("running", running);
     layer.hidden = !running || !image.complete || !image.naturalWidth || typeof portraitRuns === "undefined";
     if (layer.hidden) return;
@@ -345,6 +345,7 @@ function animatePortrait() {
     document.getElementById("portrait-grid").addEventListener("load", sync, { once: true });
   }
   document.addEventListener("visibilitychange", sync);
+  document.addEventListener("flightchange", sync);
   window.addEventListener("pageshow", event => { if (event.persisted) sync(); });
   reduced.addEventListener("change", sync);
   new IntersectionObserver(entries => {

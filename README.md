@@ -29,6 +29,21 @@ The screen files were subset with FontTools from the four fonts at revision `b2d
 `--unicodes=U+0020-007E,U+00A0,U+00B7,U+2000-206F,U+20AC,U+00E9 --layout-features=kern,mark,mkmk --flavor=woff2`.
 Extend this set if future copy uses other characters.
 
+## Beyond the code
+
+Scroll down at the end of the card, swipe up or select **Beyond the code**. The button requests
+browser fullscreen when available. The scene also fills the window when the request is denied.
+Only the controls are inset around screen cutouts. With reduced motion, use the button to enter
+a stationary scene and press Play to start the tour.
+
+Drag to look around. Fly with WASD and Q/E or the touch pad, press Space to toggle autopilot,
+or jump to Iris, Helix or Echo. Exit returns to the card. The tour also returns automatically.
+
+[Flight controls](flight.js) load the particle model and renderer on demand. A local worker builds
+the scene from the code portrait. [WebGL 2](light.js) renders the points and glow, with a
+[Canvas 2D fallback](software.js). The drawing buffer can scale down without changing the
+size of the scene. Chromium and Safari compare the canvas edges with the visible viewport.
+
 ## Development
 
 Use Python 3.10+ and Make. Printing and layout checks use Chrome or Chromium (`CHROME=/path/to/chrome`).
