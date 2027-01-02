@@ -33,7 +33,7 @@
     const viewport = () => doc.documentElement.clientWidth;
     function checkBounds(label) {
       check(doc.documentElement.scrollWidth <= viewport() + 1, "Horizontal overflow " + label);
-      const actions = [...doc.querySelectorAll("header a, address a")];
+      const actions = [...doc.querySelectorAll("header a, address a, #enter:not([hidden])")];
       const rects = actions.map(link => link.getBoundingClientRect());
       for (const [i, r] of rects.entries()) {
         const name = actions[i].outerHTML.slice(0, 60);
@@ -48,7 +48,8 @@
 
     checkBounds("at default size");
     check(box("header").height < 128, "Header fills the viewport");
-    check(!find("button, [role=button]"), "Unexpected controls on the card");
+    check(find("#enter").hidden === frame.hasAttribute("sandbox"), "Unexpected flight availability");
+    check(!find("#world").open, "Flight started without user input");
     check(!doc.body.innerText.includes("Open to remote work or relocation"), "Availability is print only");
     check(box("h1").top >= box("header").bottom, "Header obscures name");
     check(box("h1").bottom < height && doc.title.startsWith(find("h1").textContent), "Name missing");
@@ -82,7 +83,7 @@
     check(frame.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches === reduced,
       "Unexpected motion preference");
     if (reduced || frame.hasAttribute("sandbox")) {
-      check(!find(".cipher, canvas:not([hidden])"), "Motion should be disabled");
+      check(!find(".cipher, .portrait canvas:not([hidden]), #world[open]"), "Motion should be disabled");
     }
 
     if (width === 320 || width === 609) {

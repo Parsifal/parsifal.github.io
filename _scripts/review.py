@@ -64,6 +64,7 @@ def check_first_paint(browser, url, size, output):
         }
         sample();
     }""")
+    page.unroute("**/*.js*")  # Let any module dependencies load normally.
     for route in scripts:
         route.continue_()
     page.wait_for_load_state("load")
@@ -185,6 +186,68 @@ def check_static(browser, url):
     page.close()
 
 
+def check_flight(browser, url, size, args):
+    """Exercise dynamic viewport changes, native fullscreen and the software path."""
+    mobile = size["width"] == 390
+    page = browser.new_page(viewport=size, is_mobile=mobile and args.engine != "firefox", has_touch=mobile)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    if mobile:
+        page.add_init_script("""
+            const context = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function(kind, ...rest) {
+                return kind === 'webgl2' ? null : context.call(this, kind, ...rest);
+            };
+            Element.prototype.requestFullscreen = () => Promise.reject(new Error('Fullscreen blocked'));
+        """)
+    page.goto(url)
+    probe = Path(__file__).with_name("flight_probe.js").read_text()
+
+    def check_edges(label):
+        page.wait_for_function(f"""() => {{
+            const r = ({probe})();
+            return r && r.fits && r.aspect && r.controls;
+        }}""", timeout=15000)
+        report = page.evaluate(probe)
+        assert report and all(report[k] for k in ("fits", "aspect", "controls")), report
+        print(label, report, flush=True)
+        if args.output:
+            page.screenshot(path=args.output / f"flight-{label}.png")
+
+    if mobile:
+        page.locator("#enter").tap()
+    else:
+        page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+        page.mouse.wheel(0, 120)
+    expect(page.locator("#world")).to_be_visible(timeout=20000)
+    expect(page.locator(".portrait canvas")).to_be_hidden()
+    page.wait_for_function("() => +document.querySelector('#world').style.getPropertyValue('--hud') === 1", timeout=30000)
+    check_edges(str(size["width"]))
+    page.locator("#pilot").click()
+    expect(page.locator("#pilot")).to_have_attribute("aria-label", "Resume autopilot")
+    if mobile:
+        assert not page.evaluate("!!document.fullscreenElement")
+        expect(page.locator("#stick")).to_be_visible()
+        page.set_viewport_size(dict(width=844, height=390))
+        check_edges("landscape")
+        page.set_viewport_size(dict(width=390, height=735))
+        check_edges("short")
+        page.set_viewport_size(size)
+    elif args.engine == "chromium" and page.evaluate("document.fullscreenEnabled"):
+        page.locator("#expand").click()
+        page.wait_for_function("() => document.fullscreenElement === document.documentElement")
+        check_edges("fullscreen")
+    page.locator("#help").click()
+    expect(page.locator("#guide")).to_be_visible()
+    page.locator("#dismiss").click()
+    page.locator("#leave").click()
+    expect(page.locator("#world")).to_be_hidden(timeout=15000)
+    page.wait_for_function("() => !document.fullscreenElement")
+    expect(page.locator(".portrait canvas")).to_be_visible()
+    assert not errors, errors
+    page.close()
+
+
 def check_motion(browser, url, size, args):
     mobile = size["width"] == 390
     page = browser.new_page(viewport=size, color_scheme="dark", has_touch=mobile)
@@ -224,7 +287,8 @@ def check_motion(browser, url, size, args):
     page.goto(url)
     image = page.locator(".portrait img")
     layer = page.locator(".portrait canvas")
-    expect(page.get_by_role("button")).to_have_count(0)
+    expect(page.locator("#enter")).to_be_visible()
+    expect(page.locator("#world")).to_be_hidden()
     expect(image).to_have_css("opacity", "1")
     images = [src for src in requests if ".webp" in src]
     assert images == [image.evaluate("img => img.currentSrc")] and "portrait-dark.webp" in images[0], images
@@ -371,5 +435,6 @@ if __name__ == "__main__":
             size = dict(width=width, height=height)
             check_first_paint(browser, url, size, args.output)
             check_motion(browser, url, size, args)
+            check_flight(browser, url, size, args)
             print(args.engine, browser.version, width, "PASS", flush=True)
         browser.close()

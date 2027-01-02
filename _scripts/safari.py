@@ -85,4 +85,17 @@ with webdriver.Safari() as browser, serve(".", MotionTest) as url:
         assert len(frames) == 2, f"{visit}: portrait stayed still during the name reveal ({frames})"
         assert changed > 50, f"{visit}: no visible idle motion ({changed} changed pixels)"
         print("Safari", visit, "PASS", opening, changed, "changed pixels after reveal")
+        if visit == "warm":
+            probe = Path(__file__).with_name("flight_probe.js").read_text()
+            browser.find_element("id", "enter").click()
+            wait = WebDriverWait(browser, 30)
+            wait.until(lambda d: d.execute_script(
+                "return +document.querySelector('#world').style.getPropertyValue('--hud') === 1"
+            ))
+            report = browser.execute_script(f"return ({probe})();")
+            browser.save_screenshot("warm-flight.png")
+            assert report and all(report[k] for k in ("fits", "aspect", "controls")), report
+            print("Safari flight PASS", report)
+            browser.find_element("id", "leave").click()
+            wait.until(lambda d: d.execute_script("return !document.querySelector('#world').open"))
         browser.get(url + "robots.txt")

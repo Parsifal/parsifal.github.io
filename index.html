@@ -2,13 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090a10" />
     <meta name="theme-color" content="#f9f9fd" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; worker-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <meta name="referrer" content="no-referrer" />
     <title>Andrey Kuranov (Parsifal) — Software Engineer · Cybersecurity</title>
@@ -18,10 +18,12 @@
     />
     <link rel="canonical" href="https://parsifal.dev/" />
     <link rel="stylesheet" href="screen.css?v=76956f6033c5" media="screen" />
+    <link rel="stylesheet" href="flight.css?v=922a367f1f3a" />
     <link rel="preload" as="image" href="assets/portrait-dark.webp?v=5320017ac940" media="screen and (prefers-color-scheme: dark)" fetchpriority="high" />
     <link rel="preload" as="image" href="assets/portrait-light.webp?v=ebd3babe98f5" media="screen and (prefers-color-scheme: light)" fetchpriority="high" />
     <script async id="portrait-grid" fetchpriority="high" src="assets/portrait-grid.js?v=d861d6fabf16"></script>
-    <script defer fetchpriority="high" src="motion.js?v=31396a28724b"></script>
+    <script defer fetchpriority="high" src="motion.js?v=0b1ef0dd224a"></script>
+    <script type="module" src="flight.js?v=3750a11e6753"></script>
     <link rel="icon" href="assets/mark.svg?v=61dbf95729ee" type="image/svg+xml" />
     <link rel="preload" href="assets/dm-bold.woff2?v=36d902efea91" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/dm-regular.woff2?v=a9f01bb9e53c" as="font" type="font/woff2" crossorigin />
@@ -138,6 +140,9 @@
         </picture>
       </div>
 
+      <button id="enter" aria-haspopup="dialog" aria-label="Beyond the code, start 3D flight" hidden>
+        <span class="aperture"></span><span>Beyond the code</span><i></i>
+      </button>
       <!-- The sections below are part of the printable CV. -->
       <section id="skills">
         <h2>Skills</h2>
@@ -233,5 +238,52 @@
         </div>
       </section>
     </main>
+    <dialog id="world" hidden aria-label="Beyond the code">
+      <canvas id="space" aria-label="Interactive flight through a constellation of code"></canvas>
+      <div class="hud top">
+        <span class="world-brand"><img src="assets/mark.svg?v=61dbf95729ee" alt="" width="27" height="27" /><span>Beyond the code</span></span>
+        <button id="expand" aria-label="Enter fullscreen" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6" />
+          </svg>
+        </button>
+        <button id="help" aria-label="Flight controls" aria-expanded="false" aria-controls="guide">?</button>
+        <button id="leave" aria-label="Return to profile" autofocus><span>Exit</span><i class="close"></i></button>
+      </div>
+      <div id="guide" hidden>
+        <strong>Flight controls</strong>
+        <dl class="pointer-guide">
+          <dt>Drag</dt><dd>Look around</dd>
+          <dt>Scroll</dt><dd>Fly forward or back</dd>
+          <dt>W A S D</dt><dd>Move freely</dd>
+          <dt>Q E</dt><dd>Descend or rise</dd>
+          <dt>Shift</dt><dd>Accelerate</dd>
+          <dt>Space</dt><dd>Toggle autopilot</dd>
+          <dt>Esc</dt><dd>Return to profile</dd>
+        </dl>
+        <dl class="touch-guide">
+          <dt>Drag</dt><dd>Look around</dd>
+          <dt>Left pad</dt><dd>Move and steer</dd>
+          <dt>Play</dt><dd>Resume the tour</dd>
+          <dt>Exit</dt><dd>Return to profile</dd>
+        </dl>
+        <button id="dismiss">Got it</button>
+      </div>
+      <div id="stick" aria-hidden="true"><i></i></div>
+      <div class="hud deck">
+        <div id="hint"></div>
+        <div class="controls">
+          <button id="pilot" aria-label="Pause autopilot"><i></i></button>
+          <div class="route">
+            <div class="stops">
+              <button data-stop="1">Iris</button>
+              <button data-stop="13">Helix</button>
+              <button data-stop="30">Echo</button>
+            </div>
+            <input type="range" min="0" max="38" step=".05" value="0" aria-label="Flight position" />
+          </div>
+        </div>
+      </div>
+    </dialog>
   </body>
 </html>
