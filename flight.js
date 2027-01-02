@@ -153,6 +153,19 @@ function newCanvas() {
   rect = null;
 }
 
+// Some WebKit configurations create a WebGL context but cannot present pixels.
+// Check a single known color once, before allocating the particle buffers.
+function checkSurface(gl) {
+  gl.clearColor(.25, .5, .75, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  const probe = document.createElement('canvas');
+  probe.width = probe.height = 1;
+  const ctx = probe.getContext('2d');
+  ctx.drawImage(gl.canvas, 0, 0, 1, 1, 0, 0, 1, 1);
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+  if (a < 240 || b < 150 || r > 100 || g < 90) throw Error('Unusable WebGL surface');
+}
+
 async function prepare() {
   const [space, light] = await Promise.all([import('./space.js'), import('./light.js')]);
   await image.decode().catch(() => {});
@@ -167,6 +180,7 @@ async function prepare() {
         antialias: false
       });
       if (gl) {
+        checkSurface(gl);
         const fresh = light.optics(gl, model, font);
         canvas.addEventListener('webglcontextlost', e => {
           e.preventDefault();

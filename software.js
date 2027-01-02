@@ -3,7 +3,8 @@
 
 export function software(canvas, model, font, touch) {
   const ctx = canvas.getContext('2d', {
-    alpha: false
+    alpha: false,
+    willReadFrequently: true
   });
   const {
     sin,
@@ -21,7 +22,7 @@ export function software(canvas, model, font, touch) {
   const dots = document.createElement('canvas');
   dots.width = 320;
   dots.height = 64;
-  const d = dots.getContext('2d');
+  const d = dots.getContext('2d', { willReadFrequently: true });
   palette.forEach((c, i) => {
     const x = i * 64 + 32;
     const g = d.createRadialGradient(x, 32, 0, x, 32, 32);

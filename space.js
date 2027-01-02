@@ -182,7 +182,7 @@ export function relief(img, density) {
   const width = Math.round(430 * sqrt(density));
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = width;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const samples = [];
   try {
     ctx.drawImage(img, 0, 0, width, width);
@@ -204,7 +204,7 @@ export function atlas() {
   const sheet = document.createElement('canvas');
   sheet.width = 512;
   sheet.height = 384;
-  const c = sheet.getContext('2d');
+  const c = sheet.getContext('2d', { willReadFrequently: true });
   c.fillStyle = '#fff';
   c.font = '700 40px "JetBrains Mono", monospace';
   c.textAlign = 'center';

@@ -110,6 +110,17 @@ with webdriver.Safari() as browser, serve(".", MotionTest) as url:
                 "return +document.querySelector('#world').style.getPropertyValue('--hud') === 1"
             ))
             report = browser.execute_script(f"return ({probe})();")
+            renderer = browser.execute_async_script("""
+                const done = arguments[0];
+                const gl = document.querySelector('#space').getContext('webgl2');
+                if (!gl) return done(['Canvas 2D']);
+                requestAnimationFrame(() => {
+                    const rgba = new Uint8Array(4);
+                    gl.readPixels(1, 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+                    done(['WebGL 2', gl.drawingBufferWidth, gl.drawingBufferHeight, gl.getError(), [...rgba]]);
+                });
+            """)
+            print("Safari renderer", renderer, report)
             wait.until(flight_visible, "Flight did not paint edge to edge")
             assert report and all(report[k] for k in ("fits", "aspect", "controls")), report
             print("Safari flight PASS", report)
