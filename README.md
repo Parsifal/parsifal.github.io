@@ -11,13 +11,13 @@ The browser chooses one code portrait for the system theme. The two WebPs have t
 intensities from [both portraits](assets/portrait-grid.js) so Safari never has to read pixels
 back from a canvas. The grid loads independently so a late response cannot delay the
 text reveal or the background. Each group of characters animates independently. Moving the mouse leaves a short,
-fading trail of code. A tap lights one spot. Idle updates slow after the opening.
+fading trail of code. A tap lights one spot. Idle motion runs at up to about 30 frames per second.
 The [background code](assets/code.svg) drifts and follows the mouse
 across the page. The gradient dot becomes a blinking cursor after the opening.
 
-Only the name decodes, from left to right. Each word has one fixed-width overlay
-from `data-type`. The actual heading stays in the HTML and sets the layout throughout.
-CSS restores it if the script fails. Links and other text are readable from first paint.
+A color wave travels from the glasses across the text. The original text sets
+the layout throughout. Temporary symbols are clipped inside a separate overlay
+so they cannot move the baseline. CSS restores readable text if the script fails.
 Keyboard focus, a click or a width change finishes the opening immediately.
 
 Motion stops off screen and in hidden tabs. Reduced motion and forced colors keep the page still.
