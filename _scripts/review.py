@@ -247,6 +247,23 @@ def check_flight(browser, url, size, args):
     assert not errors, errors
     page.close()
 
+    if mobile:
+        # Also exercise the normal renderer with a high-density touch viewport.
+        page = browser.new_page(viewport=size, device_scale_factor=3, has_touch=True, reduced_motion="reduce")
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url)
+        page.keyboard.press("PageDown")
+        expect(page.locator("#world")).to_be_hidden()
+        page.locator("#enter").tap()
+        expect(page.locator("#world")).to_be_visible(timeout=20000)
+        expect(page.locator("#pilot")).to_have_attribute("aria-label", "Resume autopilot")
+        check_edges("retina")
+        page.locator("#leave").tap()
+        expect(page.locator("#world")).to_be_hidden()
+        page.wait_for_function("() => !document.fullscreenElement")
+        assert not errors, errors
+        page.close()
+
 
 def check_motion(browser, url, size, args):
     mobile = size["width"] == 390

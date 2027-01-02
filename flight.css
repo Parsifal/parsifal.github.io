@@ -27,7 +27,8 @@
 }
 @media (max-width:74rem){#enter:not([hidden]){margin-left:24%; font-size:.81rem;gap:.64rem}}
 @media (max-width:62rem){#enter:not([hidden]){margin-left:28%;padding-inline:0;}#enter i{display:none}}
-@media (max-width:55rem) and (aspect-ratio < 6/5), (max-width:35rem), (max-width:64rem) and (max-aspect-ratio:4/5) {
+@media screen and (max-width:55rem) and (aspect-ratio < 6/5), screen and (max-width:35rem),
+       screen and (max-width:64rem) and (max-aspect-ratio:4/5) {
   #enter:not([hidden]){grid-area:4/1;justify-self:end; margin:0 0 .6rem; font-size:clamp(.69rem,3.1vw,.85rem); padding:.3rem .1rem}
   #enter .aperture { width:21px; height:21px; }
   /* Reserve the row before the module enables the launch button. */
@@ -35,7 +36,7 @@
   #enter:not([hidden]) {max-width:44%}
   #enter .aperture {flex-shrink:0}
 }
-@media (max-width:22rem), (width > 35rem) and (max-width:55rem) and (min-aspect-ratio:6/5) {
+@media screen and (max-width:22rem), screen and (width > 35rem) and (max-width:55rem) and (min-aspect-ratio:6/5) {
   #enter:not([hidden]) {grid-area:5 / 1 / 6 / -1; justify-self:center; margin:0 0 .3rem; font-size:.81rem;}
   .location{padding-bottom:0;max-width:none;min-height:0}
   #enter:not([hidden]){max-width:100%}
@@ -77,6 +78,7 @@
   display:block;
   width:100%;
   height:100%;
+  background:#04051a;
   cursor:grab;
   touch-action:none;
   opacity:0;
@@ -94,7 +96,7 @@
   border:1px solid #e0e2ff42; background:#0d0d23a6; backdrop-filter:blur(15px);
 }
 #world .top button:hover,#world #pilot:hover,#world #dismiss:hover{border-color:#e0dfff98;background:#262544}
-#leave {gap:13px;padding:0 18px;font-size:.875rem!important}
+#world #leave {gap:13px;padding:0 18px;font-size:.875rem}
 .close {display:block;position:relative;width:15px;height:15px;}
 .close::before,.close::after{position:absolute; content:''; height:1.6px;width:18px;background:white;top:7px;left:-1px;transform:rotate(45deg)}
 .close::after{transform:rotate(-45deg)}
@@ -116,7 +118,7 @@
 .stops{display:flex;justify-content:space-between}
 #world .stops button{font-size:.9rem; color:#bfc1df;transition:color .25s;letter-spacing:-.02em}
 #world .stops button.active,#world .stops button:hover{color:#fff;text-shadow:0 0 11px #b0d5ff}
-.route input{position:absolute;top:38px;height:32px;width:100%;appearance:none;background:none;cursor:pointer;touch-action:none}
+.route input{position:absolute;left:0;top:38px;height:32px;width:100%;appearance:none;background:none;cursor:pointer;touch-action:none}
 .route input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#6ce2ff,#d4aaff var(--done),#d1d0ee55 var(--done))}
 .route input::-moz-range-track{height:2px;background:#aaaacd;}
 .route input::-webkit-slider-thumb{appearance:none;width:10px;height:10px;border-radius:50%;background:white;box-shadow:0 0 10px #89ebff,0 0 22px #ab88ff; margin-top:-4px}

@@ -74,7 +74,9 @@ function syncScreen() {
   expand.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled) || !request || !restore;
   expand.title = full ? 'Exit fullscreen' : 'Enter fullscreen';
   expand.setAttribute('aria-label', expand.title);
-  expand.querySelector('path').setAttribute('d', full ? 'M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6' : 'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6');
+  expand.querySelector('path').setAttribute('d', full
+    ? 'M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6'
+    : 'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6');
 }
 
 async function restoreScreen() {
@@ -230,7 +232,13 @@ function setAuto(to, instant = false) {
   world.classList.toggle('manual', !auto);
   pilot.setAttribute('aria-label', auto ? 'Pause autopilot' : 'Resume autopilot');
   pilot.title = pilot.getAttribute('aria-label');
-  hint.textContent = auto ? compact.matches ? 'Drag to explore freely' : 'Drag to look around  ·  Scroll or use WASD to fly' : compact.matches ? 'Move with the pad' : 'Free flight  ·  Q / E altitude  ·  Shift boost  ·  Space to resume';
+  if (compact.matches) {
+    hint.textContent = auto ? 'Drag to explore freely' : 'Move with the pad';
+  } else {
+    hint.textContent = auto
+      ? 'Drag to look around  ·  Scroll or use WASD to fly'
+      : 'Free flight  ·  Q / E altitude  ·  Shift boost  ·  Space to resume';
+  }
   hintLeft = auto ? 5 : 4;
 }
 
@@ -388,7 +396,10 @@ function tick(now) {
   if (guide.hidden && !scrub) {
     if (!reduced.matches || auto) seconds += dt;
     hintLeft -= dt;
-    if (leaving) exitAge += dt;else if (phase < 1) phase = Math.min(1, phase + dt / 2.75);else if (auto) path(dt);else manual(dt);
+    if (leaving) exitAge += dt;
+    else if (phase < 1) phase = Math.min(1, phase + dt / 2.75);
+    else if (auto) path(dt);
+    else manual(dt);
   }
   if (leaving && exitAge > (returning ? 1.92 : .72)) {
     closeFlight();
@@ -491,7 +502,8 @@ find('#dismiss').onclick = () => {
 };
 world.oncancel = e => {
   e.preventDefault();
-  if (!guide.hidden) guideOpen(false);else leave();
+  if (!guide.hidden) guideOpen(false);
+  else leave();
 };
 world.addEventListener('pointerdown', e => {
   if (leaving || phase < .8) return;

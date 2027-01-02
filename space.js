@@ -5,7 +5,6 @@ const {
   sin,
   sqrt,
   pow,
-  exp,
   max,
   min
 } = Math;
@@ -41,7 +40,8 @@ export function universe(sample, density) {
     const c = tint(rnd(), rnd() * .68),
       x = r * cos(a),
       y = r * sin(a);
-    if (i % 63 === 0) fleck(x, y, z, c, .5 + rnd(), .27 + rnd() * .54, 0);else add(x, y, z, .012 + rnd() * .036, c, .10 + rnd() * .56, -1, 0);
+    if (i % 63 === 0) fleck(x, y, z, c, .5 + rnd(), .27 + rnd() * .54, 0);
+    else add(x, y, z, .012 + rnd() * .036, c, .10 + rnd() * .56, -1, 0);
   }
   for (let i = 0; i < 3400 * density; i++) {
     const a = rnd() * tau,

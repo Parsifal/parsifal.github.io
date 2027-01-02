@@ -61,6 +61,23 @@ def portrait(browser, name):
     return region
 
 
+def flight_visible(browser):
+    # Safari may present the WebGL surface after the controls have painted.
+    screen = Image.open(BytesIO(browser.get_screenshot_as_png())).convert("RGB")
+    screen.save("warm-flight.png")
+    w, h = screen.size
+    gray = screen.convert("L")
+    # The card underneath is light. Check all edges, then require bright particles
+    # in the middle so a solid dark background cannot pass on its own.
+    edges = [(0, 0, w, 3), (0, h - 3, w, h), (0, 0, 3, h), (w - 3, 0, w, h)]
+    for box in edges:
+        strip = gray.crop(box)
+        if sum(strip.histogram()[:90]) < strip.width * strip.height * .8:
+            return False
+    center = gray.crop((w // 4, h // 4, w * 3 // 4, h * 3 // 4))
+    return sum(center.histogram()[125:]) > 100
+
+
 with webdriver.Safari() as browser, serve(".", MotionTest) as url:
     browser.get(url + "robots.txt")
     MotionTest.reduced = browser.execute_script("return matchMedia('(prefers-reduced-motion: reduce)').matches")
@@ -93,7 +110,7 @@ with webdriver.Safari() as browser, serve(".", MotionTest) as url:
                 "return +document.querySelector('#world').style.getPropertyValue('--hud') === 1"
             ))
             report = browser.execute_script(f"return ({probe})();")
-            browser.save_screenshot("warm-flight.png")
+            wait.until(flight_visible, "Flight did not paint edge to edge")
             assert report and all(report[k] for k in ("fits", "aspect", "controls")), report
             print("Safari flight PASS", report)
             browser.find_element("id", "leave").click()
