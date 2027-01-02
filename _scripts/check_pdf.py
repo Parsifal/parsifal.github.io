@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from xml.etree import ElementTree
 
-from check_site import PAGE, Portfolio, contact_label, local_path, require
+from check_site import PAGE, Portfolio, contact_label, require
 
 
 def typography(xml):
@@ -70,20 +70,18 @@ def raster(path):
     return subprocess.check_output(["pdftoppm", "-singlefile", "-r", "96", path])
 
 
-def check_print_update(before):
-    """A color or spacing change can leave every word in the proof unchanged."""
+def check_print_update(before, chrome):
+    """Only require pixel parity for edits to the print stylesheet."""
     css = Path("profile.css")
     if (before / css).is_file() and (before / css).read_bytes() == css.read_bytes():
         return
-    # The download may have moved or been renamed in the same change.
-    old = Portfolio((before / PAGE).read_text(encoding="utf-8"))
-    if not old.download_url:
-        return
-    previous = before / local_path(old.download_url)
     page = Portfolio(PAGE.read_text(encoding="utf-8"))
     page.check()
-    require(raster(previous) != raster(page.download),
-            "Print styles changed without a visible résumé update. Run make pdf and commit the PDF and HTML.")
+    with TemporaryDirectory() as directory:
+        proof = Path(directory) / "proof.pdf"
+        print_pdf(page, chrome, proof)
+        require(raster(proof) == raster(page.download),
+                "Print styles differ from the download. Run make pdf and commit the PDF and HTML.")
 
 
 def save_pdf(page, candidate, output):

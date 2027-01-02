@@ -330,6 +330,7 @@ def check_motion(browser, url, size, args):
     with page.expect_download() as download:
         page.keyboard.press("Enter")
     assert download.value.path().read_bytes() == Path(download.value.suggested_filename).read_bytes()
+    assert all(src.startswith(url) for src in requests), "Unexpected external request"
     assert not errors, errors
     page.close()
 
@@ -340,13 +341,13 @@ if __name__ == "__main__":
     parser.add_argument("--before", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if args.before:
-        check_print_update(args.before)
     if args.output:
         args.output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw, serve(".") as url:
         engine = getattr(pw, args.engine)
         binary = os.getenv("CHROME") if engine.name == "chromium" else None
+        if args.before:
+            check_print_update(args.before, os.getenv("CHROME") or pw.chromium.executable_path)
         browser = engine.launch(executable_path=binary or engine.executable_path)
         check_static(browser, url)
         check_cold_portrait(browser, url)

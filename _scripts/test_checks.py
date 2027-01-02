@@ -1,15 +1,15 @@
 """Regression tests for profile parsing and safe résumé updates."""
 
 import unittest
-from xml.etree import ElementTree
 from pathlib import Path
 from queue import Empty
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
+from xml.etree import ElementTree
 
 from check_layout import Handler, wait_for_result
 from check_pdf import check_link_labels, check_print_update, typography, check_text, read_pdf, save_pdf
-from check_site import PAGE, Portfolio, versioned_css
+from check_site import PAGE, Portfolio, local_path, versioned_css
 
 
 class Checks(unittest.TestCase):
@@ -111,25 +111,27 @@ class Checks(unittest.TestCase):
         self.assertNotEqual(styles(xml), styles(xml.replace("#6034df", "#7044cf")))
         self.assertNotEqual(styles(xml), styles(xml.replace("51", "52")))
 
-    def test_print_style_change_requires_new_download(self):
-        page = Portfolio(PAGE.read_text(encoding="utf-8"))
-        page.check()
-        with TemporaryDirectory() as directory:
+    def test_print_style_edit_checks_fresh_render(self):
+        with TemporaryDirectory() as directory, patch("check_pdf.print_pdf") as render:
             before = Path(directory)
             css = before / "profile.css"
-            for path in (page.download, Path("archive/previous.pdf")):
-                previous = before / path
-                previous.parent.mkdir(parents=True, exist_ok=True)
-                previous.write_bytes(page.download.read_bytes())
-                (before / PAGE).write_text(page.html.replace(page.download_url, f"{path.as_posix()}?v=old"),
-                                           encoding="utf-8")
-                css.write_bytes(Path("profile.css").read_bytes())
-                check_print_update(before)
-                css.write_text("h1 { color: red }")
-                with self.assertRaisesRegex(SystemExit, "Print styles changed"):
-                    check_print_update(before)
-                with patch("check_pdf.raster", side_effect=[b"old", b"new"]):
-                    check_print_update(before)
+            css.write_bytes(Path("profile.css").read_bytes())
+            check_print_update(before, "chrome")
+            render.assert_not_called()
+            css.write_text("/* different source, possibly the same layout */")
+            with patch("check_pdf.raster", side_effect=[b"same", b"same", b"new", b"old"]):
+                check_print_update(before, "chrome")
+                with self.assertRaisesRegex(SystemExit, "Print styles differ"):
+                    check_print_update(before, "chrome")
+            self.assertEqual(render.call_count, 2)
+
+    def test_asset_stays_in_project(self):
+        self.assertEqual(local_path("assets/mark.svg?v=1"), Path("assets/mark.svg"))
+        with TemporaryDirectory(dir=".") as directory:
+            link = Path(directory) / "linked"
+            link.symlink_to(Path.cwd().parent, target_is_directory=True)
+            with self.assertRaisesRegex(SystemExit, "outside project"):
+                local_path(str(link.absolute().relative_to(Path.cwd())))
 
     def test_html_replace_failure_rolls_back_download(self):
         page = Portfolio(PAGE.read_text(encoding="utf-8"))

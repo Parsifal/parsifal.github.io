@@ -46,8 +46,9 @@ PDF checks need `pdfinfo`, `pdftotext`, `pdftohtml` and `pdftoppm` from Poppler.
 For a separate proof, run `make pdf PDF=proof.pdf` and compare it with `python3 -B _scripts/check_pdf.py proof.pdf`.
 The comparison checks words, contact labels and destinations, font families, sizes, colors
 and vertical positions. It ignores PDF metadata, font subset prefixes and text run boundaries.
-When `profile.css` changes, the PR also compares the old and new downloads as rendered
-pages at 96 dpi. A date-only change cannot satisfy that check.
+When `profile.css` changes, the PR also compares the download with a fresh Chrome print
+at 96 dpi. A comment-only edit can pass without replacing the résumé. A visual change
+requires a matching download.
 If a failed HTML update also prevents restoring the previous CV, `make pdf` reports the path to its backup.
 Use `make layout PREVIEW_DIR=previews` for screenshots. The PR workflow checks layout stability during
 loading and text animation, continuous portrait updates, pointer reversals, keyboard downloads, rotation

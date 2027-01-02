@@ -29,6 +29,7 @@ def local_path(url):
     parsed = urlsplit(url)
     path = Path(parsed.path.lstrip("/"))
     require(not parsed.netloc and not parsed.scheme and ".." not in path.parts, f"Not local: {url}")
+    require(path.resolve().is_relative_to(Path.cwd()), f"Asset outside project: {url}")
     return path
 
 
