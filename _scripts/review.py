@@ -301,7 +301,22 @@ def check_motion(browser, url, size, args):
     expect(layer).to_be_visible()
     expect(page.locator(".download")).to_have_css("background-color", "rgb(20, 19, 33)")
     capture("light")
-    # Rebuild a grid one hour into the animation, as on a system theme change.
+    # Check the actual drawing coordinates against the decoded silhouette, including the lens.
+    assert image.evaluate("""img => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        return portraitCells(0).every(({x, y}) => {
+            for (let j = y; j < y + dy; j++)
+                for (let i = x; i < x + dx; i++)
+                    if (data[4 * (j * canvas.width + i) + 3] !== 255) return false;
+            return true;
+        });
+    }"""), "Animated glyph overlaps a transparent edge"
+    # A late start should not synchronize the rows.
     assert page.evaluate("""() => {
         const time = 3_600_000;
         const cells = portraitCells(time);

@@ -5,7 +5,7 @@ const portrait = document.querySelector(".portrait");
 const image = portrait.querySelector("img");
 const field = document.querySelector(".field");
 const reduced = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active), print");
-const dark = matchMedia("(prefers-color-scheme: dark)");
+const glasses = { x: .30, y: .31 };
 const symbols = "01{}[]()<>/+=;:abcdefxyz";
 
 // Read actual letter boxes once. Wrapping, selection and accessible text stay native.
@@ -72,8 +72,8 @@ async function assemble() {
   const name = document.querySelector("h1 [data-type]");
   if (getComputedStyle(name).getPropertyValue("--primed").trim() !== "yes") return finish();
   const face = image.getBoundingClientRect();
-  const originX = face.left + face.width * .36;
-  const originY = face.top + face.height * .37;
+  const originX = face.left + face.width * glasses.x;
+  const originY = face.top + face.height * glasses.y;
   const distanceFromFace = (x, y) => Math.hypot(x - originX, y - originY);
   letters = measureLetters(distanceFromFace, overlays);
   if (!letters.length) return finish();
@@ -140,28 +140,23 @@ function followMouse() {
   reduced.addEventListener("change", reset);
 }
 
-// The precomputed 144 × 96 grids avoid reading WebP pixels back from a canvas in Safari.
+// Keep the animation inside fully opaque tiles without reading pixels back in Safari.
 const dx = 8, dy = 12, hues = 12;
 const code = "const {x,y} = cell; ctx.clearRect(x,y,dx,dy); const age = time - cell.start; ";
 function portraitCells(time) {
-  const grid = dark.matches ? portraitGrids.dark : portraitGrids.light;
-  const width = image.naturalWidth / dx;
-  const height = grid.length;
   const cells = [];
-  for (let row = 0; row < height; row++) {
-    let end = 0, period, offset;
-    for (let col = 0; col < grid[row].length; col++) {
-      const power = parseInt(grid[row][col], 16) / 15;
-      if (!power) continue;
+  for (const [row, first, limit] of portraitRuns) {
+    let end = first, period, offset;
+    for (let col = first; col < limit; col++) {
       // Short, independent runs keep the silhouette still and avoid a synchronized reset.
       if (col >= end) {
         end = col + 3 + Math.floor(Math.random() * 6);
         period = 3000 + Math.random() * 3800;
         offset = Math.random() * period;
       }
-      const hue = Math.min(1, Math.max(0, (col / width - .12) * 1.05 + row / height * .23));
+      const hue = Math.min(1, Math.max(0, (col / 144 - .18 + row / 96 * .06) / .66));
       cells.push({
-        x: col * dx, y: row * dy, power,
+        x: col * dx, y: row * dy,
         hue: Math.round(hue * (hues - 1)) * dy, seed: col + 17 * row,
         period, start: time - (offset + (end - col) * 58) % period,
         energy: 0, glow: 0, opacity: 0, glyph: 0,
@@ -191,9 +186,9 @@ function glyphs(font) {
     ink.addColorStop(1, right);
     return ink;
   }
-  ctx.fillStyle = dark.matches ? gradient("#102d3c", "#241c40", "#3d1c32") : gradient("#d5f5ff", "#e9e1ff", "#ffe0f1");
+  ctx.fillStyle = gradient("#07243b", "#1f1639", "#401634");
   ctx.fillRect(0, 0, sheet.width, sheet.height);
-  ctx.fillStyle = dark.matches ? gradient("#9af9ff", "#ebdeff", "#ffbce5") : gradient("#004f75", "#38127f", "#88104d");
+  ctx.fillStyle = gradient("#9af9ff", "#e0d4ff", "#ffbce5");
   ctx.font = font;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -229,7 +224,7 @@ function animatePortrait() {
   layer.hidden = true;
   portrait.append(layer);
 
-  let source, cells, sheet, visible = false, frame = null;
+  let cells, sheet, visible = false, frame = null;
   let time = 0, last = null, ambientFrame = -Infinity;
   let pulse = !reduced.matches;
   let pointer, previous, tap, moved = -Infinity;
@@ -264,9 +259,9 @@ function animatePortrait() {
     // Light the profile once, starting at the glasses and travelling toward its edges.
     if (pulse) {
       for (const cell of cells) {
-        const radius = Math.hypot(cell.x - layer.width * .36, cell.y - layer.height * .37);
+        const radius = Math.hypot(cell.x - layer.width * glasses.x, cell.y - layer.height * glasses.y);
         const strength = Math.max(0, 1 - Math.abs(radius - time * 1.8) / 180);
-        cell.energy = Math.max(cell.energy, strength * cell.power * .46);
+        cell.energy = Math.max(cell.energy, strength * .42);
       }
       pulse = time < 610;
     }
@@ -280,7 +275,7 @@ function animatePortrait() {
       if (!cell.energy && (!ambientDue || (time < cell.start && !cell.opacity))) continue;
       if (time >= cell.start + 960) cell.start += cell.period;
       const age = time - cell.start;
-      const ambient = age >= 0 ? Math.sin(age * Math.PI / 960) * cell.power * .78 : 0;
+      const ambient = age >= 0 ? Math.sin(age * Math.PI / 960) * .64 : 0;
       if (cell.energy) {
         cell.glow += (cell.energy - cell.glow) * rise;
         cell.energy *= decay;
@@ -306,9 +301,9 @@ function animatePortrait() {
     frame = last = pointer = previous = tap = null;
     const running = visible && !reduced.matches && !document.hidden;
     root.classList.toggle("running", running);
-    layer.hidden = !running || !image.complete || !image.naturalWidth || typeof portraitGrids === "undefined";
+    layer.hidden = !running || !image.complete || !image.naturalWidth || typeof portraitRuns === "undefined";
     if (layer.hidden) return;
-    if (source !== image.currentSrc) {
+    if (!sheet) {
       layer.width = image.naturalWidth;
       layer.height = image.naturalHeight;
       ctx = portraitContext(layer);
@@ -316,7 +311,6 @@ function animatePortrait() {
         layer.hidden = true;
         return;
       }
-      source = image.currentSrc;
       cells = portraitCells(time);
       // Canvas snapshots the glyphs. Never bake a still-loading web font into the sheet.
       const loaded = document.fonts.check(portraitFont);
@@ -342,12 +336,12 @@ function animatePortrait() {
     if (event.pointerType === "mouse") pointer = previous = null;
   });
   // The observer can see a complete image before its load event is delivered.
-  // Only a different picture (e.g. a theme change) needs a new grid.
+  // Both themes share a silhouette, so a theme change can keep the current frame.
   image.addEventListener("load", () => {
-    if (frame === null || source !== image.currentSrc) sync();
+    if (frame === null) sync();
   });
   // Only the portrait needs the grid. The text and background can start without it.
-  if (typeof portraitGrids === "undefined") {
+  if (typeof portraitRuns === "undefined") {
     document.getElementById("portrait-grid").addEventListener("load", sync, { once: true });
   }
   document.addEventListener("visibilitychange", sync);

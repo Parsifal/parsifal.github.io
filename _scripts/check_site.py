@@ -161,11 +161,13 @@ class Portfolio(HTMLParser):
             if path.suffix == ".css":
                 css = path.read_text(encoding="utf-8")
                 require(css == versioned_css(css), f"Outdated URLs in {path}. Run make assets.")
-            if tag.startswith("<meta") or path.suffix not in {".css", ".js", ".pdf", ".svg", ".woff2", ".webp"}:
+            if path.suffix not in {".css", ".jpg", ".js", ".pdf", ".svg", ".woff2", ".webp"}:
                 continue
             current = versioned_url(path, source)
+            if tag.startswith("<meta") and ORIGIN in tag:
+                url, current = ORIGIN + url, ORIGIN + current
             if url != current:
-                pattern = rf"""(\s(?:href|src|srcset)\s*=\s*)(["']){re.escape(url)}\2"""
+                pattern = rf"""(\s(?:href|src|srcset|content)\s*=\s*)(["']){re.escape(url)}\2"""
                 updated, count = re.subn(pattern, rf"\1\g<2>{current}\2", tag)
                 require(count == 1, f"Quote the asset URL: {url}")
                 html = html.replace(tag, updated)

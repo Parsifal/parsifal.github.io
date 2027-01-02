@@ -6,12 +6,12 @@ Andrey Kuranov’s business card and [CV](andrey-kuranov.pdf) on GitHub Pages.
 show the short introduction and portrait. [Print styles](profile.css) include the complete skills,
 employment, education and availability. Edit the shared name, role and contacts in one place.
 
-The browser chooses one code portrait for the system theme. The two WebPs have the same
-144 × 96 character grid with 8 × 12 px cells. [Motion](motion.js) uses precomputed cell
-intensities from [both portraits](assets/portrait-grid.js) so Safari never has to read pixels
-back from a canvas. The grid loads independently so a late response cannot delay the
-text reveal or the background. Each group of characters animates independently. Moving the mouse leaves a short,
-fading trail of code. A tap sends a short ripple through nearby characters. Idle motion runs at up to about 30 frames per second.
+The light and dark portraits share the same silhouette. The WebPs carry the fine outline,
+glasses and hair even when JavaScript is off. [Motion](motion.js) draws inside a
+[shared map](assets/portrait-grid.js) of fully opaque 8 × 12 px cells. The map loads
+independently so the text can start immediately and Safari needs no pixel readback.
+Moving the mouse leaves a short trail of code. Tapping sends a ripple through nearby
+characters. Idle motion runs at up to about 30 frames per second.
 The [background code](assets/code.svg) drifts and follows the mouse
 across the page. The gradient dot becomes a blinking cursor after the opening.
 
@@ -35,8 +35,9 @@ Use Python 3.10+ and Make. Printing and layout checks use Chrome or Chromium (`C
 PDF checks need `pdfinfo`, `pdftotext`, `pdftohtml` and `pdftoppm` from Poppler.
 
 - `make serve` previews the site at [localhost](http://127.0.0.1:8000/).
-- After replacing either portrait, run `python3 -B _scripts/portrait_grid.py` with Pillow installed.
-  Each hex digit stores one cell's intensity. Trailing transparent cells are omitted.
+- Export both portraits at 1152 × 1152 with identical alpha channels and update the sharing card.
+  Run `python3 -B _scripts/portrait_grid.py` with Pillow installed to regenerate the row ranges.
+  If the crop changes, align `glasses` in `motion.js` with the new eye position.
 - `make assets` refreshes versioned asset URLs.
 - `make pdf` validates and updates the résumé. Commit the PDF and HTML together after changing printable text or print styles.
 - `make check` validates contacts, skills, assets, links and sitemap.

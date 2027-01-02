@@ -8,7 +8,7 @@
       start ??= now;
       if (now - start >= 500) return;
       // One alpha value per opaque 8 × 12 glyph tile around the glasses.
-      const pixels = canvas.getContext("2d").getImageData(344, 360, 152, 144).data;
+      const pixels = canvas.getContext("2d").getImageData(288, 288, 152, 144).data;
       let lit = 0, sum = 0;
       for (let y = 0; y < 144; y += 12) {
         for (let x = 0; x < 152; x += 8) {
