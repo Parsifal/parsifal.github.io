@@ -21,7 +21,7 @@
       opening.peak = Math.max(opening.peak, lit);
       if (lit >= 100) canvas.dataset.pulse = 'visible';
       const { frames } = opening;
-      if (sum && sum !== frames[0] && frames.length < 2 && document.documentElement.classList.contains("decoding"))
+      if (sum && sum !== frames[0] && frames.length < 2 && document.querySelector("h1 .cipher"))
         frames.push(sum);
     }
     requestAnimationFrame(sample);
